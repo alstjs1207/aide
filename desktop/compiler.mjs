@@ -3,6 +3,8 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { html } from './image-tools.mjs'
 import { sourcePath, safeName, readText } from './analyze.mjs'
+import { aliasesFrom, resolveReference } from './references.mjs'
+import { vuePlugin } from './vue.mjs'
 
 const require = createRequire(import.meta.url)
 let bundle
@@ -23,8 +25,43 @@ function entryFor(markup) {
   walk(doc)
   return items.length === 1 ? items[0] : null
 }
+// Names inside a dependency are not checked for private words such as "token".
+const packageFile = /\.(?:[cm]?[jt]sx?|json|css|svg|png|jpe?g|webp|gif|avif|ico|woff2?|wasm)$/i
+// Follow the aliases the project declares, without running its build configuration.
+function aliasPlugin(root, scan) {
+  const files = scan?.files || {}
+  const aliases =
+    scan?.aliases ||
+    ['tsconfig.json', 'tsconfig.app.json', 'jsconfig.json', 'vite.config.js', 'vite.config.ts'].flatMap(
+      (file) => {
+        try {
+          return aliasesFrom(file, readText(root, file))
+        } catch {
+          return []
+        }
+      },
+    )
+  return {
+    name: 'project-aliases',
+    setup(api) {
+      api.onResolve({ filter: /^[^./]/ }, ({ path: name, importer, pluginData }) => {
+        if (pluginData?.package || importer.includes(path.sep + 'node_modules' + path.sep)) return
+        const from = path.relative(root, importer).split(path.sep).join('/')
+        const clean = name.replace(/[?].*$/, '')
+        const target = resolveReference(files, from, clean, aliases)
+        if (target) return { path: path.join(root, target) }
+      })
+      // The browser serves public/ from the root, so stylesheets can name such files directly.
+      api.onResolve({ filter: /^\// }, ({ path: name, kind }) => {
+        if (kind === 'url-token') return { path: name, external: true }
+        const target = resolveReference(files, 'index.html', name.replace(/[?].*$/, ''))
+        if (target && target !== 'index.html') return { path: path.join(root, target) }
+      })
+    },
+  }
+}
 // Use Aide's own compiler, never npm scripts, plugins, env files or a project-provided binary.
-export async function buildModule(root) {
+export async function buildModule(root, scan) {
   const markup = readText(root, 'index.html')
   const entry = entryFor(markup)
   if (!entry) throw Error('모듈 진입점을 확인할 수 없어요.')
@@ -33,6 +70,21 @@ export async function buildModule(root) {
   if (!/\.[jt]sx?$|\.mjs$/.test(file)) throw Error('지원하지 않는 모듈입니다.')
   const { build } = require('esbuild')
   let budget = 48_000_000
+  // Every file passes here. Package managers may link packages, but only inside this project.
+  function load(full) {
+    const rel = path.relative(root, full).split(path.sep).join('/')
+    const dep = rel.startsWith('node_modules/')
+    if (
+      !(dep ? packageFile.test(rel) : safeName(rel, true)) ||
+      fs.realpathSync(full) !== full ||
+      !full.startsWith(root + path.sep)
+    )
+      throw Error('프로젝트 외부 모듈')
+    const stat = fs.lstatSync(full)
+    if (!stat.isFile() || stat.size > 8000000 || (!dep && stat.nlink !== 1) || (budget -= stat.size) < 0)
+      throw Error('모듈 크기 또는 파일 형식 오류')
+    return fs.readFileSync(full)
+  }
   const result = await build({
     absWorkingDir: root,
     entryPoints: [file],
@@ -46,7 +98,10 @@ export async function buildModule(root) {
     logLevel: 'silent',
     define: {
       'process.env.NODE_ENV': '"production"',
-      'import.meta.env': '{"DEV":false,"PROD":true,"BASE_URL":"/"}',
+      'import.meta.env': '{"DEV":false,"PROD":true,"SSR":false,"MODE":"production","BASE_URL":"/"}',
+      __VUE_OPTIONS_API__: 'true',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
     },
     tsconfigRaw: { compilerOptions: {} },
     jsx: 'automatic',
@@ -58,33 +113,17 @@ export async function buildModule(root) {
       '.webp': 'dataurl',
       '.woff': 'dataurl',
       '.woff2': 'dataurl',
+      '.gif': 'dataurl',
+      '.avif': 'dataurl',
+      '.ico': 'dataurl',
     },
     plugins: [
+      aliasPlugin(root, scan),
+      vuePlugin(root, (full) => load(full)),
       {
         name: 'project-boundary',
         setup(api) {
-          api.onLoad({ filter: /.*/ }, ({ path: full }) => {
-            const rel = path.relative(root, full)
-            const dep = rel.startsWith('node_modules/')
-            const allowed = dep
-              ? rel.replace(/\b(?:node_modules|dist|build|lib|out)\//g, 'packages/')
-              : rel
-            if (
-              !safeName(allowed, true) ||
-              fs.realpathSync(full) !== full ||
-              !full.startsWith(root + path.sep)
-            )
-              throw Error('프로젝트 외부 모듈')
-            const stat = fs.lstatSync(full)
-            if (
-              !stat.isFile() ||
-              stat.size > 8000000 ||
-              (!dep && stat.nlink !== 1) ||
-              (budget -= stat.size) < 0
-            )
-              throw Error('모듈 크기 또는 파일 형식 오류')
-            return { contents: fs.readFileSync(full), loader: 'default' }
-          })
+          api.onLoad({ filter: /.*/ }, ({ path: full }) => ({ contents: load(full), loader: 'default' }))
         },
       },
     ],
@@ -98,9 +137,7 @@ export async function buildModule(root) {
       type: name.endsWith('.css') ? 'text/css' : 'text/javascript',
     })
   }
-  const styles = output.has('aide-entry.css')
-    ? '<link rel="stylesheet" href="/aide-entry.css">'
-    : ''
+  const styles = output.has('aide-entry.css') ? '<link rel="stylesheet" href="/aide-entry.css">' : ''
   const page =
     markup.slice(0, entry.loc.startOffset) +
     styles +
@@ -117,7 +154,7 @@ export async function prepareModules(p, version) {
   if (bundle?.root !== p.root || bundle.version !== version) {
     bundle = undefined
     try {
-      const output = await buildModule(p.root)
+      const output = await buildModule(p.root, p.scan)
       bundle = { root: p.root, version, output }
     } catch {
       for (const s of pages) {

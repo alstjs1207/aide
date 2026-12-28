@@ -2,6 +2,27 @@ import React, { useState, useEffect } from 'react'
 import { ScanLine, Sparkles, Check } from 'lucide-react'
 import { useDesk, Spin, pos } from './ui'
 
+const spell = (seconds) =>
+  (seconds >= 60 ? Math.floor(seconds / 60) + '분 ' : '') + (seconds % 60) + '초'
+export function rememberDuration(op, ms) {
+  localStorage.setItem('duration.' + op, String(Math.round(ms / 1000)))
+}
+// The previous run on this Mac is the only honest estimate available.
+export function Elapsed({ job }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  if (!job) return null
+  const last = Number(localStorage.getItem('duration.' + job.op))
+  return (
+    <time className="elapsed" aria-hidden="true">
+      {spell(Math.max(0, Math.floor((Date.now() - job.started) / 1000)))}
+      {last > 0 && ' · 지난번 ' + spell(last)}
+    </time>
+  )
+}
 export function WorkStatus({ compact = false }) {
   const { job, busy, progress } = useDesk(),
     [elapsed, tick] = useState(0)

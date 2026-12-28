@@ -42,7 +42,7 @@ desktop(
     await see('1 / 3 확인')
     fs.writeFileSync(file, original)
     await click('예제 동작 다시 검증')
-    await text('.topic .state', '확인됨')
+    await text('.topic .state', '검증 통과')
     await see('2 / 3 확인')
     await click('다음 · 중복 주문 방지')
     await click('예제 동작 검증하기')

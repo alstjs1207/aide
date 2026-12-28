@@ -100,8 +100,8 @@ for (const provider of ['codex', 'claude']) {
       assert.equal(
         provider === 'claude'
           ? req.args[req.args.indexOf('--tools') + 1]
-          : req.args[req.args.indexOf('--sandbox') + 1],
-        provider === 'claude' ? '' : 'read-only',
+          : req.args.includes('default_permissions="aide"'),
+        provider === 'claude' ? '' : true,
       )
       cli.set({ error: 'quota exceeded' })
       await scan()

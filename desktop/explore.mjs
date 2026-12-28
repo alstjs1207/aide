@@ -38,7 +38,11 @@ function controls(m) {
   }
   // Repeated list items are equivalent branches. Prefer an alternative to the preselected first row.
   const clicks = [...groups.values()]
-    .map((g) => g[1] || g[0])
+    .flatMap((g) => {
+      // A few differently named buttons sharing a style are separate actions, not list rows.
+      const named = [...new Map(g.map((c) => [c.label, c])).values()]
+      return named.length > 1 && named.length <= 3 ? named : [g[1] || g[0]]
+    })
     .sort((a, b) => priority(b) - priority(a))
     .slice(0, 6)
   const keys =
@@ -52,7 +56,12 @@ function controls(m) {
   return [...keys, ...clicks.map(({ type, key, label }) => ({ type, key, label }))]
 }
 function priority(c) {
-  if (/뒤로|돌아|처음|닫기|back|close|소리|sound|음소거|mute/i.test(c.label)) return -1
+  if (
+    /뒤로|돌아|처음|닫기|back|close|소리|sound|음소거|mute|삭제|취소|초기화|delete|cancel|reset/i.test(
+      c.label,
+    )
+  )
+    return -1
   if (/시작|개시|다음|보기|선택$|start|next|▶|play|계속|일시정지/i.test(c.label)) return 1
   return 0
 }

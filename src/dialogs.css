@@ -270,3 +270,52 @@ pre {
   overflow-wrap: anywhere;
   word-break: break-all;
 }
+.leaveNotice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: #fff1e4;
+  color: #8b420b;
+  line-height: 1.5;
+}
+.leaveNotice span {
+  flex: 1;
+}
+.leaveNotice button {
+  white-space: nowrap;
+}
+.revertFiles {
+  margin: 12px 0 0;
+  padding-inline-start: 20px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.revisions,
+.heldTest {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.revisions h4 {
+  margin: 0 0 8px;
+}
+.revisions p {
+  margin: 4px 0 0;
+  padding: 3px 8px;
+}
+.reviseChoice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.heldTest p {
+  margin: 6px 0;
+}
+.heldTest button {
+  margin-top: 10px;
+}

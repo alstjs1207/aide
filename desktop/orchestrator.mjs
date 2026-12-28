@@ -1,9 +1,10 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { hash, id, record, scopeOf, signature, isChecklist, analyze } from './analyze.mjs'
+import { hash, id, record, analyze } from './analyze.mjs'
 import { secret } from './discovery.mjs'
 import { infer } from './agent.mjs'
+import { usage } from './usage.mjs'
 import { designData } from './prototype.mjs'
 import { renderedBox, visual } from './layout.mjs'
 
@@ -13,22 +14,10 @@ const text = (value) =>
   typeof value === 'string' && !secret.test(value) ? value.trim().slice(0, 400) : ''
 const done = (job) => job.state === 'done'
 const pending = (job) => job.state === 'waiting'
-function fingerprint(p, f, scan = p.scan) {
-  const scope = scopeOf(p, f, scan)
-  const files = (scope.all ? Object.keys(scan.files) : Object.keys(scope.hashes))
-    .filter((k) => !isChecklist.test(k))
-    .sort()
+// Only what the design request contains. Editing code does not repeat finished designs.
+function fingerprint(p, f) {
   return hash(
-    JSON.stringify([
-      f.title,
-      f.condition,
-      f.layout.label,
-      f.destination,
-      f.screen,
-      f.check,
-      p.goal,
-      signature(files, scan),
-    ]),
+    JSON.stringify([f.title, f.condition, f.layout.label, f.destination, f.screen, f.check, p.goal]),
   )
 }
 
@@ -238,11 +227,7 @@ export class AgentPool {
         if (limited || !pool.jobs.includes(j) || !pending(j)) continue
         const f = p.features.find((f) => f.id === j.id)
         if (!f || f.manualDesign || j.key !== fingerprint(p, f)) continue
-        if (
-          b.scan &&
-          (fingerprint(p, f, b.scan) !== j.key ||
-            f.planSources?.some((s) => b.scan.files[s.file]?.hash !== s.digest))
-        ) {
+        if (b.scan && f.planSources?.some((s) => b.scan.files[s.file]?.hash !== s.digest)) {
           pool.awaitScan = true
           continue
         }
@@ -266,6 +251,13 @@ export class AgentPool {
     while (!stopped && !pool.paused && !pool.awaitScan && this.active.size < pool.limit) {
       const b = nextBatch(pool, [...this.active.values()])
       if (!b) break
+      if (usage.exhausted()) {
+        pool.paused = true
+        pool.reason =
+          '오늘 자동 설계 한도를 모두 썼어요. 설정에서 한도를 바꾸거나 내일 이어서 실행하세요.'
+        changed = true
+        break
+      }
       changed = true
       const key = id()
       Object.assign(b, { p, at: Date.now(), control: new AbortController() })

@@ -61,6 +61,7 @@ desktop(
     await text('.screenPlans > article', '이용료(원) 5000 · 인원(명) 4')
     await text('.screenPlans > article .policySource', '실행 미확인')
     await click('기획·정책')
+    await click('운영 정책')
     await text('.policyHeading', '코드에서 찾은 정책 2건')
     await page.locator('.planningDocument summary').filter({ hasText: '이용료와 인원 · 기본' }).click()
     await text('.planningDocument', '이용료(원) 2000')
@@ -69,6 +70,7 @@ desktop(
     await click('변경 사항 분석')
     await page.locator('.toast.bad').waitFor({ state: 'hidden' })
     await click('기획·정책')
+    await click('운영 정책')
     await page.locator('.planningDocument summary').filter({ hasText: '이용료와 인원 · 프로' }).click()
     await text('.planningDocument[open] .policySource', '이전 코드 기준')
   },

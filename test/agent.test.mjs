@@ -7,7 +7,7 @@ import { fixture, fakeCodex } from './fixtures.mjs'
 import { analyze, projectFrom, feature } from '../desktop/analyze.mjs'
 
 // Import after installing the temporary executable. Each test file runs in a separate process.
-let cli, sandbox, agent, Projects
+let cli, sandbox, agent, Projects, testStamp
 before(async () => {
   sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aide-cli-')))
   cli = fakeCodex(sandbox)
@@ -19,6 +19,7 @@ before(async () => {
     cliEnv.CLAUDE_CONFIG_DIR = cli.env.CLAUDE_CONFIG_DIR
     agent = await import('../desktop/agent.mjs')
     ;({ Projects } = await import('../desktop/projects.mjs'))
+    ;({ stamp: testStamp } = await import('../desktop/automation.mjs'))
   } finally {
     process.env.PATH = original
   }
@@ -111,8 +112,10 @@ test('read-only CLI call passes the selected element and isolates screen convers
   const { root, p, f, logs, request, call } = await setup(t)
   await request()
   const invoked = cli.last()
-  assert.equal(invoked.cwd, root)
-  assert.equal(invoked.args[invoked.args.indexOf('--sandbox') + 1], 'read-only')
+  assert.notEqual(invoked.cwd, root)
+  assert.ok(!fs.existsSync(invoked.cwd))
+  assert.ok(invoked.args.includes('default_permissions="aide"'))
+  assert.ok(!invoked.args.includes('--sandbox'))
   for (const key of [
     '--ephemeral',
     '--ignore-user-config',
@@ -189,7 +192,165 @@ test('multi-file edits need the matching preview key and apply only once with hi
   assert.equal(f.history[0].after, 'updated')
   await assert.rejects(call('apply', { diffKey: r.diffKey }), /변경안/)
 })
-for (const op of ['discard', 'record', 'update', 'remove', 'switch']) {
+test('pending changes survive a restart, and applied code can be undone until the file changes again', async (t) => {
+  const { call, edit, read, write, f, p, repo, data } = await setup(t)
+  const r = await edit()
+  await call('switch', { id: p.id })
+  assert.equal(repo.review(f.id).diffKey, r.diffKey)
+  await call('apply', { diffKey: r.diffKey })
+  assert.equal(repo.view().applied.title, f.title)
+  assert.ok(!JSON.stringify(repo.view().applied).includes('기록'))
+  const fresh = new Projects(data, '', repo.preview, () => {})
+  await fresh.request('boot', {})
+  const undo = (id = fresh.view().applied.id) =>
+    fresh.request('revert', { project: p.id, id }, new AbortController().signal)
+  write('app/index.html', '<button>직접 수정</button>')
+  await assert.rejects(undo(), /다시 바뀌어/)
+  assert.equal(read('app/ui/hint.js'), 'export const hint = 1')
+  write('app/index.html', '<button>기록</button>')
+  await assert.rejects(undo('other'), /찾을 수 없어요/)
+  await undo()
+  assert.equal(read('app/index.html'), '<button>저장</button>')
+  assert.throws(() => read('app/ui/hint.js'))
+  assert.equal(fresh.view().applied, undefined)
+  assert.equal(fresh.p.features[0].history[0].label, '적용한 코드 되돌리기')
+})
+test('a fix updates the condition it makes wrong, and undo or a refusal keeps the old one', async (t) => {
+  const { call, f, repo, p } = await setup(t)
+  const old = f.condition
+  const ask = async () => {
+    cli.set({
+      answer: {
+        reply: '이름을 바꿉니다.',
+        edits: edits.slice(0, 1),
+        completion: { plan: 100, design: 100, build: 100, backend: 0, connect: 0 },
+        excluded: ['backend', 'connect'],
+        reason: '문구 변경',
+        revisions: [{ number: 0, condition: '기록 버튼이 보인다', check: '화면을 연다' }],
+      },
+    })
+    return call('ai', { mode: 'edit', text: '이름 변경', feature: f.id, version: f.version })
+  }
+  const test = { steps: [], base: p.selected, rules: [{ kind: 'visible', key: '#go' }] }
+  const link = () => (f.autoTest = { ...test, stamp: testStamp(f) })
+  link()
+  let r = await ask()
+  assert.equal(r.revisions[0].before.condition, old)
+  await call('apply', { diffKey: r.diffKey, keepConditions: true })
+  assert.equal(f.condition, old)
+  assert.ok(f.autoTest)
+  await call('revert', { id: repo.view().applied.id })
+  r = await ask()
+  await call('apply', { diffKey: r.diffKey })
+  assert.equal(f.condition, '기록 버튼이 보인다')
+  assert.equal(f.autoTest, undefined)
+  assert.equal(f.previousTest.note, '첫 화면 열기 → #go 표시')
+  await call('relinkTest', { id: f.id, version: f.version })
+  assert.equal(f.autoTest.stamp, testStamp(f))
+  assert.equal(f.previousTest, undefined)
+  await call('revert', { id: repo.view().applied.id })
+  assert.equal(f.condition, old)
+  assert.ok(f.previousTest)
+})
+test('editing a condition holds its automatic test, and restoring the text links it again', async (t) => {
+  const { call, f, p, write } = await setup(t)
+  const old = f.condition
+  f.autoTest = { steps: [], base: p.selected, rules: [], stamp: testStamp(f) }
+  const edit = (condition, extra) => call('update', { ...f, condition, ...extra })
+  await edit(old, { box: [0.1, 0.1, 0.2, 0.2] })
+  assert.ok(f.autoTest)
+  await edit('다른 조건')
+  assert.ok(!f.autoTest && f.previousTest)
+  await edit(old)
+  assert.ok(f.autoTest && !f.previousTest)
+  await assert.rejects(call('relinkTest', { id: f.id, version: f.version }), /자동 검사가 없어요/)
+  // A unit test renamed with the code is found at the same place. A removed one is not guessed.
+  const code = (name) =>
+    "import test from 'node:test'\ntest('" + name + "', () => {\n  assert.ok(1)\n})\n"
+  write('app/one.test.mjs', code('1퍼센트'))
+  await call('scan')
+  delete f.autoTest
+  const unit = { file: 'one.test.mjs', digest: 'old', name: '1퍼센트', line: 2 }
+  f.supplement = { kind: 'unit', ...unit, cases: [unit], stamp: testStamp(f) }
+  await edit('2퍼센트')
+  write('app/one.test.mjs', code('2퍼센트'))
+  await call('scan')
+  await call('relinkTest', { id: f.id, version: f.version })
+  assert.equal(f.supplement.cases[0].name, '2퍼센트')
+  await edit('3퍼센트')
+  write('app/one.test.mjs', '// 비움')
+  await call('scan')
+  await assert.rejects(call('relinkTest', { id: f.id, version: f.version }), /기존 테스트가 바뀌어/)
+})
+test('one chat request can finish several conditions, and undo restores all of them', async (t) => {
+  const { call, f, p, repo } = await setup(t)
+  const second = feature({
+    files: [],
+    title: '안내',
+    condition: '안내가 있다',
+    screen: p.selected,
+    status: 'build',
+  })
+  const third = feature({
+    files: [],
+    title: '무관',
+    condition: '그대로 둔다',
+    screen: p.selected,
+    status: 'build',
+  })
+  p.features.push(second, third)
+  f.status = 'build'
+  f.issues = []
+  cli.set({
+    answer: {
+      action: 'implement',
+      reply: '두 조건을 구현합니다.',
+      title: '',
+      plan: '',
+      layout: { kind: 'none', label: '', detail: '', items: [], x: 0, y: 0, width: 0, height: 0 },
+      criteria: [],
+      design: { kind: 'section', summary: '', sections: [] },
+      edits,
+      collection: 0,
+      position: 0,
+      target: 0,
+      register: false,
+      remaining: false,
+      tests: [],
+      revisions: [{ number: 2, condition: '안내 파일이 있다', check: '' }],
+      resolves: [1, 2, 2, 9],
+    },
+  })
+  const r = await call('ai', { mode: 'chat', text: '둘 다 구현', feature: f.id, version: f.version })
+  assert.deepEqual(
+    r.revisions.map((x) => x.after.condition),
+    ['안내 파일이 있다'],
+  )
+  await call('apply', { diffKey: r.diffKey })
+  assert.deepEqual(
+    [f, second, third].map((x) => x.status),
+    ['check', 'check', 'build'],
+  )
+  assert.equal(second.condition, '안내 파일이 있다')
+  assert.ok(second.files.includes('ui/hint.js'))
+  await call('revert', { id: repo.view().applied.id })
+  assert.deepEqual(
+    [f, second, third].map((x) => x.status),
+    ['build', 'build', 'build'],
+  )
+  assert.equal(second.condition, '안내가 있다')
+})
+test('a chat message undoes the latest applied change without calling the AI', async (t) => {
+  const { call, edit, read, f } = await setup(t)
+  const say = (text) => call('ai', { mode: 'chat', text, feature: f.id, version: f.version })
+  await assert.rejects(say('되돌려줘'), /내역이 없어요/)
+  const r = await edit()
+  await call('apply', { diffKey: r.diffKey })
+  cli.set({ error: 'must not be called' })
+  assert.equal((await say('적용한 코드 되돌려줘')).chatAction, 'reverted')
+  assert.equal(read('app/index.html'), '<button>저장</button>')
+})
+for (const op of ['discard', 'record', 'update', 'remove']) {
   test('pending changes expire after ' + op, async (t) => {
     const { call, edit, read, f, p } = await setup(t)
     const r = await edit()
@@ -347,7 +508,7 @@ test('Claude · read-only question, goal suggestions and reviewed edits keep the
   await assert.rejects(call('ai', { provider: 'codex', mode: 'ask', text: 'test' }), /변경/)
   await request()
   const { args, raw, schema, cwd } = cli.last()
-  assert.equal(cwd, root)
+  assert.notEqual(cwd, root)
   assert.equal(args[args.indexOf('--tools') + 1], 'Read,Glob,Grep')
   assert.equal(args[args.indexOf('--permission-mode') + 1], 'dontAsk')
   for (const arg of [
@@ -608,18 +769,18 @@ test('Fast · opt in only from chat, preserve across restart, isolate Claude and
   assert.equal(args[args.indexOf('--config') + 1], 'service_tier="fast"')
   assert.equal(args[args.indexOf('--model') + 1], 'gpt-test')
   await request()
-  assert.ok(!cli.last().args.includes('--config'))
+  assert.ok(!cli.last().args.includes('service_tier="fast"'))
   await con.choose('claude')
   assert.equal(con.fast, false)
   await assert.rejects(con.choose('claude', undefined, true), /패스트 모드/)
   await ask(false)
-  assert.ok(!cli.last().args.includes('--config'))
+  assert.ok(!cli.last().args.includes('service_tier="fast"'))
   await con.choose('codex')
   assert.equal(con.fast, true)
   await con.choose('codex', undefined, false)
   assert.equal(new Connections(data).fast, false)
   await ask(false)
-  assert.ok(!cli.last().args.includes('--config'))
+  assert.ok(!cli.last().args.includes('service_tier="fast"'))
 })
 
 test('threads · isolate pending edits and keep draft regions out of shared records', async (t) => {

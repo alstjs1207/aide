@@ -1,4 +1,5 @@
 import { PolicySource } from './PolicySource'
+import { MismatchNotice, decided } from './Mismatch'
 import React, { useEffect, useState } from 'react'
 import { useDesk, State, stamp, Spin } from './ui'
 import './planning.css'
@@ -52,7 +53,7 @@ function FeatureTable({ features, documents }) {
   )
 }
 
-function DecisionTable({ features, documents }) {
+function DecisionTable({ features, documents, mismatches }) {
   const history = features
     .flatMap((f) =>
       f.history
@@ -60,6 +61,16 @@ function DecisionTable({ features, documents }) {
         .map((entry) => ({
           ...entry,
           feature: f.title,
+        })),
+    )
+    .concat(
+      mismatches
+        .filter((m) => m.state !== 'open')
+        .map((m) => ({
+          id: m.id,
+          at: m.decidedAt || m.at,
+          feature: m.title + ' · ' + decided[m.state],
+          note: '기획: ' + m.planned + '\n코드: ' + m.actual,
         })),
     )
     .sort((a, b) => b.at - a.at)
@@ -133,6 +144,7 @@ export function Planning() {
           </button>
         ))}
       </div>
+      <MismatchNotice />
       <section className="planningPanel" aria-label={section}>
         {!result ? (
           <p role="status">
@@ -164,34 +176,7 @@ export function Planning() {
                 {docs.planning.map((document) => (
                   <Document key={document.file} document={document} />
                 ))}
-                {(policies.length > 0 || audit) && (
-                  <div className="policyHeading">
-                    <h2>코드에서 찾은 정책 {policies.length}건</h2>
-                    <p>
-                      화면에서 관련 요소를 선택하면 기획 보기에서도 확인할 수 있어요. 실행 검증은 별도로
-                      진행합니다.
-                    </p>
-                    {audit?.unexplained > 0 && (
-                      <p>
-                        설정표 {audit.unexplained}개는 적용 방식을 확인하지 못해 코드의 항목명과 값을
-                        표시했어요.
-                      </p>
-                    )}
-                    {audit?.skipped > 0 && (
-                      <p>근거나 연결 대상을 확인하지 못한 후보 {audit.skipped}건은 제외했어요.</p>
-                    )}
-                  </div>
-                )}
-                {policies.map((note) => (
-                  <details className="planningDocument" key={note.id}>
-                    <summary>
-                      {note.screen} · {note.title}
-                    </summary>
-                    <div className="planningBody">{note.plan}</div>
-                    <PolicySource note={note} />
-                  </details>
-                ))}
-                {!p.goal && !p.screenPlans?.length && !docs.planning.length && (
+                {!p.goal && !p.screenPlans?.some((n) => !n.sources) && !docs.planning.length && (
                   <p>등록된 서비스 기획이 없어요.</p>
                 )}
               </div>
@@ -209,8 +194,41 @@ export function Planning() {
                     ))}
                   </ul>
                 ) : (
-                  <p>등록된 운영 정책이 없어요.</p>
+                  <p>
+                    {policies.length
+                      ? '문서로 등록한 운영 정책은 없어요.'
+                      : '등록된 운영 정책이 없어요.'}
+                  </p>
                 )}
+                <div className="planningCards">
+                  {(policies.length > 0 || audit) && (
+                    <div className="policyHeading">
+                      <h2>코드에서 찾은 정책 {policies.length}건</h2>
+                      <p>
+                        화면에서 관련 요소를 선택하면 기획 보기에서도 확인할 수 있어요. 실행 검증은
+                        별도로 진행합니다.
+                      </p>
+                      {audit?.unexplained > 0 && (
+                        <p>
+                          설정표 {audit.unexplained}개는 적용 방식을 확인하지 못해 코드의 항목명과 값을
+                          표시했어요.
+                        </p>
+                      )}
+                      {audit?.skipped > 0 && (
+                        <p>근거나 연결 대상을 확인하지 못한 후보 {audit.skipped}건은 제외했어요.</p>
+                      )}
+                    </div>
+                  )}
+                  {policies.map((note) => (
+                    <details className="planningDocument" key={note.id}>
+                      <summary>
+                        {note.screen} · {note.title}
+                      </summary>
+                      <div className="planningBody">{note.plan}</div>
+                      <PolicySource note={note} />
+                    </details>
+                  ))}
+                </div>
                 {!!docs.proposals.length && (
                   <>
                     <h2>제안</h2>
@@ -226,7 +244,11 @@ export function Planning() {
               </>
             )}
             {section === '의사결정 이력' && (
-              <DecisionTable features={p.features} documents={docs.decisions} />
+              <DecisionTable
+                features={p.features}
+                documents={docs.decisions}
+                mismatches={p.mismatches || []}
+              />
             )}
           </>
         )}

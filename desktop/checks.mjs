@@ -1,4 +1,7 @@
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createRequire } from 'node:module'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readText, hash } from './analyze.mjs'
@@ -6,6 +9,10 @@ import { scriptTree, references, resolveReference } from './references.mjs'
 import { secret } from './discovery.mjs'
 
 const run = promisify(execFile)
+const require = createRequire(import.meta.url)
+const nodeRunner = /['"]node:test['"]/
+const otherRunner = /['"](?:vitest|@jest\/globals)['"]|\bexpect\s*\(/
+const privateFile = /(?:^|[./_-])(?:secret|credentials?|config|tokens?|passwords?|private)(?:[./_-]|$)/i
 const safe = (s) => !secret.test(s) && !/[\r\n@]/.test(s)
 const paths = ['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node']
 
@@ -13,7 +20,7 @@ const paths = ['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node']
 // the same name exactly once. Never forward TAP output, logs or test bodies.
 export function testCases(p, file) {
   if (
-    !/\.(?:test|spec)\.[cm]?js$/.test(file) ||
+    !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) ||
     p.scan.files[file]?.type !== 'test' ||
     !safe(file) ||
     !/^[\w./-]+$/.test(file) ||
@@ -21,31 +28,50 @@ export function testCases(p, file) {
   )
     return []
   const text = readText(p.root, file)
-  if (!/['"]node:test['"]/.test(text) || text.length > 150000 || hash(text) !== p.scan.files[file].hash)
-    return []
+  if (text.length > 150000 || hash(text) !== p.scan.files[file].hash) return []
+  const native = nodeRunner.test(text)
+  if (native ? !/\.[cm]?js$/.test(file) : !otherRunner.test(text)) return []
   const mocked =
-    /\b(?:mock\w*|fake\w*|stub\w*|harness|globalThis|createClient|playerId|fetch|Request|Response|proxy)\b/i.test(
+    /\b(?:vi\.|jest\.|mock\w*|fake\w*|stub\w*|harness|globalThis|createClient|playerId|fetch|Request|Response|proxy)(?:\b|(?<=\.))/i.test(
       text,
     )
   const imports = references(file, text)
-    .map((x) => resolveReference(p.scan.files, file, x))
+    .map((x) => resolveReference(p.scan.files, file, x, p.scan.aliases))
     .filter((x) => x && safe(x))
     .slice(0, 20)
   const tests = []
-  for (const { expression: call } of scriptTree(file, text).body) {
-    if (call?.type !== 'CallExpression' || !['test', 'it'].includes(call.callee.name)) continue
+  const calls = []
+  const functions = ['ArrowFunctionExpression', 'FunctionExpression']
+  function visit(body, prefix) {
+    for (const { expression: call } of body) {
+      if (call?.type !== 'CallExpression') continue
+      const [title, fn] = call.arguments
+      // Other runners group tests. Their full name joins the groups.
+      if (!native && call.callee.name === 'describe' && prefix.length < 5) {
+        if (title?.type === 'StringLiteral' && functions.includes(fn?.type) && fn.body.body)
+          visit(fn.body.body, [...prefix, title.value])
+      } else if (['test', 'it'].includes(call.callee.name)) calls.push([call, prefix])
+    }
+  }
+  visit(scriptTree(file, text).body, [])
+  for (const [call, prefix] of calls) {
     const [title, fn] = call.arguments
     if (
       title?.type !== 'StringLiteral' ||
       !safe(title.value) ||
       title.value.length > 155 ||
-      !['ArrowFunctionExpression', 'FunctionExpression'].includes(fn?.type)
+      !functions.includes(fn?.type)
     )
       continue
+    const name = [...prefix, title.value].join(' > ')
+    if (name.length > 240 || !prefix.every(safe)) continue
     const asserts = text
       .slice(fn.start, fn.end)
       .split('\n')
-      .filter((l) => /^\s*assert[.(]/.test(l) && l.length < 125 && safe(l))
+      .filter(
+        (l) =>
+          (native ? /^\s*assert[.(]/ : /^\s*(?:await\s+)?expect\(/).test(l) && l.length < 125 && safe(l),
+      )
       .map((l) => l.trim())
     if (!asserts.length) continue
     // Retain the ordered operation names and numeric parameters, not arbitrary
@@ -55,7 +81,7 @@ export function testCases(p, file) {
       if (!n?.type || operations.length >= 32) return
       if (n.type === 'CallExpression') {
         const name = n.callee?.property?.name || n.callee?.name
-        if (n.callee?.object?.name === 'assert' || name === 'assert') return
+        if (n.callee?.object?.name === 'assert' || ['assert', 'expect'].includes(name)) return
         if (name && /^[a-zA-Z_$][\w$]{0,39}$/.test(name) && safe(name)) {
           const numbers = n.arguments
             .filter((v) => v.type === 'NumericLiteral' && v.value >= 0 && v.value <= 100000)
@@ -72,7 +98,8 @@ export function testCases(p, file) {
       file,
       imports,
       digest: hash(text),
-      name: title.value,
+      print: hash(text.slice(call.start, call.end)),
+      name,
       line: call.loc.start.line,
       mocked,
       operations: operations.join(' ').slice(0, 400),
@@ -89,6 +116,52 @@ export function tapStatus(stdout, name) {
     .map((line) => /^(not ok|ok) \d+ - (.+)$/.exec(line))
     .filter((m) => m && m[2] === name)
   return matches.length !== 1 ? 'unavailable' : matches[0][1] === 'ok' ? 'pass' : 'fail'
+}
+
+// Vitest and Jest tests run in the same sandbox as node:test. Aide bundles one test file with
+// the project modules it imports and its own small interface. Packages stay unavailable.
+async function bundleTest(p, file, folder) {
+  const { build } = require('esbuild')
+  const globals = path.join(import.meta.dirname, 'test-globals.mjs')
+  const out = path.join(folder, hash(file) + '.mjs')
+  const imported = /['"](?:vitest|@jest\/globals)['"]/.test(readText(p.root, file))
+  await build({
+    absWorkingDir: p.root,
+    entryPoints: [path.join(p.root, file)],
+    outfile: out,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node22',
+    logLevel: 'silent',
+    tsconfigRaw: { compilerOptions: {} },
+    inject: imported ? [] : [globals],
+    plugins: [
+      {
+        name: 'test-boundary',
+        setup(api) {
+          api.onResolve({ filter: /.*/ }, ({ path: name, importer, kind }) => {
+            if (kind === 'entry-point' || name === globals) return { path: name }
+            if (['vitest', '@jest/globals'].includes(name)) return { path: globals }
+            if (/^node:(?:assert|assert\/strict|test|path|util|url|crypto)$/.test(name))
+              return { path: name, external: true }
+            const from = path.relative(p.root, importer).split(path.sep).join('/')
+            const target = resolveReference(p.scan.files, from, name, p.scan.aliases)
+            if (!target || privateFile.test(target)) return { errors: [{ text: '지원하지 않는 모듈' }] }
+            return { path: path.join(p.root, target) }
+          })
+          api.onLoad({ filter: /.*/ }, ({ path: full }) => ({
+            contents:
+              full === globals
+                ? fs.readFileSync(full, 'utf8')
+                : readText(p.root, path.relative(p.root, full).split(path.sep).join('/')),
+            loader: 'default',
+          }))
+        },
+      },
+    ],
+  })
+  return out
 }
 
 // Use a fixed system runtime with both macOS sandboxing and Node permissions.
@@ -109,57 +182,71 @@ export async function inspectTests(p, signal) {
   }
   const node = process.platform === 'darwin' && paths.find((x) => fs.existsSync(x))
   const readable = Object.keys(p.scan.files).filter(
-    (f) =>
-      /\.[cm]?js$|^package\.json$/.test(f) &&
-      !/(?:^|[./_-])(?:secret|credentials?|config|tokens?|passwords?|private)(?:[./_-]|$)/i.test(f),
+    (f) => /\.[cm]?js$|^package\.json$/.test(f) && !privateFile.test(f),
   )
   const literal = (value) => '(literal ' + JSON.stringify(value) + ')'
   const bin = node && fs.realpathSync(node)
-  const policy =
+  const projectFiles = [p.root, ...readable.map((f) => p.root + '/' + f)]
+  const policyFor = (allowed) =>
     bin &&
     `(version 1)(deny default)(import "system.sb")
     (allow process-exec ${literal(bin)})
     (allow sysctl-read)(allow file-read-metadata)
     (allow file-read* (subpath "/opt/homebrew/Cellar") (subpath "/opt/homebrew/opt")
        (subpath "/usr/local/Cellar") (subpath "/usr/local/opt") ${literal(bin)}
-       ${literal(p.root)} (literal "/dev/urandom") (literal "/dev/null") ${readable.map((f) => literal(p.root + '/' + f)).join(' ')})`
+       (literal "/dev/urandom") (literal "/dev/null") ${allowed.map(literal).join(' ')})`
   const results = []
-  for (const { file, cases } of suites) {
-    if (signal?.aborted) throw Error('요청을 중지했어요.')
-    let output = ''
-    if (policy && Buffer.byteLength(policy) < 100000) {
-      try {
-        const result = await run(
-          '/usr/bin/sandbox-exec',
-          [
-            '-p',
-            policy,
-            bin,
-            '--openssl-config=/dev/null',
-            '--permission',
-            '--allow-fs-read=' + p.root,
-            '--max-old-space-size=160',
-            '--test',
-            '--test-isolation=none',
-            '--test-reporter=tap',
-            file,
-          ],
-          {
-            cwd: p.root,
-            env: { LANG: 'en_US.UTF-8' },
-            signal,
-            timeout: 3500,
-            killSignal: 'SIGKILL',
-            maxBuffer: 256000,
-          },
-        )
-        output = result.stdout
-      } catch (error) {
-        if (error.code === 1 && /^# fail [1-9]/m.test(error.stdout)) output = error.stdout
+  const folder = bin && fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aide-tests-')))
+  try {
+    for (const { file, cases } of suites) {
+      if (signal?.aborted) throw Error('요청을 중지했어요.')
+      let output = ''
+      let entry = file
+      if (bin && !nodeRunner.test(readText(p.root, file)))
+        try {
+          entry = await bundleTest(p, file, folder)
+        } catch {
+          entry = null // It needs a package or a file outside the supported set.
+        }
+      // A bundled copy needs nothing from the project folder.
+      const cwd = entry === file ? p.root : folder
+      const policy = entry && policyFor(entry === file ? projectFiles : [folder, entry])
+      if (policy && Buffer.byteLength(policy) < 100000) {
+        try {
+          const result = await run(
+            '/usr/bin/sandbox-exec',
+            [
+              '-p',
+              policy,
+              bin,
+              '--openssl-config=/dev/null',
+              '--permission',
+              '--allow-fs-read=' + cwd,
+              '--max-old-space-size=160',
+              '--test',
+              '--test-isolation=none',
+              '--test-reporter=tap',
+              path.relative(cwd, path.resolve(cwd, entry)),
+            ],
+            {
+              cwd,
+              env: { LANG: 'en_US.UTF-8' },
+              signal,
+              timeout: 3500,
+              killSignal: 'SIGKILL',
+              maxBuffer: 256000,
+            },
+          )
+          output = result.stdout
+        } catch (error) {
+          if (error.code === 1 && /^# fail [1-9]/m.test(error.stdout)) output = error.stdout
+        }
       }
+      for (const t of cases)
+        results.push({ ...t, id: 'U' + (results.length + 1), status: tapStatus(output, t.name) })
     }
-    for (const t of cases)
-      results.push({ ...t, id: 'U' + (results.length + 1), status: tapStatus(output, t.name) })
+  } finally {
+    if (folder) fs.rmSync(folder, { recursive: true, force: true })
   }
   return results
 }

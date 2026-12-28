@@ -5,6 +5,7 @@ import { fixture } from './fixtures.mjs'
 import { projectFrom, analyze, record, proof, applyScan } from '../desktop/analyze.mjs'
 import { syncPlans } from '../desktop/automation.mjs'
 import { startQueue, AgentPool, prepareQueue, manageQueue } from '../desktop/orchestrator.mjs'
+import { usage } from '../desktop/usage.mjs'
 import { savePortable, restorePortable } from '../desktop/portable.mjs'
 const plan = (n) => '- [ ] ‘검색' + n + '’ 버튼 추가. 필터 목록을 모달로 표시한다.'
 async function setup(t, count) {
@@ -120,13 +121,51 @@ test('agents · a file changed during generation or a manual edit supersedes in-
     async ({ role, query }) => response(role, JSON.parse(query).plannedUI),
   )
   pool.pump(p, 'codex', () => {})
-  write('index.html', '<b>새 화면</b>')
+  write('TASKS.md', plan(0) + '\n- [ ] ‘검색1’ 버튼 추가. 결과를 표로 표시한다.')
   p.features[0].manualDesign = true
   prepareQueue(p)
   await settle(pool, p)
   assert.equal(p.agents.jobs.length, 1)
   assert.ok(p.agents.awaitScan)
   assert.ok(p.features.every((f) => !f.prototype.provider))
+})
+test('agents · editing code neither repeats a finished design nor discards one in flight', async (t) => {
+  const { p, write, root } = await setup(t, 2)
+  let calls = 0
+  const pool = new AgentPool(
+    () => {},
+    async ({ role, query }) => {
+      if (!calls++) write('index.html', '<h1>검색</h1><!-- 작성 중 수정 -->')
+      return response(role, JSON.parse(query).plannedUI)
+    },
+  )
+  await settle(pool, p)
+  assert.equal(calls, 3)
+  assert.ok(p.agents.jobs.every((j) => j.state === 'done'))
+  write('index.html', '<h1>검색</h1><!-- 주석 -->')
+  applyScan(p, await analyze(root))
+  syncPlans(p)
+  prepareQueue(p)
+  await settle(pool, p)
+  assert.equal(calls, 3)
+})
+test('agents · the daily limit pauses background design before another request', async (t) => {
+  const { p } = await setup(t, 1)
+  const previous = usage.data
+  t.after(() => (usage.data = previous))
+  usage.data = { days: {}, limit: 10 }
+  for (let i = 0; i < 10; i++) usage.start(true)
+  const pool = new AgentPool(
+    () => {},
+    () => assert.fail('request sent'),
+  )
+  pool.pump(p, 'codex', () => {})
+  assert.ok(p.agents.paused)
+  assert.match(p.agents.reason, /한도/)
+  usage.setLimit(30)
+  manageQueue(p, 'resume')
+  assert.equal(usage.exhausted(), false)
+  assert.throws(() => usage.setLimit(5))
 })
 test('portable · explicit fields only, local proof invalidation, history, fresh records and conflicting writers', async (t) => {
   const { p, read } = await setup(t, 1)

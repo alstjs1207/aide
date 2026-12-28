@@ -1,4 +1,5 @@
 import { applyPolicies } from './policies.mjs'
+import { collectMismatches, mergeMismatches, openMismatches, repeats } from './mismatch.mjs'
 import { purpose, anchorFor } from './review.mjs'
 import { affected } from './impact.mjs'
 import fs from 'node:fs'
@@ -10,7 +11,7 @@ import { destination, prototypeFor } from './prototype.mjs'
 import { canonical, samePlan } from './planned.mjs'
 import { layoutFor, occupiedFor, reconcileControl, navPosition, visibleControl } from './layout.mjs'
 import { prepareModules } from './compiler.mjs'
-import { inspectTests } from './checks.mjs'
+import { inspectTests, testCases } from './checks.mjs'
 import { publicOrigin, probeList } from './public-check.mjs'
 import { inventory, checklistPlans } from './discovery.mjs'
 import { account, label } from './providers.mjs'
@@ -41,7 +42,54 @@ export const revision = (p) =>
         .sort(),
     ]),
   )
-const stamp = (f) => hash(JSON.stringify([f.title, f.condition, f.check, f.plan, f.screen]))
+export const stamp = (f) => hash(JSON.stringify([f.title, f.condition, f.check, f.plan, f.screen]))
+const testNote = ({ steps, rules, cases, name, kind }) =>
+  rules
+    ? (steps.map((s) => s.label).join(' → ') || '첫 화면 열기') + ' → ' + rules.map(describe).join(' · ')
+    : kind === 'unit'
+      ? (cases || [{ name }]).map((c) => c.name).join(' / ')
+      : kind === 'list'
+        ? '공개 API와 화면 목록 대조'
+        : '이미지 생성 검사'
+// A test keeps proving the sentence it was made for. After an edit it waits until the user
+// confirms that it also proves the new one. Restoring the sentence restores the test.
+export function holdTest(f, condition) {
+  const key = f.autoTest ? 'autoTest' : f.supplement ? 'supplement' : null
+  if (key && f[key].stamp !== stamp(f)) {
+    f.previousTest = { key, test: f[key], condition, note: testNote(f[key]).slice(0, 600) }
+    delete f[key]
+    delete f.pendingReason
+  } else if (!key && f.previousTest?.test.stamp === stamp(f)) relinkTest(f)
+}
+const caseOf = ({ file, digest, name, line, print }) => ({ file, digest, name, line, print })
+// A test edited together with the code keeps its name or, once renamed, its place in the file.
+function currentCases(p, cases) {
+  return cases.map((c) => {
+    const tests = p.scan.files[c.file] ? testCases(p, c.file) : []
+    const found =
+      tests.find((t) => t.name === c.name) || tests.find((t) => c.line && Math.abs(t.line - c.line) <= 1)
+    if (!found)
+      throw Error(
+        '기존 테스트가 바뀌어 다시 연결할 수 없어요. AI 기능 분석을 실행하거나 직접 확인하세요.',
+      )
+    return caseOf(found)
+  })
+}
+export function relinkTest(f, p) {
+  const held = f.previousTest
+  if (!held) throw Error('다시 연결할 자동 검사가 없어요.')
+  if (p && held.test.kind === 'unit') {
+    const cases = currentCases(p, held.test.cases || [held.test])
+    held.test = { ...held.test, ...cases[0], cases }
+    held.note = testNote(held.test).slice(0, 600)
+  }
+  const { equivalent, dependencies, example, ...test } = held.test
+  f[held.key] = { ...test, stamp: stamp(f) }
+  delete f.previousTest
+  delete f.pendingReason
+  f.recheck = true
+  return held
+}
 const measure = (m, selector) => {
   const nodes = m?.nodes?.filter((n) => n.key === selector)
   if (nodes?.length !== 1 || nodes[0].canvas) return null
@@ -248,12 +296,18 @@ export function adopt(p, analysis, input, out, provider) {
   const picked = new Set()
   const used = new Set()
   const name = label(provider)
+  const differences = collectMismatches(p, input, out.mismatches || [], {
+    provider,
+    screenOf: (raw) => pages.get(raw.screen)?.id,
+  })
+  mergeMismatches(p, differences.items)
   for (const raw of coverTransitions(analysis, out)) {
     const title = clean(raw.title, 90),
       condition = clean(raw.condition, 800),
       check = clean(raw.check, 500)
     if (
       plans.some((plan) => samePlan(plan, raw)) ||
+      repeats(differences.items, raw) ||
       !title ||
       !condition ||
       !check ||
@@ -369,7 +423,7 @@ export function adopt(p, analysis, input, out, provider) {
       used.add(extra.id)
       f.supplement = { kind: extra.kind, origin: extra.origin, path: extra.path, stamp: stamp(f) }
     } else if (local) {
-      const cases = units.map(({ file, digest, name }) => ({ file, digest, name }))
+      const cases = units.map(caseOf)
       f.supplement = { kind: 'unit', ...cases[0], cases, stamp: stamp(f) }
     }
     if (missing && visibleControl(screen.pic, { label: missing, kind: 'button' })) continue
@@ -410,7 +464,7 @@ export function adopt(p, analysis, input, out, provider) {
       record(p, f, '구현 코드 자동 연결', { note, evidence: { ...evidence } })
     }
   }
-  if (!p.features.length)
+  if (!p.features.length && !openMismatches(p).length)
     throw Error('확인 가능한 완료 조건을 찾지 못했어요. 목표나 소스 파일을 확인해 주세요.')
   p.goal = clean(out.goal, 600) || p.name
   p.selected =
@@ -423,6 +477,7 @@ export function adopt(p, analysis, input, out, provider) {
     planned: Date.now(),
     policies: applyPolicies(p, pages, input, out.policies),
     checklistPlans: plans.length,
+    mismatches: { count: differences.items.length, skipped: differences.skipped },
     summary: clean(out.reply, 800),
     explored: analysis.runs,
     scenes: pages.size,
@@ -502,12 +557,12 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
   if (!p.automation || p.offline) return false
   const version = revision(p)
   await prepareModules(p, version)
-  if (!force && version === p.automation.revision) return false
+  if (!force && version === p.automation.revision && !p.features.some((f) => f.recheck)) return false
   const full = force || !p.automation.revision || !!p.origin
   const all = jobsFor(p)
   const extras = p.features.filter((f) => f.supplement && f.supplement.stamp === stamp(f))
   const needsCheck = (f) => {
-    if (full) return true
+    if (full || f.recheck) return true
     if (f.pendingReason && f.retryScope === scopeOf(p, f).key) return false
     return f.status === 'stale' || !f.proof || !!f.pendingReason
   }
@@ -571,7 +626,8 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         units.find(
           (x) =>
             x.file === c.file &&
-            x.digest === c.digest &&
+            // Editing another test of the file does not change what this one proves.
+            (x.digest === c.digest || (c.print && x.print === c.print)) &&
             x.name === c.name &&
             !x.mocked &&
             x.asserts &&
@@ -579,6 +635,8 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         ),
       )
       if (cases.length && cases.every((u) => u && ['pass', 'fail'].includes(u.status))) {
+        t.cases = cases.map(caseOf)
+        Object.assign(t, t.cases[0])
         result = {
           pass: cases.every((u) => u.status === 'pass'),
           method: '격리 단위 테스트',
@@ -710,6 +768,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
     if (f.pendingReason) f.retryScope = scopeOf(p, f).key
     else delete f.retryScope
   }
+  for (const f of p.features) delete f.recheck
   if (units.length) p.automation.audit = { ...p.automation.audit, ...unitSummary(units) }
   Object.assign(p.automation, {
     revision: version,
@@ -793,7 +852,7 @@ export async function automate(p, preview, { provider, progress, signal, online 
   }
   // Only the count goes to the source analyst. Specialists receive every plan in batches.
   input.request.plannedUI = input.plans.length
-  input.request.unitTests = input.units.slice(0, 100).map(({ digest, ...unit }) => unit)
+  input.request.unitTests = input.units.slice(0, 100).map(({ digest, print, ...unit }) => unit)
   input.request.extraChecks = input.extra.map(({ id, kind, ref, count }) => ({ id, kind, ref, count }))
   if (!input.request.snippets.length && !input.request.docs.length && !analysis.views.length)
     throw Error('분석할 소스 또는 실행 화면이 필요해요.')

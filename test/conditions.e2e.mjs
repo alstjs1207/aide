@@ -66,7 +66,7 @@ desktop(
     await proof(true, '두 번째 통과')
     await see('1 / 1 확인')
     await see('검증 0개 남음')
-    await text('.topic .state', '확인됨')
+    await text('.topic .state', '검증 통과')
     await page.locator('.versionLink').click()
     await see('첫 확인 실패')
     await see('두 번째 통과')

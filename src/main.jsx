@@ -1,6 +1,8 @@
 import { SidebarContent } from './Threads'
 import { ReviewQueue } from './Review'
+import { MismatchNav, pendingMismatches } from './Mismatch'
 import AgentStatus from './AgentStatus'
+import { Elapsed, rememberDuration } from './Work'
 import React, { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react'
 import { CanvasCache } from './canvasCache.mjs'
 import { createRoot } from 'react-dom/client'
@@ -55,8 +57,14 @@ const nav = [
   ['settings', '설정', Settings],
 ]
 function Header() {
-  const { view, setView, modalOpen, toggleLeft, toggleRight, auth, page, navigate, busy } = useDesk()
-  const pageTab = { settings: 'settings', preview: 'settings', planning: 'planning' }
+  const { view, setView, modalOpen, toggleLeft, toggleRight, auth, page, navigate, busy, roaming } =
+    useDesk()
+  const pageTab = {
+    settings: 'settings',
+    preview: 'settings',
+    planning: 'planning',
+    mismatches: 'planning',
+  }
   const current = page ? pageTab[page] || 'projects' : view
   return (
     <header className="titlebar">
@@ -71,7 +79,7 @@ function Header() {
             aria-pressed={current === key}
             className={current === key ? 'active' : ''}
             key={key}
-            disabled={!!busy}
+            disabled={!!busy && !roaming}
             onClick={() => {
               if (['planning', 'projects', 'settings'].includes(key)) navigate(key)
               else {
@@ -186,6 +194,7 @@ function Sidebar() {
               {!!p.discovery?.items.length && !discoveryStale && <b>{p.discovery.items.length}</b>}
             </button>
           )}
+          <MismatchNav />
           <ReviewQueue />
           <Group name="화면 흐름" add="화면 추가" action={() => modalOpen('screen')}>
             {p.screens.map((x) => (
@@ -250,6 +259,7 @@ function Sidebar() {
 function CircleDashedIcon() {
   return <span className="emptyDot" title="실행 화면 미확인" />
 }
+const roamingOps = ['automate', 'discover']
 function initialMode(p) {
   if (!p.focus && p.screens.find((s) => s.id === p.selected)?.chatDraft) return 'goal'
   if (
@@ -288,6 +298,7 @@ function App() {
     name: providerNames[active] || 'AI',
   }
   const blocker = useRef(false),
+    roam = useRef(false),
     authRequest = useRef(0),
     current = useRef(),
     timer = useRef()
@@ -309,6 +320,9 @@ function App() {
     async (op, args = {}, msg = '') => {
       if (blocker.current) return null
       blocker.current = true
+      // Reading other views is safe while an AI analysis only waits for its answer.
+      roam.current = roamingOps.includes(op)
+      const began = Date.now()
       report('')
       fail('')
       if (msg) {
@@ -325,11 +339,12 @@ function App() {
       try {
         const r = await api.request(op, { ...args, project: current.current })
         if (r.error) throw Error(r.error)
+        if (roam.current) rememberDuration(op, Date.now() - began)
         if (r.accounts) {
           authRequest.current++
           setConnections(r)
           if (active !== r.provider)
-            update((prev) => ({ ...prev, fileChanges: undefined, diffKey: null }))
+            update((prev) => ({ ...prev, fileChanges: undefined, revisions: undefined, diffKey: null }))
         } else if (r.destination)
           setConnections((prev) => ({
             ...prev,
@@ -404,7 +419,7 @@ function App() {
     }
   }
   const navigate = useCallback((next) => {
-    if (blocker.current) return
+    if (blocker.current && !roam.current) return
     fail('')
     toast('')
     setModal(null)
@@ -627,6 +642,7 @@ function App() {
   }
   const startSetup = async (online = false) => {
     navigate(null)
+    setView('board')
     const result = await run(
       'automate',
       { provider: active, online: online === true },
@@ -634,7 +650,15 @@ function App() {
     )
     if (result?.p) {
       setMode(initialMode(result.p))
-      notify('완료 조건 ' + result.report.total + '개 설정 · 동작 ' + result.report.done + '개 통과')
+      const count = pendingMismatches(result.p).length
+      notify(
+        '완료 조건 ' +
+          result.report.total +
+          '개 설정 · 동작 ' +
+          result.report.done +
+          '개 통과' +
+          (count ? ' · 기획과 코드 불일치 ' + count + '건' : ''),
+      )
     }
   }
   const attach = async (remote, automatic, setup = 'auto', fresh = false, online = false) => {
@@ -707,6 +731,7 @@ function App() {
     modalOpen,
     close,
     busy,
+    roaming: !!job && roamingOps.includes(job.op),
     error,
     fail,
     run,
@@ -747,7 +772,7 @@ function App() {
                 <button onClick={connect}>폴더 연결</button>
               </div>
             )}
-            {job?.op === 'automate' ? (
+            {job?.op === 'automate' && view === 'board' ? (
               <section className="autoStage">
                 <Sparkles size={28} />
                 <h2>{p.name} 자동 설정</h2>
@@ -771,7 +796,10 @@ function App() {
                     },
                   )}
                 </ol>
-                <small>원본 파일을 유지하며 격리된 환경에서 확인합니다.</small>
+                <Elapsed job={job} />
+                <small>
+                  원본 파일을 유지하며 격리된 환경에서 확인합니다. 다른 메뉴를 봐도 계속 진행돼요.
+                </small>
               </section>
             ) : view === 'board' ? (
               <Board />
@@ -786,6 +814,7 @@ function App() {
         <div className={error ? 'toast bad' : aiBusy ? 'toast aiProgress' : 'toast'} role="status">
           {busy ? <Spin /> : error ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}
           {error || progress || busy || tip}
+          {!error && aiBusy && !(job?.op === 'automate' && view === 'board') && <Elapsed job={job} />}
           {aiBusy && <button onClick={() => api.request('stop')}>중지</button>}
           {error && <button onClick={() => fail('')}>닫기</button>}
         </div>

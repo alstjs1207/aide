@@ -506,3 +506,21 @@ button.submitProject {
 .destination button svg {
   flex: none;
 }
+.usageBlock .gitLine > span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.6;
+}
+.usageBlock small {
+  display: block;
+  margin: 0;
+}
+.usageBlock .gitLine + .gitLine {
+  border-top: 1px solid var(--line);
+}
+.elapsed {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

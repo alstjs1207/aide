@@ -1,5 +1,5 @@
 import { archivedHTML, mountFor } from './static-paths.mjs'
-import { references, resolveReference } from './references.mjs'
+import { aliasesFrom, references, resolveReference } from './references.mjs'
 import { completed } from './progress.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -24,6 +24,14 @@ const omit = new Set([
   'bower_components',
   'venv',
 ])
+// Product code uses these names too, e.g. app/release/page.tsx. Only skip them as generated
+// output at the project or package level, not below a source folder.
+const productNames = new Set(['release', 'coverage', 'target', 'vendor'])
+const sourceFolder = /(?:^|\/)(?:app|pages|src|routes|components|features)\//
+const omitted = (rel) => {
+  const name = rel.slice(rel.lastIndexOf('/') + 1)
+  return omit.has(name) && !(productNames.has(name) && sourceFolder.test(rel))
+}
 const source =
   /\.(?:[cm]?[jt]sx?|vue|svelte|html?|astro|py|rs|swift|rb|go|php|java|kt|cs|css|scss|sass|less|sql|mdx?|json|graphql|prisma)$/i
 // Text notes are opt-in by conventional document name, never arbitrary .txt files.
@@ -67,7 +75,12 @@ export function safeName(name, asset = false) {
     typeof name === 'string' &&
     name.length <= 420 &&
     !/[\x00-\x1f\\:]/.test(name) &&
-    name.split('/').every((x) => x && !x.startsWith('.') && !omit.has(x)) &&
+    name
+      .split('/')
+      .every(
+        (x, i, all) =>
+          x && !x.startsWith('.') && !(omit.has(x) && omitted(all.slice(0, i + 1).join('/'))),
+      ) &&
     !deny.test(name) &&
     (source.test(name) || planText.test(name) || (asset && media.test(name)))
   )
@@ -97,11 +110,26 @@ export function readText(root, rel) {
   if (raw.includes(0)) throw Error('텍스트 파일이 아닙니다.')
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw)
 }
-export const isTest = (rel) =>
+const testPath = (rel) =>
   /^qa\/|(^|\/)(__tests__|tests?|e2e|cypress|specs?)(\/|$)|[.-](test|spec)\./i.test(rel)
+// app/test/page.tsx is a screen named test, while page.test.tsx is not.
+export const isTest = (rel) =>
+  testPath(rel) &&
+  (/\.html?$/i.test(rel) ||
+    /(^|\/)(__tests__|e2e|cypress)\/|[.-](test|spec)\./i.test(rel) ||
+    (routeOf(rel) === null &&
+      !/^(?:(?:apps|packages)\/[^/]+\/)?(?:src\/)?(?:app|routes)\/(?:[^/]+\/)*(?:layout|template|loading|error|not-found|route|\+[\w.]+)\.\w+$/.test(
+        rel,
+      )))
+// Screens below apps/ or packages/ belong to one application of a monorepo.
+const packageOf = (rel) => /^(?:apps|packages)\/([^/]+)\//.exec(rel)
 function routeOf(rel) {
   if (/\.html?$/i.test(rel)) return rel === 'index.html' ? '/' : '/' + rel
-  let m = rel.match(/^(?:src\/)?app\/((?:[^/]+\/)*)page\.[jt]sx?$/)
+  const pkg = packageOf(rel)
+  if (pkg) rel = rel.slice(pkg[0].length)
+  let m = rel.match(/^src\/routes\/((?:[^/]+\/)*)\+page\.svelte$/)
+  if (m) return '/' + m[1].replace(/\([^/]+\)\//g, '').replace(/\/$/, '')
+  m = rel.match(/^(?:src\/)?app\/((?:[^/]+\/)*)page\.[jt]sx?$/)
   if (m) return '/' + m[1].replace(/\([^/]+\)\//g, '').replace(/\/$/, '')
   m = rel.match(/^(?:src\/)?pages\/(?!_|api\/)(.+)\.(?:[jt]sx?|vue|astro)$/)
   if (m) return '/' + m[1].replace(/(^|\/)index$/, '')
@@ -149,6 +177,7 @@ export async function analyze(root) {
     routes = new Map(),
     queue = [''],
     links = [],
+    aliases = [],
     checklists = [],
     todo = []
   let count = 0
@@ -161,6 +190,12 @@ export async function analyze(root) {
     skipped = 0
   const log = commits(root)
   function route(file, url, title, kind) {
+    // Two applications can both own the address "/". Keep each one in the list.
+    const app = packageOf(file)?.[1]
+    if (app && routes.has(url) && routes.get(url).file !== file) {
+      title = (title || nameFor(url)) + ' · ' + app
+      url = '/' + app + url.replace(/\/$/, '')
+    }
     if (!routes.has(url) && routes.size < 100)
       routes.set(url, { file, url, title: title || nameFor(url), kind })
   }
@@ -179,8 +214,8 @@ export async function analyze(root) {
         truncated = true
         break
       }
-      if (entry.name.startsWith('.') || omit.has(entry.name) || entry.isSymbolicLink()) continue
       const rel = path.posix.join(dir, entry.name)
+      if (entry.name.startsWith('.') || omitted(rel) || entry.isSymbolicLink()) continue
       if (entry.isDirectory()) {
         if (rel.split('/').length < 14) queue.push(rel)
         else truncated = true
@@ -214,19 +249,27 @@ export async function analyze(root) {
         const list = checklist(rel, text)
         if (list.total) checklists.push(list)
       }
-      if (rel === 'package.json') {
+      if (aliases.length < 200) aliases.push(...aliasesFrom(rel, text))
+      if (rel === 'package.json' || /^(?:apps|packages)\/[^/]+\/package\.json$/.test(rel)) {
         try {
           const pkg = JSON.parse(text),
             deps = { ...pkg.dependencies, ...pkg.devDependencies }
-          framework = deps.next
-            ? 'Next.js'
-            : deps.vite
-              ? 'Vite'
-              : deps.react
-                ? 'React'
-                : deps.vue
-                  ? 'Vue'
-                  : 'Node.js'
+          const found = deps['@sveltejs/kit']
+            ? 'SvelteKit'
+            : deps.next
+              ? 'Next.js'
+              : deps.vite
+                ? 'Vite'
+                : deps.react
+                  ? 'React'
+                  : deps.vue
+                    ? 'Vue'
+                    : 'Node.js'
+          if (rel !== 'package.json') {
+            if (['웹 프로젝트', 'Node.js'].includes(framework) && found !== 'Node.js') framework = found
+            continue
+          }
+          framework = found
           dev = String(pkg.scripts?.dev || pkg.scripts?.start || '').slice(0, 200)
           test = String(pkg.scripts?.test || '').slice(0, 200)
         } catch {}
@@ -258,10 +301,10 @@ export async function analyze(root) {
           todo.push({ file: rel, text: clean(m[1].replace(/-->|\*\//g, '')) })
           if (todo.length >= 30) break
         }
-      if (links.length < 2000) {
+      if (links.length < 6000) {
         for (const ref of references(rel, text, files[rel].hash)) {
           links.push([rel, ref])
-          if (links.length >= 2000) {
+          if (links.length >= 6000) {
             truncated = true
             break
           }
@@ -283,18 +326,20 @@ export async function analyze(root) {
   }
   const edges = []
   for (const [from, to] of links) {
-    const target = resolveReference(files, from, to)
+    const target = resolveReference(files, from, to, aliases)
     if (target && target !== from && !edges.some((e) => e[0] === from && e[1] === target))
       edges.push([from, target])
   }
   const screens = [...routes.values()].sort((a, b) => (a.url !== '/') - (b.url !== '/'))
-  if (['Vite', 'Next.js', 'React', 'Vue'].includes(framework)) for (const s of screens) s.kind = 'web'
+  if (['Vite', 'Next.js', 'React', 'Vue', 'SvelteKit'].includes(framework))
+    for (const s of screens) s.kind = 'web'
   return {
     framework:
       framework === '웹 프로젝트' && screens.some((s) => s.kind === 'html') ? 'HTML' : framework,
     files,
     screens,
     edges,
+    aliases,
     todo,
     checklists,
     commits: await log,
@@ -315,7 +360,8 @@ function importsFor(scan) {
   if (!linksByScan.has(scan)) {
     const imports = new Map()
     for (const [from, to] of scan.edges || []) {
-      if (!/\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|swift|sql)$/i.test(to)) continue
+      if (!/\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|swift|sql|json|css|scss|sass|less)$/i.test(to))
+        continue
       if (!imports.has(from)) imports.set(from, [])
       imports.get(from).push(to)
     }
@@ -339,21 +385,11 @@ export function scopeOf(p, f, scan = p.scan) {
   }
   const names = [...files].sort()
   const signatureOfFiles = signature(names, scan)
+  const meaning = [f.title, f.condition, f.check, f.plan, f.screen, f.box, f.links, routes, p.origin]
   return {
-    key: hash(
-      JSON.stringify([
-        f.title,
-        f.condition,
-        f.check,
-        f.plan,
-        f.screen,
-        f.box,
-        f.links,
-        routes,
-        p.origin,
-        signatureOfFiles,
-      ]),
-    ),
+    key: hash(JSON.stringify([...meaning, signatureOfFiles])),
+    // The same condition on the same screen, whatever its files contain now.
+    base: hash(JSON.stringify(meaning)),
     all,
     hashes: all ? {} : Object.fromEntries(names.map((k) => [k, scan.files[k]?.hash ?? null])),
   }
@@ -384,6 +420,51 @@ export function proofIsCurrent(p, f, scope = scopeOf(p, f)) {
     equivalent.key === scope.key
   )
 }
+// Find a cited block again after unrelated edits. A changed or repeated block has no place.
+export function relocate(p, source) {
+  const digest = p.scan.files[source.file]?.hash
+  if (!digest || digest === source.digest) return digest && source
+  if (!source.print) return
+  const text = readText(p.root, source.file)
+  if (hash(text) !== digest) return
+  const lines = text.split(/\r?\n/)
+  const size = source.end - source.start
+  const places = []
+  for (let i = 0; i + size < lines.length; i++)
+    if (hash(lines.slice(i, i + size + 1).join('\n')) === source.print) places.push(i + 1)
+  if (places.length === 1) return { ...source, start: places[0], end: places[0] + size, digest }
+}
+export function printOf(p, { file, start, end, digest }) {
+  try {
+    const text = readText(p.root, file)
+    if (hash(text) !== digest) return
+    return hash(
+      text
+        .split(/\r?\n/)
+        .slice(start - 1, end)
+        .join('\n'),
+    )
+  } catch {
+    return
+  }
+}
+// Reviewed lines still prove the implementation when other lines of the file change.
+// Whether the feature still works is a separate verdict, which does expire.
+function keepPin(p, f, pin, scope) {
+  if (pin.kind !== 'code' || pin.scope?.base !== scope.base || !f.files.includes(pin.file)) return false
+  // A known failure outranks the reviewed code until it is checked again.
+  if (f.proof?.pass === false && f.proof.at >= pin.at) return false
+  if (Object.entries(pin.scope.hashes).some(([file, digest]) => digest && !p.scan.files[file]))
+    return false
+  try {
+    const moved = relocate(p, pin)
+    if (!moved) return false
+    Object.assign(pin, moved, { scope })
+    return true
+  } catch {
+    return false
+  }
+}
 export function expireEvidence(p) {
   for (const f of p.features) {
     const tested = f.status === 'verified' || f.status === 'failed'
@@ -395,7 +476,12 @@ export function expireEvidence(p) {
       (!proofIsCurrent(p, f, scope) ||
         f.proof.pass !== (f.status === 'verified') ||
         (f.status === 'verified' && f.files.some((k) => !p.scan.files[k])))
-    const invalidPin = pin && !pin.expired && pin.scope?.key !== scope.key
+    // Records made before 1.20 gain the fingerprint while their file is still unchanged.
+    if (pin?.kind === 'code' && !pin.expired && pin.scope?.key === scope.key) {
+      if (!pin.print) pin.print = printOf(p, pin)
+      pin.scope.base ??= scope.base
+    }
+    const invalidPin = pin && !pin.expired && pin.scope?.key !== scope.key && !keepPin(p, f, pin, scope)
     if (invalidPin) {
       pin.expired = true
       if (f.status === 'check') f.status = 'stale'

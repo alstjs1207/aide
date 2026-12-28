@@ -4,6 +4,7 @@ import { collectionsFor } from './collections.mjs'
 import { analyze, id, proof, record } from './analyze.mjs'
 import { revision, picture } from './automation.mjs'
 import { prepare } from './agent.mjs'
+import { collectRevisions } from './revisions.mjs'
 import { fitBox, inside, layoutFor, occupiedFor, visual } from './layout.mjs'
 import { prototypeFor } from './prototype.mjs'
 
@@ -456,8 +457,21 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     if (out.edits.length)
       try {
         const changes = prepare(p.root, out.edits)
-        const checks = checksFor(p, group(p, f), out.tests, created)
+        // One request can finish several conditions. Each is recorded and checked on its own.
+        const related = group(p, f)
+        const others = created
+          ? []
+          : [...new Set(out.resolves)]
+              .map((n) => p.features[n - 1])
+              .filter((v) => v && !related.includes(v))
+              .slice(0, 8)
+        const checks = [
+          ...checksFor(p, related, out.tests, created),
+          ...checksFor(p, others, out.tests).map((c) => ({ ...c, resolved: true })),
+        ]
         service.chatChecks.set(changes, checks)
+        const revisions = created ? [] : collectRevisions(p, f, out.revisions)
+        if (revisions.length) service.revisions.set(changes, revisions)
         service.proposals.set(f.id, changes)
         guide(messages, '변경안을 검토한 뒤 “적용해줘”라고 하면 저장하고 실행 검사까지 진행해요.')
       } catch (e) {

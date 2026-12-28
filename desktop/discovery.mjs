@@ -1,4 +1,5 @@
 import { policyTables } from './policies.mjs'
+import { collectMismatches, repeats } from './mismatch.mjs'
 import fs from 'node:fs'
 import { archivedHTML } from './static-paths.mjs'
 import os from 'node:os'
@@ -19,7 +20,7 @@ const key = (s) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '')
 export const secret =
-  /(?:\b(?:password|passwd|api[_-]?key|client[_-]?secret|access[_-]?token|authorization|private[_-]?key|auth[_-]?token)\b|-----BEGIN |[a-z]+:\/\/[^\s/:]+:[^\s]+@|\b(?:ghp_|sk-|xox[baprs]-|AKIA)[\w-]{10}|[\w-]{55,})/i
+  /(?:(?<![a-z\d])(?:[a-z\d]+[_-])*(?:password|passwd|api[_-]?key|client[_-]?secret|secret[_-]?key|access[_-]?key|access[_-]?token|refresh[_-]?token|authorization|private[_-]?key|auth[_-]?token)(?![a-z\d])|(?:pass(?:word|wd)|secret|token|api_?key)\w*[\"']?\s*[:=]\s*[\"'`][^\"'`\s가-힣]{8,}[\"'`]|-----BEGIN |[a-z]+:\/\/[^\s/:]+:[^\s]+@|\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|xox[baprs]-|AKIA|AIza|eyJ)[\w-]{10}|[\w-]{55,})/i
 const excluded =
   /(?:^|\/)(?:examples?|fixtures?|samples?|mocks?|__mocks__|snapshots?|generated|\.?env|certs?|secrets?|credentials?)(?:\/|\.|$)|(?:^|[./_-])(?:config|lock|credentials?|secrets?|auth[_-]?keys?|passwords?|tokens?|private[-_]?key)(?:[./_-]|$)|\.(?:css|scss|sass|less|d\.ts|json)$/i
 // Root-level build scripts often dominate small web apps. Keep runtime modules
@@ -127,19 +128,33 @@ export function checklistPlans(
   return { controls, excerpts }
 }
 export function inventory(p, extended = false, views) {
-  const docs = []
+  const docs = [],
+    planDocs = []
   const names = Object.keys(p.scan.files)
   const plans = names.filter((k) => isPlan(p, k) && !secret.test(k))
-  for (const k of plans.filter((k) => !isChecklist.test(k)).slice(0, 3)) {
+  // Requirements come before a general introduction when the share is limited.
+  const general = (k) => Number(/(?:^|\/)(?:readme|qa)/i.test(k))
+  const written = plans
+    .filter((k) => !isChecklist.test(k))
+    .sort((a, b) => general(a) - general(b) || a.localeCompare(b))
+  let share = 15000
+  for (const k of written.slice(0, 5)) {
     const text = readText(p.root, k)
     if (hash(text) !== p.scan.files[k].hash)
       throw Error('분석 중 기획 문서가 바뀌었어요. 다시 분석하세요.')
-    const excerpt = text
-      .split(/\r?\n/)
-      .filter((l) => !secret.test(l) && l.length <= 400)
-      .join('\n')
-      .slice(0, 1500)
-    if (excerpt) docs.push(excerpt)
+    const lines = []
+    let room = Math.min(share, 6000)
+    for (const [i, line] of text.split(/\r?\n/).entries()) {
+      if (secret.test(line) || line.length > 400) continue
+      if (line.length + 1 > room) break
+      room -= line.length + 1
+      share -= line.length + 1
+      lines.push({ line: i + 1, text: line })
+    }
+    if (!lines.some((l) => l.text.trim())) continue
+    docs.push(lines.map((l) => l.text).join('\n'))
+    // Past inspection notes describe a result, not what the product should do.
+    if (!/(?:^|\/)qa/i.test(k)) planDocs.push({ file: k, digest: p.scan.files[k].hash, lines })
   }
   // Keep unverified follow-ups visible even at the end of a long change log.
   // The scan preview and the prompt are bounded independently of local plan extraction.
@@ -230,11 +245,11 @@ export function inventory(p, extended = false, views) {
     // Prioritize modules exercised by tests and their direct dependencies.
     const targets = new Set()
     for (const file of names
-      .filter((k) => p.scan.files[k].type === 'test' && /\.(?:test|spec)\.[cm]?js$/.test(k))
+      .filter((k) => p.scan.files[k].type === 'test' && /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(k))
       .slice(0, 60)) {
       try {
         for (const to of references(file, readText(p.root, file)))
-          targets.add(resolveReference(p.scan.files, file, to))
+          targets.add(resolveReference(p.scan.files, file, to, p.scan.aliases))
       } catch {}
     }
     for (const { file, text } of groups.filter((g) => targets.has(g.file))) {
@@ -264,6 +279,7 @@ export function inventory(p, extended = false, views) {
   return {
     request,
     ranges,
+    planDocs,
     plans: [...controls.values()],
     available: files.length,
     used: new Set(snippets.map((s) => s.file)).size,
@@ -278,7 +294,8 @@ export async function discover(p, { provider, progress, signal }) {
     throw Error('설정에서 사용할 AI를 연결한 뒤 다시 분석하세요.')
   if (signal.aborted) throw Error('요청을 중지했어요.')
   progress('기능별 코드 근거를 모으고 있어요')
-  const { request, ranges, available, used } = inventory(p)
+  const input = inventory(p)
+  const { request, ranges, available, used } = input
   if (!request.snippets.length && !request.docs.length)
     throw Error('분석할 소스나 기획 문서가 없어요. 직접 조건을 추가하거나 파일을 확인하세요.')
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-inventory-'))
@@ -303,7 +320,7 @@ export async function discover(p, { provider, progress, signal }) {
       const title = clean(raw.title, 90),
         condition = clean(raw.condition, 800),
         check = clean(raw.check, 380)
-      if (!key(title) || !key(condition) || !check) continue
+      if (!key(title) || !key(condition) || !check || repeats(mismatches, raw)) continue
       const known =
         duplicate(p.features, title, condition) ||
         (input.existing.some((q) => q.number === raw.existing) ? p.features[raw.existing - 1] : null)
@@ -336,13 +353,23 @@ export async function discover(p, { provider, progress, signal }) {
       } else items.push(row)
     }
   }
-  let response,
+  let mismatches = [],
+    response,
     passes = 1,
     notice = ''
   try {
     progress('AI가 기능과 완료 조건을 정리하고 있어요')
     response = await ask(request)
     if (signal.aborted) throw Error('요청을 중지했어요.')
+    mismatches = collectMismatches(p, input, response.mismatches, {
+      provider,
+      screenOf: (raw) => p.screens.find((s) => !s.scene && s.url === raw.screen)?.id,
+      existingOf: (raw) =>
+        (request.existing.some((q) => q.number === raw.existing)
+          ? p.features[raw.existing - 1]
+          : duplicate(p.features, raw.title, raw.condition)
+        )?.id,
+    }).items
     collect(response, request)
     const missing = request.snippets
       .filter((s) => priority.has(s.id) && !items.some((x) => x.reference === s.id))
@@ -369,6 +396,7 @@ export async function discover(p, { provider, progress, signal }) {
     items.sort((a, b) => rank(b) - rank(a))
     items.length = 24
   }
+  const proposals = items.filter((q) => !q.match || !mismatches.some((m) => m.existing === q.match))
   return {
     id: id(),
     at: Date.now(),
@@ -380,8 +408,9 @@ export async function discover(p, { provider, progress, signal }) {
     passes,
     available,
     used,
-    count: items.length,
-    items,
+    count: proposals.length,
+    items: proposals,
+    mismatches,
   }
 }
 

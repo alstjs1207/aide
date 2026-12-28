@@ -133,7 +133,7 @@ desktop(
     await fast.click()
     await bar.locator('.fastMode[aria-pressed=false]').waitFor()
     const before = await send('implement', '구현까지', { tests, edits })
-    assert.ok(!cli.last().args.includes('--config'))
+    assert.ok(!cli.last().args.includes('service_tier="fast"'))
     const continued = promptContext(cli.last().raw)
     assert.equal(continued.current.plan, '추천 제공')
     assert.deepEqual(continued.current.prototype, registered.features[0].prototype)

@@ -680,8 +680,23 @@ function Source() {
     </>
   )
 }
+export function RevisionList({ revisions }) {
+  return (
+    <section className="revisions" aria-label="함께 바뀌는 완료 조건">
+      <h4>적용하면 달라지는 완료 조건 {revisions.length}개</h4>
+      {revisions.map((r) => (
+        <div key={r.id}>
+          <b>{r.title}</b>
+          <p className="removed">- {r.before.condition}</p>
+          <p className="added">+ {r.after.condition}</p>
+        </div>
+      ))}
+    </section>
+  )
+}
 function Diff() {
-  const { run, close, f, forecast, fileChanges, diffKey } = useDesk()
+  const { run, close, f, forecast, fileChanges, diffKey, revisions } = useDesk()
+  const [revise, setRevise] = useState(true)
   if (!fileChanges) return <p>변경안이 없어요.</p>
   return (
     <>
@@ -695,6 +710,15 @@ function Diff() {
             집계합니다.
           </small>
         </div>
+      )}
+      {revisions?.length > 0 && (
+        <>
+          <RevisionList revisions={revisions} />
+          <label className="reviseChoice">
+            <input type="checkbox" checked={revise} onChange={(e) => setRevise(e.target.checked)} />
+            코드와 함께 완료 조건도 바꾸기
+          </label>
+        </>
       )}
       {fileChanges.map((c) => (
         <div key={c.file}>
@@ -728,10 +752,43 @@ function Diff() {
         <button
           className="primary"
           onClick={async () => {
-            if (await run('apply', { diffKey }, '코드 적용 중')) close()
+            if (await run('apply', { diffKey, keepConditions: !revise }, '코드 적용 중')) close()
           }}
         >
           변경안 적용
+        </button>
+      </div>
+    </>
+  )
+}
+function Revert() {
+  const { run, close, applied, notify } = useDesk()
+  if (!applied) return <p>되돌릴 적용 내역이 없어요.</p>
+  return (
+    <>
+      <p>
+        <b>{applied.title}</b>에 적용한 변경을 취소하고 아래 파일을 적용 전 내용으로 되돌립니다. 적용한
+        뒤 파일이 다시 바뀌었으면 되돌리지 않아요.
+      </p>
+      <ul className="revertFiles">
+        {applied.files.map((file) => (
+          <li key={file}>{file}</li>
+        ))}
+      </ul>
+      <div className="footer">
+        <button className="secondary" onClick={close}>
+          취소
+        </button>
+        <button
+          className="primary"
+          onClick={async () => {
+            if (await run('revert', { id: applied.id }, '코드 되돌리는 중')) {
+              close()
+              notify('적용하기 전 코드로 되돌렸어요.')
+            }
+          }}
+        >
+          적용 전으로 되돌리기
         </button>
       </div>
     </>
@@ -788,6 +845,7 @@ export function Modals() {
     screenList: ['화면 선택', Find],
     source: ['코드 확인', Source, true],
     diff: ['코드 변경안', Diff, true],
+    revert: ['적용한 코드 되돌리기', Revert],
     version: ['화면 버전 비교', Version, true],
     archive: ['목표에서 제외', Confirm],
   }[modal.name]

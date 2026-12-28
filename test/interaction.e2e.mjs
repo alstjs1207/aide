@@ -6,7 +6,7 @@ desktop(
     write(
       'index.html',
       `<meta charset="utf-8"><style>button{width:130px;height:60px;touch-action:none}</style>
- <button id="hit" aria-description="강도 조절. 현재 10%">타격</button><button id="blocked">삭제</button><output>0회</output>
+ <button id="hit" aria-description="강도 조절. 현재 10%">타격</button><button id="blocked">결제</button><output>0회</output>
  <canvas width="150" height="90" aria-label="지도"></canvas>
  <script src="events.js"></script>`,
     )
@@ -24,7 +24,7 @@ desktop(
  hit.onpointerup=()=>clearTimeout(hold)
  hit.onpointermove=()=>value("끌기")
  document.querySelector('canvas').onclick=()=>value("좌표 선택")
- document.querySelector('#blocked').onclick=()=>value("삭제 실행")
+ document.querySelector('#blocked').onclick=()=>value("결제 실행")
  `,
     )
     await connect()
@@ -50,8 +50,8 @@ desktop(
     await text('.traceField', '타이머 예약 0.5초')
     await click('드래그', report)
     await text('.touchReport', '끌기')
-    await select('삭제')
-    assert.doesNotMatch(await report.innerText(), /삭제 실행|입력 재현/)
+    await select('결제')
+    assert.doesNotMatch(await report.innerText(), /결제 실행|입력 재현/)
     await select('지도')
     await text('.touchReport', '좌표 선택')
     await page.keyboard.press('Escape')

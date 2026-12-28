@@ -27,11 +27,23 @@ export async function playSteps(steps, options = {}, observe) {
       .slice(0, 65)
   const control = (el) => ({ type: 'click', key: el.id ? '#' + el.id : el.localName, label: label(el) })
   function allowed(el) {
+    const text = label(el) + ' ' + el.id + ' ' + el.title
+    // A private copy without a network can only change its own memory, so product actions such as
+    // booking, saving or cancelling are safe there. Steps that leave the app are still skipped.
+    if (!/^https?:$/.test(location.protocol))
+      return (
+        !el.disabled &&
+        !el.closest('a,[inert],[contenteditable],[aria-disabled=true]') &&
+        (!el.closest('form') || el.type === 'button') &&
+        !/로그인|로그아웃|가입|계정|인증|결제|구독|공유|초대|광고|이메일|다운로드|업로드|탈퇴|sign.?(?:in|up|out)|log.?(?:in|out)|account|auth|payment|checkout|\bpay\b|subscribe|share|invite|download|upload|\bads?\b/i.test(
+          text,
+        )
+      )
     return (
       !el.disabled &&
       !el.closest('a,form,[inert],[contenteditable],[aria-disabled=true]') &&
       !/로그인|가입|계정|인증|결제|구매|주문|삭제|제출|전송|저장|공유|등록|구독|동의|공개|게시|예약|광고|이메일|다운로드|초기화|탈퇴|취소|sign.?in|logout|login|account|auth|payment|purchase|checkout|delete|submit|send|publish|save|share|download|remove|reset|register|subscribe|confirm|upload|invite|buy|order|ads?\b/i.test(
-        label(el) + ' ' + el.id + ' ' + el.title,
+        text,
       )
     )
   }

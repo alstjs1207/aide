@@ -10,6 +10,7 @@ import { analyze } from './analyze.mjs'
 import { affected } from './impact.mjs'
 import { Projects } from './projects.mjs'
 import { Connections, loginCommand } from './providers.mjs'
+import { usage } from './usage.mjs'
 import { cloneRepository, gitInfo, matchesRepo, repository, branchName } from './git.mjs'
 
 import { AgentPool } from './orchestrator.mjs'
@@ -36,6 +37,7 @@ const folder = path.join(app.getPath('userData'), 'workspace')
 fs.mkdirSync(folder, { recursive: true, mode: 0o700 })
 const shots = path.join(folder, 'shots')
 const connections = new Connections(folder)
+usage.use(folder)
 let destination = path.join(isolated ? folder : app.getPath('home'), 'Aide')
 let canvasCapture
 let inspecting
@@ -327,6 +329,17 @@ else {
           return { error: '브라우저에서 앱을 열 수 없습니다. 연결 주소를 확인하세요.' }
         }
       }
+      if (op === 'usage') {
+        try {
+          if (params.limit !== undefined) usage.setLimit(params.limit)
+          return { usage: usage.today() }
+        } catch (err) {
+          return { error: err.message }
+        }
+      }
+      // Reading saved records stays available during a long analysis.
+      if (op === 'planningDocuments' && projects.p?.id === params.project)
+        return projects.request(op, params).catch((err) => ({ error: err.message }))
       if (op === 'status') return { ...(await connections.status()), destination }
       if (op === 'stop') {
         running?.abort()

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,9 +20,12 @@ import {
   TriangleAlert,
   X,
   Layers3,
+  Gauge,
+  Workflow,
 } from 'lucide-react'
 import { useDesk, IconBtn, Spin } from './ui'
 import { Discovery } from './Discovery'
+import { Mismatches } from './Mismatch'
 import { Planning } from './Planning'
 import { Goals, PreviewSettings } from './Modals'
 import { productName, version } from '../package.json'
@@ -110,6 +113,50 @@ function Provider({ id, description, icon: Icon }) {
     </div>
   )
 }
+const amount = (n) => new Intl.NumberFormat('ko-KR', { notation: 'compact' }).format(n)
+function UsageBlock() {
+  const { p, busy, run } = useDesk()
+  const [data, set] = useState(null)
+  useEffect(() => {
+    window.aide.request('usage').then((r) => set(r.usage))
+  }, [busy])
+  if (!data) return null
+  return (
+    <section className="settingsBlock usageBlock" aria-label="AI 사용량">
+      <div className="gitLine">
+        <Gauge size={16} />
+        <span>
+          오늘 AI 요청 <b>{data.calls}회</b> · 입력 {amount(data.input)} · 출력 {amount(data.output)}{' '}
+          토큰
+          <small>Aide에서 보낸 요청만 셉니다. 실제 한도와 요금은 연결한 서비스에서 확인하세요.</small>
+        </span>
+      </div>
+      <label className="gitLine">
+        <Workflow size={16} />
+        <span>
+          자동 화면 설계 하루 한도 <b>{data.background}회 사용</b>
+          <small>연결 후 뒤에서 만드는 시안에만 적용합니다. 직접 보낸 요청은 막지 않아요.</small>
+        </span>
+        <select
+          value={data.limit}
+          onChange={async (e) => {
+            const r = await window.aide.request('usage', { limit: Number(e.target.value) })
+            if (!r.usage) return
+            set(r.usage)
+            if (p.agents?.reason && r.usage.background < r.usage.limit)
+              run('agents', { action: 'resume' })
+          }}
+        >
+          {[0, 10, 30, 100].map((n) => (
+            <option key={n} value={n}>
+              {n ? n + '회' : '사용 안 함'}
+            </option>
+          ))}
+        </select>
+      </label>
+    </section>
+  )
+}
 function SettingsPage() {
   const { p, run, busy, refreshAuth, navigate, fail } = useDesk()
   const [confirm, setConfirm] = useState(false)
@@ -140,10 +187,14 @@ function SettingsPage() {
       <div className="pageNote">
         <ShieldCheck size={16} />
         <span>
-          질문, 목표 분석, 구현 요청은 선택한 AI에 프로젝트 맥락과 함께 전달됩니다. 코드 변경은 검토 후
-          적용할 수 있어요.
+          선택한 AI에는 분석한 소스의 복사본만 전달합니다. 비밀번호와 키로 보이는 값은 가리고, 프로젝트
+          밖의 파일은 읽지 못하게 막아요. 코드 변경은 검토 후 적용할 수 있어요.
         </span>
       </div>
+      <div className="sectionLine">
+        <h2>AI 사용량</h2>
+      </div>
+      <UsageBlock />
       <div className="sectionLine">
         <h2>현재 프로젝트</h2>
         <button className="quiet" onClick={() => navigate('projects')}>
@@ -483,7 +534,11 @@ function SetupStep() {
 }
 export function Pages() {
   const { p, page, error, busy, progress, modal, fail } = useDesk()
-  const pending = busy.includes('AI가 목표') || busy.includes('로그인') || busy.includes('Git')
+  const pending =
+    busy.includes('AI가 목표') ||
+    busy.includes('AI가 기능') ||
+    busy.includes('로그인') ||
+    busy.includes('Git')
   return (
     <main
       className={'configPage overflow ' + page}
@@ -494,6 +549,7 @@ export function Pages() {
           preview: '미리보기 설정',
           discovery: '기능 분석과 검토',
           planning: '기획·정책',
+          mismatches: '기획과 코드 불일치',
         }[page] || '이번 목표'
       }
     >
@@ -504,6 +560,11 @@ export function Pages() {
           <ConnectPage />
         ) : page === 'discovery' ? (
           <Discovery />
+        ) : page === 'mismatches' ? (
+          <>
+            <PageHeading title="기획과 코드 불일치" description={p.name} />
+            <Mismatches />
+          </>
         ) : page === 'planning' ? (
           <>
             <PageHeading title="기획·정책" description={p.name} />

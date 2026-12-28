@@ -9,6 +9,7 @@ import {
   CornerUpLeft,
   RotateCw,
   CheckCheck,
+  Undo2,
   ChevronRight,
   Plus,
   ArrowRight,
@@ -32,6 +33,7 @@ import { Interaction } from './Interaction'
 import { ChatModels } from './ChatModels'
 import { ImagePanel } from './ImagePanel'
 import { EvidenceSummary } from './Evidence'
+import { RevisionList } from './Modals'
 import { StageProgress } from './Progress'
 import { WorkStatus } from './Work'
 import { visual } from '../desktop/layout.mjs'
@@ -254,9 +256,10 @@ function ChatSummary({ draft, rows }) {
     </section>
   )
 }
-const InlineReview = React.memo(function InlineReview({ changes }) {
+const InlineReview = React.memo(function InlineReview({ changes, revisions }) {
   return (
     <div className="chatDiff">
+      {revisions?.length > 0 && <RevisionList revisions={revisions} />}
       {changes.map((c) => (
         <details open key={c.file}>
           <summary>{c.file}</summary>
@@ -333,6 +336,8 @@ function Conversation() {
     job,
     fileChanges,
     diffKey,
+    revisions,
+    applied,
     setMode,
     setTool,
     openImage,
@@ -407,6 +412,7 @@ function Conversation() {
           'design',
           'implement',
           'applied',
+          'reverted',
           'verify',
           'cancel',
         ].includes(result.chatAction)
@@ -416,7 +422,7 @@ function Conversation() {
         const preview = result.chatAction === 'design' && target?.prototype
         if (['propose', 'move', 'plan', 'register', 'design'].includes(result.chatAction))
           setTool('pointer')
-        setMode(['applied', 'verify'].includes(result.chatAction) ? 'current' : 'goal')
+        setMode(['applied', 'reverted', 'verify'].includes(result.chatAction) ? 'current' : 'goal')
         setSelection(preview ? destinationSelection(target) : null)
       }
       if (result.fileChanges && mode === 'edit') modalOpen('diff')
@@ -442,10 +448,19 @@ function Conversation() {
         {!busy && (proposal || related.length > 0) && (
           <ChatSummary draft={proposal || undefined} rows={related} />
         )}
-        {!busy && fileChanges && mode === 'chat' && <InlineReview changes={fileChanges} />}
+        {!busy && fileChanges && mode === 'chat' && (
+          <InlineReview changes={fileChanges} revisions={revisions} />
+        )}
         {fileChanges && (
           <button className="primary block" onClick={() => modalOpen('diff')}>
             변경안 검토 · 파일 {fileChanges.length}개
+          </button>
+        )}
+        {!busy && !fileChanges && applied && (!f || applied.feature === f.id) && (
+          <button className="quick" onClick={() => modalOpen('revert')}>
+            <Undo2 />
+            적용한 코드 되돌리기 · 파일 {applied.files.length}개
+            <ChevronRight />
           </button>
         )}
         {p.demo && demoBase(p, f) && !busy && <DemoActions />}
@@ -663,6 +678,31 @@ function ScreenPlans({ area }) {
     </section>
   )
 }
+function HeldTest({ f }) {
+  const { run, busy, p } = useDesk()
+  const held = f.previousTest
+  if (!held) return null
+  return (
+    <section className="heldTest" aria-label="연결이 풀린 자동 검사">
+      <b>조건이 바뀌어 자동 검사 연결이 풀렸어요</b>
+      <p>
+        {held.condition} → {f.condition}
+      </p>
+      <p>
+        기존 검사: <span>{held.note}</span>
+      </p>
+      <small>이 검사로 바뀐 조건도 확인할 수 있으면 다시 연결하세요.</small>
+      <button
+        className="secondary"
+        disabled={!!busy || p.offline}
+        onClick={() => run('relinkTest', { id: f.id, version: f.version }, '조건 다시 검사 중')}
+      >
+        <RotateCw size={14} />
+        다시 연결하고 검사
+      </button>
+    </section>
+  )
+}
 function Plan() {
   const { p, f, s, selection, modalOpen, run } = useDesk()
   const selected = selection?.box && selection.pic === s.pic?.src
@@ -725,6 +765,7 @@ function Plan() {
           )}
           <h4>기획과 결정</h4>
           <p>{f.plan || '아직 정한 내용이 없어요. 대화의 기록 모드로 결정을 남기세요.'}</p>
+          <HeldTest f={f} />
           <h4>확인 방법</h4>
           <p>{f.check || '확인할 동작과 예상 결과를 정해 주세요.'}</p>
           <h4>연결한 화면</h4>

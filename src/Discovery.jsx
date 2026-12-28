@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import { useDesk, Spin, stamp, displayProvider } from './ui'
 import { useLines, Excerpt } from './Evidence'
+import { MismatchNotice } from './Mismatch'
+import { Elapsed } from './Work'
 import './discovery.css'
 
 function ReviewItem({ q, draft, change, active }) {
@@ -297,7 +299,7 @@ export function Discovery() {
     <>
       <header className="pageHeading reviewHeader">
         <div className="discoveryLine">
-          <button className="backLink" disabled={!!busy} onClick={() => navigate(null)}>
+          <button className="backLink" disabled={!!busy && !working} onClick={() => navigate(null)}>
             <ArrowLeft size={15} />
             작업 공간으로
           </button>
@@ -330,6 +332,7 @@ export function Discovery() {
           )}
         </div>
       )}
+      {!working && <MismatchNotice />}
       {working || !pending ? (
         <section className="reviewEmpty" role="status">
           <span className="reviewEmblem">
@@ -353,6 +356,7 @@ export function Discovery() {
                   ? '기존 조건과 검증 이력은 작업 공간에서 확인하세요.'
                   : batch?.summary || '코드를 더 연결하거나 목표를 직접 입력하세요.'}
           </p>
+          {working && <Elapsed job={job} />}
           {working ? (
             <button className="secondary" onClick={() => window.aide.request('stop')}>
               분석 중지

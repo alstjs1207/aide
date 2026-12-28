@@ -9,6 +9,7 @@ import { feature, hash, id, safeName, states } from './analyze.mjs'
 import { designData } from './prototype.mjs'
 import { inside, kinds, layoutFor, visual } from './layout.mjs'
 import { secret } from './discovery.mjs'
+import { mismatchStates } from './mismatch.mjs'
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 const categories = ['planning', 'features', 'prototypes', 'decisions', 'verification']
@@ -133,6 +134,42 @@ function snapshot(p) {
               elements,
               sources,
             })),
+          )
+        : undefined,
+      mismatches: p.mismatches?.length
+        ? cleanObservation(
+            p.mismatches.map(
+              ({
+                id,
+                key,
+                state,
+                at,
+                title,
+                planned,
+                doc,
+                actual,
+                condition,
+                check,
+                sources,
+                ...m
+              }) => ({
+                id,
+                key,
+                state,
+                at,
+                title,
+                planned,
+                doc,
+                actual,
+                condition,
+                check,
+                sources,
+                url: screens.get(m.screen),
+                feature: m.feature,
+                existing: m.existing || undefined,
+                decidedAt: m.decidedAt,
+              }),
+            ),
           )
         : undefined,
     },
@@ -348,6 +385,60 @@ export function restorePortable(p) {
             ]
           : [],
       )
+    }
+    if (Array.isArray(data.planning.mismatches)) {
+      const digest = (v) => /^[a-f0-9]{20}$/.test(v)
+      const line = (n) => Number.isSafeInteger(n) && n > 0
+      p.mismatches = data.planning.mismatches.slice(0, 80).flatMap((v) => {
+        const sources = Array.isArray(v?.sources) ? v.sources.slice(0, 24) : []
+        if (
+          !uuid.test(v?.id) ||
+          !digest(v.key) ||
+          !mismatchStates.includes(v.state) ||
+          !Number.isFinite(v.at) ||
+          !['title', 'planned', 'actual', 'condition', 'check'].every((k) => text(v[k])) ||
+          !safeName(v.doc?.file) ||
+          !line(v.doc.line) ||
+          !digest(v.doc.digest) ||
+          !sources.length ||
+          !sources.every(
+            (s) =>
+              safeName(s?.file) &&
+              digest(s.digest) &&
+              digest(s.print) &&
+              line(s.start) &&
+              line(s.end) &&
+              s.end >= s.start &&
+              s.end - s.start < 50,
+          )
+        )
+          return []
+        return [
+          {
+            id: v.id,
+            key: v.key,
+            state: v.state,
+            at: v.at,
+            title: text(v.title, 90),
+            planned: text(v.planned, 400),
+            doc: { file: v.doc.file, line: v.doc.line, digest: v.doc.digest },
+            actual: text(v.actual, 1200),
+            condition: text(v.condition, 800),
+            check: text(v.check, 500),
+            screen: (p.screens.find((s) => s.url === v.url) || p.screens[0]).id,
+            existing: seen.has(v.existing) ? v.existing : null,
+            sources: sources.map(({ file, start, end, digest, print }) => ({
+              file,
+              start,
+              end,
+              digest,
+              print,
+            })),
+            ...(seen.has(v.feature) ? { feature: v.feature } : {}),
+            ...(Number.isFinite(v.decidedAt) ? { decidedAt: v.decidedAt } : {}),
+          },
+        ]
+      })
     }
     if (Array.isArray(data.planning.scenes)) {
       p.sharedScenes = data.planning.scenes.slice(0, 12).flatMap((v) =>

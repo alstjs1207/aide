@@ -1,0 +1,154 @@
+.sidebar .mismatchNav {
+  background: #fff1e4;
+  color: #8b420b;
+}
+.mismatchNotice,
+.mismatchIntro,
+.mismatchCard > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mismatchNotice {
+  margin: 14px 0;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: #fff1e4;
+  color: #8b420b;
+  line-height: 1.6;
+}
+.mismatchNotice span {
+  flex: 1;
+}
+.mismatchNotice button,
+.mismatchIntro button,
+.mismatchDone button {
+  white-space: nowrap;
+}
+.mismatchIntro {
+  margin: 18px 0 14px;
+  color: var(--sub);
+  line-height: 1.6;
+}
+.mismatchCard {
+  margin-bottom: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mismatchCard h2,
+.mismatchDone h2 {
+  font-size: 16px;
+}
+.mismatchCard small,
+.mismatchDone small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.mismatchStale {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #fff1e4;
+  color: #8b420b;
+  font-size: 13px;
+}
+.mismatchSides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.mismatchSides > section {
+  min-width: 0;
+  padding: 13px 15px;
+  border-radius: 11px;
+  background: var(--brand-soft);
+}
+.mismatchSides h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 7px;
+  color: var(--brand-ink);
+  font-size: 13px;
+}
+.mismatchSides blockquote {
+  margin: 0 0 7px;
+}
+.mismatchSides summary {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.mismatchSides .excerpt {
+  margin-top: 9px;
+}
+.mismatchSides .excerpt pre {
+  max-height: 210px;
+  margin: 0 0 5px;
+  padding: 9px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.mismatchChoice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 12px;
+}
+.mismatchChoice p {
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.mismatchChoice p span {
+  display: block;
+  color: var(--text);
+}
+.mismatchChoice > .quiet {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-left: -9px;
+}
+.mismatchDone {
+  margin-top: 24px;
+}
+.mismatchDone ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mismatchDone li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.5;
+}
+.mismatchDone li > b {
+  flex: none;
+  width: 78px;
+  color: var(--brand-ink);
+  font-size: 12px;
+}
+.mismatchDone li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mismatchDone small {
+  display: block;
+}

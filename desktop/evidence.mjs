@@ -1,4 +1,4 @@
-import { hash, readText, scopeOf, proofIsCurrent, record } from './analyze.mjs'
+import { hash, printOf, readText, scopeOf, proofIsCurrent, record } from './analyze.mjs'
 import { renderedBox } from './layout.mjs'
 import { sizes, summarize } from './progress.mjs'
 
@@ -77,6 +77,7 @@ export function citationFor(p, citation, method) {
 export function pin(p, f, values) {
   f.implementation = {
     ...values,
+    ...(values.kind === 'code' && { print: printOf(p, values) }),
     at: Date.now(),
     version: values.version ?? f.version + 1,
     scope: scopeOf(p, f),

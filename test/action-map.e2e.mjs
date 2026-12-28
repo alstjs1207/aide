@@ -6,7 +6,7 @@ desktop(
     write(
       'index.html',
       `<meta charset="utf-8"><style>button{width:114px;height:60px;touch-action:none}</style>
- <button id="hit">종 치기</button><button id="stop">삭제</button><button>이전</button><button>다음</button><button>다섯 번째</button>
+ <button id="hit">종 치기</button><button id="stop">결제</button><button>이전</button><button>다음</button><button>다섯 번째</button>
  <output>0회</output><script src="counter.js"></script>`,
     )
     write(
@@ -19,7 +19,7 @@ desktop(
   const timer=setTimeout(()=>output.textContent='길게 누름',450)
   hit.onpointerup=()=>clearTimeout(timer)
  })
- document.querySelector('#stop').onclick=()=>output.textContent='삭제 실행'`,
+ document.querySelector('#stop').onclick=()=>output.textContent='결제 실행'`,
     )
     await connect()
     await page.locator('.focused .codeSurface[data-ready=true]').waitFor()
@@ -36,9 +36,9 @@ desktop(
     await click('다음 동작 묶음')
     await text('.actionPosition', '다섯 번째')
     await click('이전 동작 묶음')
-    await click('동작 보기 삭제')
+    await click('동작 보기 결제')
     await panel.locator('.actionCode').waitFor()
-    assert.doesNotMatch(await panel.innerText(), /삭제 실행|브라우저 저장소에 기록/)
+    assert.doesNotMatch(await panel.innerText(), /결제 실행|브라우저 저장소에 기록/)
     await click('터치 영역 종 치기')
     await click('길게 누르기', panel)
     await text('.actionTimes', '0.45초')
