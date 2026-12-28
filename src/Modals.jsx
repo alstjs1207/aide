@@ -427,6 +427,40 @@ export function PreviewSettings() {
     </>
   )
 }
+const reviewed = { duplicate: '중복 제외', mismatch: '불일치로 정리', unsupported: '근거 부족' }
+// What the automatic setup actually read, including what it had to leave out.
+function SourceCoverage() {
+  const { p } = useDesk()
+  const source = p.automation?.source
+  if (!source) return null
+  const { parts } = source
+  const share = source.share >= 1 ? 100 : Math.min(99, Math.floor(source.share * 100))
+  return (
+    <section className="sourceCoverage">
+      <h4>AI 자동 설정에서 읽은 소스</h4>
+      <p>
+        소스 {source.files}개 파일의 {share}%
+        {parts && ' · 프로젝트가 커서 ' + parts.count + '개 묶음으로 나눠 분석'}
+      </p>
+      {parts?.failed.length > 0 && (
+        <p className="warn">
+          응답을 받지 못한 묶음이 있어요. {parts.failed.join(' / ')} · AI 기능 분석으로 보완하세요.
+        </p>
+      )}
+      {parts && !parts.reviewed && <p className="warn">합친 결과의 중복 검토를 마치지 못했어요.</p>}
+      {parts?.changes.length > 0 && (
+        <details>
+          <summary>검토에서 정리한 항목 {parts.changes.length}개</summary>
+          {parts.changes.map((c, i) => (
+            <p key={i}>
+              <small>{reviewed[c.verdict]}</small> {c.title} · {c.note}
+            </p>
+          ))}
+        </details>
+      )}
+    </section>
+  )
+}
 function Analytics() {
   const { p, modalOpen, refresh } = useDesk(),
     scan = p.scan
@@ -446,6 +480,7 @@ function Analytics() {
         파일 경로, 화면 이름과 직접 참조를 분석합니다. 내 프로젝트는 앱을 다시 활성화하거나 작업 중
         1분마다 새로 확인해요.
       </p>
+      <SourceCoverage />
       {!!scan.checklists?.length && (
         <section className="projectLists">
           <h4>문서에 기록된 작업표</h4>

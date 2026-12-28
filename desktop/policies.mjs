@@ -271,7 +271,7 @@ export function applyPolicies(p, pages, input, policies = []) {
       sources,
     })
   }
-  for (const raw of policies.slice(0, 40)) {
+  for (const raw of policies.slice(0, input.limits?.policies || 40)) {
     // Source-only projects can describe a known route, but cannot invent an element.
     const routes =
       !pages.size && !raw.targets.length && input.request.pages?.includes(raw.screen)

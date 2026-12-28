@@ -58,7 +58,7 @@ const keyOf = (found) => hash(found.file + '\n' + canonical(found.planned))
 export function collectMismatches(p, input, raws, { provider, screenOf, existingOf = () => null }) {
   const items = []
   let skipped = 0
-  for (const raw of raws.slice(0, 24)) {
+  for (const raw of raws.slice(0, input.limits?.mismatches || 24)) {
     const doc = locate(input.planDocs || [], raw.quote)
     const refs = [...new Set(String(raw.evidence || '').split(/[,\s]+/))].filter(Boolean)
     const sources = []

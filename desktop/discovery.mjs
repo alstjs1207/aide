@@ -127,7 +127,11 @@ export function checklistPlans(
   }
   return { controls, excerpts }
 }
-export function inventory(p, extended = false, views) {
+export const sourceFiles = (p) =>
+  Object.keys(p.scan.files).filter((k) => eligible(p, k) && !secret.test(k))
+// A part of a large project reads its own files first and the modules they import
+// with the room left. IDs continue across parts so that results can be merged.
+export function inventory(p, extended = false, views, part) {
   const docs = [],
     planDocs = []
   const names = Object.keys(p.scan.files)
@@ -137,8 +141,8 @@ export function inventory(p, extended = false, views) {
   const written = plans
     .filter((k) => !isChecklist.test(k))
     .sort((a, b) => general(a) - general(b) || a.localeCompare(b))
-  let share = 15000
-  for (const k of written.slice(0, 5)) {
+  let share = part ? 30000 : 15000
+  for (const k of written.slice(0, part ? 10 : 5)) {
     const text = readText(p.root, k)
     if (hash(text) !== p.scan.files[k].hash)
       throw Error('분석 중 기획 문서가 바뀌었어요. 다시 분석하세요.')
@@ -161,13 +165,14 @@ export function inventory(p, extended = false, views) {
   const { controls, excerpts } = checklistPlans(p, plans)
   const pending = excerpts.join('\n').slice(0, 1500)
   if (pending) docs.push('문서에 남아 있는 확인 항목 (현재 코드와 대조 필요)\n' + pending)
-  const files = names.filter((k) => eligible(p, k) && !secret.test(k))
+  const near = (k) => Number(!!part && !part.own.has(k))
+  const files = sourceFiles(p).filter((k) => !part || part.own.has(k) || part.near.has(k))
   const rank = (k) =>
     /^(?:src|app|desktop|pages|lib|components|api|server)\/|^(?:index|main|app)\./i.test(k) ? 0 : 1
-  files.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+  files.sort((a, b) => near(a) - near(b) || rank(a) - rank(b) || a.localeCompare(b))
   const groups = []
   let bytes = 0
-  for (const file of files.slice(0, 100)) {
+  for (const file of files.slice(0, part ? 400 : 100)) {
     const text = readText(p.root, file)
     if (hash(text) !== p.scan.files[file].hash)
       throw Error('분석 중 소스가 바뀌었어요. 다시 분석하세요.')
@@ -183,7 +188,7 @@ export function inventory(p, extended = false, views) {
   // A label match helps order the prompt, but cannot establish evidence.
   const safeLine = (line) => line.length <= 500 && !secret.test(line)
   const entries = linkedEntries(groups, safeLine).filter(
-    ({ entry }) => !/^(?:예제|(?:demo|example|sample)\b)/i.test(entry.label),
+    ({ file, entry }) => !near(file) && !/^(?:예제|(?:demo|example|sample)\b)/i.test(entry.label),
   )
   for (const { entry } of entries) {
     const words = entry.label.split(/\s+/).map(key).filter(Boolean)
@@ -200,7 +205,7 @@ export function inventory(p, extended = false, views) {
   const snippets = [],
     ranges = new Map()
   function include({ file, start, end, code, entry, related }, budget = remaining) {
-    const ref = 'S' + (snippets.length + 1)
+    const ref = 'S' + ((part?.offset || 0) + snippets.length + 1)
     const item = { id: ref, file, code }
     if (entry) item.entry = entry
     if (related) item.related = related
@@ -252,20 +257,22 @@ export function inventory(p, extended = false, views) {
           targets.add(resolveReference(p.scan.files, file, to, p.scan.aliases))
       } catch {}
     }
-    for (const { file, text } of groups.filter((g) => targets.has(g.file))) {
+    for (const { file, text } of groups.filter((g) => targets.has(g.file) && !near(g.file))) {
       for (const b of chunks(text, true)) {
         if (!included(file, b.start, b.end)) include({ ...b, file }, remaining - 49000)
       }
     }
   }
   const selected = [...ranges.values()]
-  for (let i = 0; i < (extended ? 35 : 14) && remaining > 80; i++) {
-    for (const { file, blocks } of groups) {
-      const b = blocks[i]
-      if (!b || selected.some((x) => x.file === file && b.start >= x.start && b.end <= x.end)) continue
-      include({ ...b, file })
+  for (const shared of part ? [0, 1] : [0])
+    for (let i = 0; i < (extended ? 35 : 14) && remaining > 80; i++) {
+      for (const { file, blocks } of groups) {
+        const b = blocks[i]
+        if (!b || near(file) !== shared) continue
+        if (selected.some((x) => x.file === file && b.start >= x.start && b.end <= x.end)) continue
+        include({ ...b, file })
+      }
     }
-  }
   const request = {
     goal: secret.test(p.goal) ? '' : clean(p.goal, 160),
     pages: pagesOf(p)
@@ -275,7 +282,7 @@ export function inventory(p, extended = false, views) {
     docs,
     snippets,
   }
-  if (extended && views) request.policyTables = policyTables(p, groups, views)
+  if (extended && views && !part) request.policyTables = policyTables(p, groups, views)
   return {
     request,
     ranges,

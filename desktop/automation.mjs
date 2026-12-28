@@ -12,6 +12,8 @@ import { canonical, samePlan } from './planned.mjs'
 import { layoutFor, occupiedFor, reconcileControl, navPosition, visibleControl } from './layout.mjs'
 import { prepareModules } from './compiler.mjs'
 import { inspectTests, testCases } from './checks.mjs'
+import { analyzeParts, projectSize } from './parts.mjs'
+import { coverage } from './partition.mjs'
 import { publicOrigin, probeList } from './public-check.mjs'
 import { inventory, checklistPlans } from './discovery.mjs'
 import { account, label } from './providers.mjs'
@@ -172,10 +174,13 @@ export async function rediscoverScenes(p, preview, options) {
 // Preserve discovered first arrivals and resumes when a planner spends its
 // budget on additional rules. Only real transitions with an observable state
 // and a second stable UI signal are eligible. All of them must be replayed.
-export function coverTransitions(analysis, out) {
-  const features = out.features.slice(0, 30)
+export function coverTransitions(analysis, out, limit = 30) {
+  const features = out.features.slice(0, limit)
   for (const action of externalActions(analysis.views || [])) {
-    if (features.length >= 35 || features.some((f) => action.pattern.test(f.title + ' ' + f.condition)))
+    if (
+      features.length >= limit + 5 ||
+      features.some((f) => action.pattern.test(f.title + ' ' + f.condition))
+    )
       continue
     features.push({
       title: action.label + ' 동작 확인',
@@ -194,7 +199,7 @@ export function coverTransitions(analysis, out) {
   const used = new Set(features.map((f) => f.trace))
   const covered = new Set(analysis.traces.filter((t) => used.has(t.id)).map((t) => t.to.ref))
   for (const t of analysis.traces) {
-    if (features.length >= 36) break
+    if (features.length >= limit + 6) break
     const action = t.steps.at(-1)
     if (!t.from || t.to === t.from || action?.type !== 'click' || used.has(t.id)) continue
     const resume = /계속|재개|resume|continue/i.test(action.label)
@@ -301,7 +306,7 @@ export function adopt(p, analysis, input, out, provider) {
     screenOf: (raw) => pages.get(raw.screen)?.id,
   })
   mergeMismatches(p, differences.items)
-  for (const raw of coverTransitions(analysis, out)) {
+  for (const raw of coverTransitions(analysis, out, input.limits?.features)) {
     const title = clean(raw.title, 90),
       condition = clean(raw.condition, 800),
       check = clean(raw.check, 500)
@@ -831,7 +836,8 @@ export async function automate(p, preview, { provider, progress, signal, online 
   const version = revision(p)
   ensureSpecs(p)
   await prepareModules(p, version)
-  const analysis = await explore(p, preview, { signal, progress })
+  const size = projectSize(p)
+  const analysis = await explore(p, preview, { signal, progress, wide: !!size.parts })
   progress('코드의 선택지별 수치와 조건을 화면에 연결하고 있어요')
   const input = inventory(p, true, analysis.views)
   progress('기존 테스트와 실행 화면을 대조하고 있어요')
@@ -856,24 +862,38 @@ export async function automate(p, preview, { provider, progress, signal, online 
   input.request.extraChecks = input.extra.map(({ id, kind, ref, count }) => ({ id, kind, ref, count }))
   if (!input.request.snippets.length && !input.request.docs.length && !analysis.views.length)
     throw Error('분석할 소스 또는 실행 화면이 필요해요.')
-  progress(
-    'AI가 ' + analysis.views.length + '개 화면과 소스에서 정책, 완료 조건과 검증 절차를 찾고 있어요',
-  )
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-tour-'))
   try {
-    const out = await infer({
-      p,
-      provider,
-      data: temp,
-      signal,
-      progress,
-      mode: 'tour',
-      query: JSON.stringify({ ...input.request, ...observations(analysis) }),
-    })
+    let result
+    if (size.parts)
+      result = await analyzeParts(p, size.parts, analysis, input, {
+        provider,
+        data: temp,
+        signal,
+        progress,
+      })
+    else {
+      progress(
+        'AI가 ' + analysis.views.length + '개 화면과 소스에서 정책, 완료 조건과 검증 절차를 찾고 있어요',
+      )
+      const out = await infer({
+        p,
+        provider,
+        data: temp,
+        signal,
+        progress,
+        mode: 'tour',
+        query: JSON.stringify({ ...input.request, ...observations(analysis) }),
+      })
+      result = { out, input }
+    }
     checkStop(signal)
     if (revision({ ...p, scan: await analyze(p.root) }) !== version)
       throw Error('분석 중 소스가 바뀌었어요. 자동 설정을 다시 시작하세요.')
-    adopt(p, analysis, input, out, provider)
+    const { ranges } = result.input
+    const { share } = coverage(p, [...size.sizes.keys()], [...ranges.values()])
+    adopt(p, analysis, result.input, result.out, provider)
+    p.automation.source = { files: size.files, share, parts: result.summary }
     p.automation.audit = {
       ...unitSummary(input.units),
       publicReads: checked.size,

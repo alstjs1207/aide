@@ -82,6 +82,14 @@ if (!role)
     path.join(__dirname, 'request.json'),
     JSON.stringify({ args, raw, schema, cwd: process.cwd() }),
   )
+// A large project is analyzed in parts and then reviewed.
+if (schema.properties.changes) scenario.answer = scenario.review
+const query = scenario.parts && JSON.parse(raw.trim().split('\n').at(-1))
+if (query?.part)
+  scenario.answer = {
+    ...scenario.answer,
+    ...scenario.parts[query.part.files.join().match(/src\/(\w+)\//)?.[1]],
+  }
 const emit = (obj) => process.stdout.write(JSON.stringify(obj) + '\n')
 emit({ type: 'item.started', item: { type: 'command_execution' } })
 if (scenario.wait) {

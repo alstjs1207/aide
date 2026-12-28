@@ -32,5 +32,6 @@
 - [1.18.3 화면 기획 저장과 영역 연결](verification/screen-plans-1.18.3.md)
 - [1.19.0 공통 정책 자동 분석](verification/policies-1.19.0.md)
 - [1.20.0 기획 대조와 작업 보호](verification/review-1.20.0.md)
+- [1.21.0 큰 프로젝트 분할 분석](verification/parts-1.21.0.md)
 
 앱은 project.json의 latest 값으로 history의 해당 JSON을 찾는다. refs에 저장한 이름의 JSON을 각 폴더에서 읽어 기획, 기능, 시안, 결정과 검증 요약을 복원한다. 이름은 내용에 따라 달라지므로 수동 편집하지 않는다. 이전 기록을 보존하고 새로 연결하면 새 ID가 만들어진다. agents 폴더는 Git 공유 대상에서 제외한다. 실행 재개에 필요한 개인별 진행 데이터는 이 Mac의 앱 프로필에 둔다.

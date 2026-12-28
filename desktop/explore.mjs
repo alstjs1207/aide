@@ -29,7 +29,8 @@ export function identity(m) {
 }
 // The portable project carries only a fingerprint, never the input instructions.
 export const sceneKey = (url, steps, meta) => hash(JSON.stringify([url, steps, identity(meta)]))
-function controls(m) {
+function controls(m, wide) {
+  const menu = new Set(m.nodes.filter((n) => n.nav != null).map((n) => n.label))
   const groups = new Map()
   for (const c of m.controls) {
     if (!clean(c.key) || !clean(c.label) || /소리|음소거|mute|sound|audio/i.test(c.label)) continue
@@ -41,10 +42,12 @@ function controls(m) {
     .flatMap((g) => {
       // A few differently named buttons sharing a style are separate actions, not list rows.
       const named = [...new Map(g.map((c) => [c.label, c])).values()]
+      // Every menu entry of a large app is a screen of its own.
+      if (wide && named.length > 1 && named.every((c) => menu.has(c.label))) return named.slice(0, 16)
       return named.length > 1 && named.length <= 3 ? named : [g[1] || g[0]]
     })
     .sort((a, b) => priority(b) - priority(a))
-    .slice(0, 6)
+    .slice(0, wide ? 18 : 6)
   const keys =
     m.nodes.some((n) => n.canvas) && m.nodes.some((n) => n.role === 'progressbar')
       ? [
@@ -117,7 +120,11 @@ export function describe(rule) {
 export function checkStop(signal) {
   if (signal?.aborted) throw Error('요청을 중지했어요.')
 }
-export async function explore(p, preview, { signal, progress }) {
+// A large project has more screens to reach, so several hidden pages open at once.
+export async function explore(p, preview, { signal, progress, wide = false }) {
+  const limit = wide
+    ? { pages: 18, views: 30, runs: 60, at: 3 }
+    : { pages: 6, views: 12, runs: 22, at: 1 }
   const views = [],
     traces = [],
     issues = []
@@ -126,11 +133,12 @@ export async function explore(p, preview, { signal, progress }) {
     checkStop(signal)
     progress('실행 탐색 · 화면 ' + views.length + '개 발견 · ' + ++runs + '번째 실행')
     try {
-      return await preview.probe(p, base, steps, signal)
+      return { meta: await preview.probe(p, base, steps, signal) }
     } catch (error) {
       checkStop(signal)
-      issues.push(error.message.slice(0, 120))
-      return null
+      const issue = error.message.slice(0, 120)
+      issues.push(issue)
+      return { issue }
     }
   }
   function visit(base, steps, meta, from = null) {
@@ -146,21 +154,24 @@ export async function explore(p, preview, { signal, progress }) {
   }
   const pages = p.screens
     .filter((s) => !s.scene && !archivedHTML(s.file || s.url) && (p.origin || s.kind === 'html'))
-    .slice(0, 6)
-  for (const base of pages) {
-    const m = await inspect(base, [])
-    if (m) visit(base, [], m)
-    else base.error = issues.at(-1)
+    .slice(0, limit.pages)
+  for (let i = 0; i < pages.length; i += limit.at) {
+    const opened = pages.slice(i, i + limit.at)
+    const found = await Promise.all(opened.map((base) => inspect(base, [])))
+    for (const [n, base] of opened.entries()) {
+      if (found[n].meta) visit(base, [], found[n].meta)
+      else base.error = found[n].issue
+    }
   }
   const start = Date.now()
   const queue = []
   for (let v = 0; v < views.length || queue.length;) {
     checkStop(signal)
-    if (views.length >= 12 || runs >= 22 || Date.now() - start > 60000) break
+    if (views.length >= limit.views || runs >= limit.runs || Date.now() - start > 60000) break
     if (v < views.length) {
       const from = views[v++]
       if (from.steps.length >= 6 || p.origin || from.meta.nodes.some((n) => n.tag === 'dialog')) continue
-      for (const action of controls(from.meta)) queue.push({ action, from })
+      for (const action of controls(from.meta, wide)) queue.push({ action, from })
       // Explore sibling destinations before spending the view budget on
       // repeated pause/back states from a single branch.
       queue.sort(
@@ -168,10 +179,13 @@ export async function explore(p, preview, { signal, progress }) {
       )
     }
     if (!queue.length) continue
-    const { action, from } = queue.shift()
-    const steps = from.steps.concat(action)
-    const m = await inspect(from.base, steps)
-    if (m) visit(from.base, steps, m, from)
+    const next = queue.splice(0, limit.at).map(({ action, from }) => ({
+      from,
+      steps: from.steps.concat(action),
+    }))
+    const found = await Promise.all(next.map(({ from, steps }) => inspect(from.base, steps)))
+    for (const [n, { from, steps }] of next.entries())
+      if (found[n].meta) visit(from.base, steps, found[n].meta, from)
   }
   checkStop(signal)
   return { views, traces, runs, issues }
