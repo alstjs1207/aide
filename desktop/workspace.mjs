@@ -11,15 +11,20 @@ const names =
 const tokens =
   /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{16,}|glpat-[\w-]{16,}|npm_[A-Za-z0-9]{24,}|sk-[\w-]{12,}|(?:sk|rk|pk)_(?:live|test)_\w{10,}|xox[abeoprs]-[\w-]{10,}|AKIA[A-Z0-9]{12,}|ASIA[A-Z0-9]{12,}|AIza[\w-]{25,}|ya29\.[\w-]{16,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,})/g
 const block = /-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE)-----[\s\S]*?(?:-----END [A-Z ]+-----|$)/g
-const login = /([a-z][a-z\d+.-]*:\/\/[^\s/:@'"`]*:)[^\s@'"`]+(@)/gi
+// Every unbounded run before a required character rescans the rest of a long line from
+// each position. A minified bundle or a base64 blob then stalls the app for minutes, so
+// each part has a length no real address or name reaches.
+const login = /([a-z][a-z\d+.-]{0,30}:\/\/[^\s/:@'"`]{0,255}:)[^\s@'"`]{1,512}(@)/gi
 const literal = new RegExp(
-  '([\\w-]*(?:' +
+  '((?:' +
     names +
-    ')[\\w-]*["\']?\\s*(?::|=>?)\\s*(["\'`]))(?!\\$\\{|https?:)([^"\'`\\s가-힣]{6,})(?=\\2)',
+    ')[\\w-]{0,80}["\']?\\s{0,40}(?::|=>?)\\s{0,40}(["\'`]))(?!\\$\\{|https?:)([^"\'`\\s가-힣]{6,4096})(?=\\2)',
   'gi',
 )
 const variable =
   /(^[ \t]*(?:export[ \t]+|- +)?[A-Z\d_]*(?:(?:API|ACCESS|SECRET|PRIVATE|SERVICE|SIGNING|ENCRYPTION)_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|DSN)[ \t]*[=:][ \t]*)(?!["'`]?\s*$|\$|process\.|import\.|os\.)\S{6,}/gm
+// SQL names a password without : or =, as in CREATE USER app PASSWORD '…'.
+const statement = /(\b(?:identified\s{1,8}by|password)\s{1,8}(['"]))[^'"\s가-힣]{6,256}(?=\2)/gi
 const bearer = /(\b(?:bearer|basic)\s+)(?=[\w.~+/-]*\d)[\w.~+/-]{16,}=*/gi
 
 // Keep code editable: only the value disappears, never the line or its name.
@@ -32,6 +37,7 @@ export function redact(text) {
     .replace(login, '$1' + REDACTED + '$2')
     .replace(literal, '$1' + REDACTED)
     .replace(variable, '$1' + REDACTED)
+    .replace(statement, '$1' + REDACTED)
     .replace(bearer, '$1' + REDACTED)
 }
 // A cloned repository must not add instructions of its own to the request.

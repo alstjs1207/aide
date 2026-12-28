@@ -20,7 +20,7 @@ const key = (s) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '')
 export const secret =
-  /(?:(?<![a-z\d])(?:[a-z\d]+[_-])*(?:password|passwd|api[_-]?key|client[_-]?secret|secret[_-]?key|access[_-]?key|access[_-]?token|refresh[_-]?token|authorization|private[_-]?key|auth[_-]?token)(?![a-z\d])|(?:pass(?:word|wd)|secret|token|api_?key)\w*[\"']?\s*[:=]\s*[\"'`][^\"'`\s가-힣]{8,}[\"'`]|-----BEGIN |[a-z]+:\/\/[^\s/:]+:[^\s]+@|\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|xox[baprs]-|AKIA|AIza|eyJ)[\w-]{10}|[\w-]{55,})/i
+  /(?:(?<![a-z\d])(?:[a-z\d]+[_-])*(?:password|passwd|api[_-]?key|client[_-]?secret|secret[_-]?key|access[_-]?key|access[_-]?token|refresh[_-]?token|authorization|private[_-]?key|auth[_-]?token)(?![a-z\d])|(?:pass(?:word|wd)|secret|token|api_?key)\w{0,80}[\"']?\s{0,40}[:=]\s{0,40}[\"'`][^\"'`\s가-힣]{8,4096}[\"'`]|-----BEGIN |[a-z]{1,30}:\/\/[^\s/:]{1,255}:[^\s]{1,512}@|\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|xox[baprs]-|AKIA|AIza|eyJ)[\w-]{10}|[\w-]{55,})/i
 const excluded =
   /(?:^|\/)(?:examples?|fixtures?|samples?|mocks?|__mocks__|snapshots?|generated|\.?env|certs?|secrets?|credentials?)(?:\/|\.|$)|(?:^|[./_-])(?:config|lock|credentials?|secrets?|auth[_-]?keys?|passwords?|tokens?|private[-_]?key)(?:[./_-]|$)|\.(?:css|scss|sass|less|d\.ts|json)$/i
 // Root-level build scripts often dominate small web apps. Keep runtime modules

@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   Hand,
   ChevronRight,
+  ChevronDown,
   ArrowUpRight,
   ShieldCheck,
   CircleAlert,
@@ -180,36 +181,66 @@ export function FlowReviews({ page }) {
 export function ReviewMarkers({ page }) {
   const { p, f: focus } = useDesk()
   const choose = useChoose()
+  const [opened, open] = useState(null)
   if (p.demo || page.example) return null
   const items = p.features.filter(
     (f) => f.screen === page.id && reviewKind(f) && (needsReview(f) || f.id === focus?.id),
   )
   const active = items.find((f) => f.id === focus?.id)
   const seen = new Set()
-  return (active ? [active] : items).map((f, index) => {
+  const rows = (active ? [active] : items).map((f) => {
     const anchor = anchorFor(page, reviewKind(f), f.reviewTarget, f.title)
     const key = anchor?.box.join(',')
     const placed = anchor && !seen.has(key)
     seen.add(key)
-    const badge =
-      f.status === 'verified' ? '확인 완료' : f.status === 'failed' ? '확인 실패' : '사용자 확인'
-    return (
-      <button
-        className={placed ? 'reviewMark' : 'reviewFlag'}
-        key={f.id}
-        data-state={f.status}
-        data-down={placed && anchor.box[1] < 0.08}
-        data-right={placed && anchor.box[0] > 0.6}
-        aria-label={f.title + ' · ' + badge}
-        title={f.title + ' · ' + badge}
-        style={placed ? pos(anchor.box) : { bottom: 10 + index * 30 }}
-        onClick={() => choose(f)}
-      >
-        <span>
-          <Hand size={12} />
-          {placed ? badge : f.title + ' · ' + badge}
-        </span>
-      </button>
-    )
+    return { f, anchor, placed }
   })
+  // Items without a place on the screen used to stack over its lower third, hiding the
+  // buttons there. Several of them fold into one count that opens the list on request.
+  const loose = rows.filter((row) => !row.placed)
+  const folds = loose.length > 1
+  const unfolded = folds && opened === page.id
+  return (
+    <>
+      {rows.map(({ f, anchor, placed }) => {
+        if (!placed && folds && !unfolded) return null
+        const badge =
+          f.status === 'verified' ? '확인 완료' : f.status === 'failed' ? '확인 실패' : '사용자 확인'
+        const index = loose.findIndex((row) => row.f === f) + (folds ? 1 : 0)
+        return (
+          <button
+            className={placed ? 'reviewMark' : 'reviewFlag'}
+            key={f.id}
+            data-state={f.status}
+            data-down={placed && anchor.box[1] < 0.08}
+            data-right={placed && anchor.box[0] > 0.6}
+            aria-label={f.title + ' · ' + badge}
+            title={f.title + ' · ' + badge}
+            style={placed ? pos(anchor.box) : { bottom: 10 + index * 30 }}
+            onClick={() => choose(f)}
+          >
+            <span>
+              <Hand size={12} />
+              {placed ? badge : f.title + ' · ' + badge}
+            </span>
+          </button>
+        )
+      })}
+      {folds && (
+        <button
+          className="reviewFlag reviewFold"
+          aria-expanded={unfolded}
+          title={unfolded ? '목록 접기' : '위치를 정하지 못한 확인 항목 보기'}
+          style={{ bottom: 10 }}
+          onClick={() => open(unfolded ? null : page.id)}
+        >
+          <span>
+            <Hand size={12} />
+            사용자 확인 {loose.length}
+            {unfolded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+          </span>
+        </button>
+      )}
+    </>
+  )
 }

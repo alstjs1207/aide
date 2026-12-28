@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
-import { Workflow, ChevronDown, ChevronRight, FolderCheck, AlertCircle } from 'lucide-react'
+import { Workflow, ChevronDown, ChevronRight, FolderCheck, AlertCircle, RefreshCw } from 'lucide-react'
 import { useDesk } from './ui'
 import './agents.css'
 const roles = { ux: '화면 설계', behavior: '동작 설계', audit: '독립 검토' }
 export default function AgentStatus() {
-  const { p, run, busy, pick } = useDesk()
+  const { p, run, busy, pick, analyzeAgain, connections } = useDesk()
   const [expanded, expand] = useState(false)
   const pool = p.agents
   const jobs = pool?.jobs || []
@@ -15,6 +15,9 @@ export default function AgentStatus() {
   const waiting = jobs.filter((j) => j.state === 'waiting')
   const command = (action) => run('agents', { action })
   const warning = p.portable?.warning
+  // Results carried in the shared record were observed on another Mac.
+  const unchecked = p.features.filter((f) => !f.proof)
+  const recorded = unchecked.filter((f) => f.portableResult?.pass).length
   return (
     <>
       {warning && (
@@ -28,6 +31,22 @@ export default function AgentStatus() {
           <FolderCheck size={14} />
           프로젝트 기록 복원 · 검증 필요
         </p>
+      )}
+      {p.portable?.restored && !p.automation && unchecked.length > 0 && (
+        <div className="sfRecheck">
+          <small>
+            {recorded ? '기록에는 ' + recorded + '개가 통과로 남아 있어요. ' : ''}이 Mac에서 실행해
+            확인하기 전이라 진척률에는 넣지 않았어요.
+          </small>
+          <button
+            disabled={!!busy || p.offline || !connections?.provider}
+            title="같은 폴더를 새 프로젝트로 분석하고 자동 검사를 실행합니다. 지금 기록은 프로젝트 목록에 그대로 남아요."
+            onClick={analyzeAgain}
+          >
+            <RefreshCw size={13} />
+            새로 분석해 다시 검증
+          </button>
+        </div>
       )}
       {jobs.length > 0 && (
         <section className="agents">

@@ -45,10 +45,10 @@ import { GoalEditor } from './GoalEditor'
 import { screenGraph, goalGraph, moduleGraph, around, codeTypes, rootId, leaf } from './graphModel.mjs'
 
 const sizes = {
-  map: { w: 254, h: 112, dx: 94, dy: 26 },
+  map: { w: 254, h: 112, dx: 94, dy: 26, wrap: 7 },
   arch: { w: 205, h: 134, dx: 76, dy: 36 },
   file: { w: 210, h: 68, dx: 98, dy: 21 },
-  tree: { w: 214, h: 100, dx: 24, dy: 43, vertical: true },
+  tree: { w: 214, h: 100, dx: 24, dy: 43, vertical: true, wrap: 5 },
 }
 const icons = {
   entry: PanelTop,

@@ -175,7 +175,8 @@ export function GraphCanvas({
   const key = 'aide' + layout
   const root = useRef(),
     drag = useRef(),
-    suppress = useRef(false)
+    suppress = useRef(false),
+    settle = useRef(false)
   const [offsets, move] = useState(() => loadLayout(key, 'sideflow' + layout))
   const [size, resize] = useState({ w: 0, h: 0 })
   const [camera, pan] = useState(null)
@@ -252,6 +253,7 @@ export function GraphCanvas({
       if (!w || !h) return
       resize({ w, h })
       pan(null)
+      settle.current = true
     })
     obs.observe(el)
     return () => obs.disconnect()
@@ -276,6 +278,16 @@ export function GraphCanvas({
     el.addEventListener('wheel', wheel, { passive: false })
     return () => el.removeEventListener('wheel', wheel)
   }, [fitted.z])
+  // A graph too large to read when fitted whole opens on the selected card and its
+  // neighbours instead. The fit button still shows all of it.
+  useLayoutEffect(() => {
+    if (!settle.current || !size.w) return
+    settle.current = false
+    const rect = rects.get(active)
+    if (fitted.z >= 0.5 || !rect) return
+    const [x, y] = centre(rect)
+    pan({ z: 0.72, x: size.w / 2 - x * 0.72, y: size.h / 2 - y * 0.72 })
+  }, [size])
   useEffect(() => {
     if (focus?.id) reveal(focus.id, true)
   }, [focus])

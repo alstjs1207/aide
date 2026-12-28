@@ -118,3 +118,35 @@
   margin: 10px 0;
   font-weight: 600;
 }
+
+.sfRecheck {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 9px;
+  padding: 0 10px;
+}
+.sfRecheck small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #897b62;
+}
+.sfRecheck button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #ecdcae;
+  border-radius: 10px;
+  background: #fffdf6;
+  color: #6f5a1d;
+  font-size: 12px;
+  font-weight: 600;
+}
+.sfRecheck button:hover:not(:disabled) {
+  background: #fff6d8;
+}
+.sfRecheck button:disabled {
+  opacity: 0.55;
+}

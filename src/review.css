@@ -185,6 +185,9 @@
   vertical-align: -2px;
   margin-right: 5px;
 }
+.reviewFold svg:last-child {
+  margin: 0 0 0 4px;
+}
 :is(.reviewFlag, .reviewMark)[data-state='failed'] {
   --edge: #ffb29e;
   --label: #752107;

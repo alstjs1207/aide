@@ -13,6 +13,7 @@ import {
   sourcePath,
   readText,
   safeName,
+  scanned,
 } from '../desktop/analyze.mjs'
 import { originOf, target } from '../desktop/locations.mjs'
 import { load, save } from '../desktop/store.mjs'
@@ -183,9 +184,13 @@ test('source reading checks file type, size, encoding, aliases and root identity
     'a\\b.ts',
     'a\0.ts',
     'release/x.ts',
+    'Node_Modules/pkg/index.js',
+    'app/PODS/x.js',
     'x'.repeat(420) + '.js',
   ])
     assert.equal(safeName(k), false)
+  // A product folder that merely shares a word with build output keeps its own spelling.
+  assert.equal(safeName('src/Build/Panel.jsx'), true)
   assert.equal(safeName('폰트.woff'), false)
   assert.equal(safeName('폰트.woff', true), true)
   write('icon.svg', '<svg/>')
@@ -272,6 +277,43 @@ test('store recovers only accepted payloads and preserves both unreadable origin
   assert.deepEqual(fs.readdirSync(root).sort(), ['state.json', 'state.json.bak'])
 })
 
+test('store · the same text is not written twice, but a file changed elsewhere is replaced', (t) => {
+  const { file, read, write } = fixture(t)
+  const name = file('list.json')
+  save(name, { list: [1] })
+  const first = fs.statSync(name)
+  save(name, { list: [1] })
+  assert.equal(fs.statSync(name).ino, first.ino)
+  // The backup still receives the copy a second write would have left there, once.
+  assert.equal(read('list.json.bak'), '{"list":[1]}')
+  const backup = fs.statSync(name + '.bak')
+  save(name, { list: [1] })
+  assert.equal(fs.statSync(name).ino, first.ino)
+  assert.equal(fs.statSync(name + '.bak').mtimeMs, backup.mtimeMs)
+  write('list.json', '{"list":[]}')
+  save(name, { list: [1] })
+  assert.equal(read('list.json'), '{"list":[1]}')
+  assert.equal(read('list.json.bak'), '{"list":[]}')
+  fs.rmSync(name)
+  save(name, { list: [1] })
+  assert.equal(read('list.json'), '{"list":[1]}')
+})
+test('watcher · only paths the scan reads count as a change', () => {
+  for (const name of ['src/app.js', 'index.html', 'app/release/page.tsx', 'docs/plan.md'])
+    assert.equal(scanned(name), true, name)
+  for (const name of [
+    '.tmp/run.log',
+    '.vite/deps/react.js',
+    'node_modules/x/index.js',
+    'dist/app.js',
+    'out/index.html',
+    'release/1.0/app.zip',
+    'src/.cache/a.js',
+    '.aide/history/a.json',
+    '.git/index',
+  ])
+    assert.equal(scanned(name), false, name)
+})
 test('a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan', async (t) => {
   const { root, file, write } = fixture(t)
   write('unreadable/one.js', '1')

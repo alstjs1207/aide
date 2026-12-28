@@ -213,6 +213,10 @@ pre {
   width: min(20vw, 220px);
   height: 34px;
   font-size: 13px;
+  padding: 0 11px;
+  border: 1px solid #e5e2dc;
+  border-radius: 10px;
+  background: white;
   -webkit-app-region: no-drag;
 }
 .live header kbd {

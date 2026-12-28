@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { approves, checksFor, runChecks } from '../desktop/chat.mjs'
+import { fixture } from './fixtures.mjs'
+import { analyze, applyScan, feature, projectFrom } from '../desktop/analyze.mjs'
+import { recheck } from '../desktop/automation.mjs'
 import { indexMessages, projectConversation } from '../desktop/conversation.mjs'
 
 test('project chat · older registered copies, repeated questions and separate projects', () => {
@@ -84,10 +90,20 @@ test('chat · recipes require a relevant observable and cannot claim audio, stor
     { key: '#x;alert(1)' },
   ])
     assert.equal(recipe(patch), null)
-  for (const condition of ['음원 재생', '서버의 비 저장', '계정 로그인', '결제 처리']) {
+  for (const condition of [
+    '음원 재생',
+    '서버의 비 저장',
+    '계정 로그인',
+    '결제 처리',
+    '저장된 기록이 0이면 비가 표시된다',
+    '기록이 없으면 비를 저장한다',
+  ]) {
     f.condition = condition
     assert.equal(recipe({}), null)
   }
+  // Nothing stored is where every preview starts, so its text can be read without a click.
+  f.condition = '저장된 기록과 세션 기록이 모두 없는 날은 비로 표시된다'
+  assert.deepEqual(recipe({ steps: [] }), { ...test, steps: [] })
 })
 
 test('chat · hidden, ambiguous, unsafe, remote or already visible results never become a pass', async () => {
@@ -129,5 +145,149 @@ test('chat · hidden, ambiguous, unsafe, remote or already visible results never
     assert.equal(called, scenario !== 'remote')
     assert.equal(f.proof, undefined)
     assert.match(messages.at(-1).text, /미확인 1|중지/)
+    // The reason is named, so the user is not left guessing why nothing was checked.
+    if (scenario === 'missingAsset')
+      assert.match(messages.at(-1).text, /열 수 없는 경로\(\/api\/items\)/)
   }
+})
+
+test('chat · a path the automated run already could not open does not block a pass, and never turns a miss into a failure', async (t) => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aide-chat-')))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const target = { key: '#pick', label: '추천' }
+  const expected = { key: '#result', label: '비' }
+  for (const scenario of ['shown', 'absent', 'other']) {
+    const f = {
+      id: '1',
+      screen: 'home',
+      title: '추천',
+      condition: '추천을 누르면 비가 표시된다',
+      check: '추천 후 비',
+      status: 'check',
+      version: 1,
+      files: [],
+      links: [],
+      issues: [],
+      messages: [],
+      history: [],
+    }
+    const p = {
+      root,
+      features: [f],
+      screens: [{ id: 'home', kind: 'html' }],
+      scan: { files: {} },
+      activity: [],
+      automation: { unavailable: ['/api/rank'] },
+    }
+    const checks = checksFor(p, [f], [{ number: 1, kind: 'visible', steps: [target], ...expected }])
+    const service = {
+      p,
+      progress() {},
+      async refresh() {},
+      preview: {
+        async probe() {
+          return {
+            nodes: scenario === 'absent' ? [] : [expected],
+            before: { nodes: [] },
+            unavailable: scenario === 'other' ? ['/api/rank', '/api/items'] : ['/api/rank'],
+          }
+        },
+      },
+    }
+    const messages = []
+    await runChecks(service, checks, new AbortController().signal, messages, true)
+    if (scenario === 'shown') {
+      assert.equal(f.status, 'verified')
+      assert.match(f.proof.note, /열 수 없는 경로 1개 제외/)
+    } else {
+      assert.equal(f.proof, undefined)
+      assert.equal(f.status, 'check')
+      assert.match(messages.at(-1).text, /통과 0 · 실패 0 · 미확인 1/)
+      assert.match(messages.at(-1).text, /열 수 없는 경로/)
+    }
+  }
+})
+
+test('chat · a named unit test proves a condition only after the app runs it, and stays linked for later runs', async (t) => {
+  const { root, write } = fixture(t)
+  const head = "import test from 'node:test'\nimport assert from 'node:assert/strict'\n"
+  write('index.html', '<script type="module" src="src/best.js"></script>')
+  write('src/best.js', 'export const best = (a, b) => Math.max(a, b)')
+  write('src/other.js', 'export const other = 1')
+  const body = (name, expected) =>
+    "test('" + name + "', () => {\n  assert.equal(best(3, 5), " + expected + ')\n})\n'
+  const suite = (...tests) =>
+    write('test/best.test.mjs', head + "import { best } from '../src/best.js'\n" + tests.join(''))
+  suite(body('높은 점수를 남긴다', 5), body('틀린 기대', 4))
+  write(
+    'test/mocked.test.mjs',
+    head +
+      "import { best } from '../src/best.js'\nglobalThis.store = {}\ntest('전역을 바꾼다', () => {\n  assert.equal(best(1, 2), 2)\n})\n",
+  )
+  write(
+    'test/unrelated.test.mjs',
+    head +
+      "import { other } from '../src/other.js'\ntest('다른 모듈', () => {\n  assert.equal(other, 1)\n})\n",
+  )
+  const p = projectFrom(root, await analyze(root))
+  p.automation = {}
+  const add = (title) => {
+    const f = feature({ title, condition: title, screen: p.selected, files: ['src/best.js'] })
+    f.status = 'check'
+    p.features.push(f)
+    return f
+  }
+  const [kept, wrong, mocked, unrelated, missing, external] = [
+    '높은 점수 보존',
+    '낮은 점수 무시',
+    '전역 저장소 판독',
+    '다른 규칙',
+    '없는 테스트',
+    '서버 순위 등록',
+  ].map(add)
+  const name = (number, file, name) => ({ number, file: 'test/' + file + '.test.mjs', name })
+  const units = [
+    name(1, 'best', '높은 점수를 남긴다'),
+    name(2, 'best', '틀린 기대'),
+    name(3, 'mocked', '전역을 바꾼다'),
+    name(4, 'unrelated', '다른 모듈'),
+    name(5, 'best', '없는 이름'),
+    name(6, 'best', '높은 점수를 남긴다'),
+  ]
+  const checks = checksFor(p, p.features, [], false, units)
+  assert.deepEqual(
+    checks.map((c) => c.units.length),
+    [1, 1, 1, 1, 1, 0],
+  )
+  assert.deepEqual(checksFor(p, [kept], [], false, [name(1, '../outside', 'x')])[0].units, [])
+  const signal = new AbortController().signal
+  const service = {
+    p,
+    progress() {},
+    async refresh() {},
+    preview: { probe: async () => assert.fail('no page to open') },
+  }
+  const messages = []
+  await runChecks(service, checks, signal, messages, true)
+  assert.equal(kept.status, 'verified')
+  assert.equal(kept.proof.method, '격리 단위 테스트')
+  assert.match(kept.proof.note, /best\.test\.mjs \d+행 · 높은 점수를 남긴다 \(통과\)/)
+  assert.equal(kept.supplement.kind, 'unit')
+  assert.ok(kept.files.includes('test/best.test.mjs'))
+  assert.equal(wrong.status, 'failed')
+  for (const f of [mocked, unrelated, missing, external]) {
+    assert.equal(f.status, 'check', f.title)
+    assert.ok(!f.proof)
+    assert.equal(f.supplement, undefined)
+  }
+  const text = messages.at(-1).text
+  assert.match(text, /통과 1 · 실패 1 · 미확인 4/)
+  assert.match(text, /근거로 쓰지 못한 단위 테스트/)
+  assert.match(text, /mocked\.test\.mjs · 모의 객체나 전역 객체/)
+
+  // The automated run now owns the link: a broken test turns the condition around.
+  suite(body('높은 점수를 남긴다', 4), body('틀린 기대', 4))
+  applyScan(p, await analyze(root))
+  await recheck(p, service.preview, { progress() {}, signal })
+  assert.notEqual(kept.status, 'verified')
 })

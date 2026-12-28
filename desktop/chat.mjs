@@ -2,7 +2,8 @@ import { saveScreenPlan } from './screen-plans.mjs'
 import { reviewKind } from './review.mjs'
 import { collectionsFor } from './collections.mjs'
 import { analyze, id, proof, record } from './analyze.mjs'
-import { revision, picture } from './automation.mjs'
+import { revision, picture, stamp, caseOf, beyondUnit, unitSummary } from './automation.mjs'
+import { inspectTests } from './checks.mjs'
 import { prepare } from './agent.mjs'
 import { collectRevisions } from './revisions.mjs'
 import { fitBox, inside, layoutFor, occupiedFor, visual } from './layout.mjs'
@@ -126,9 +127,15 @@ function observable(f, test) {
     )
   )
     return false
+  // "저장된 기록이 없으면 …" names the empty state every preview starts in, not a save whose
+  // result the page cannot show. A stored value the preview would have to be given stays out.
+  const stored = /저장(?:된|한|해 둔|되어 있는|돼 있는)/g
+  const condition = /저장(?:된|한|해 둔|되어 있는|돼 있는)[^.,·]{0,24}없/.test(f.condition)
+    ? f.condition.replace(stored, '')
+    : f.condition
   if (
     /다운로드|업로드|결제|회원가입|로그인|저장|전송|재생|음량|소리(?:가|를)|음질|애니메이션|서버|새로고침|유지된다|persist|audio|payment|database/i.test(
-      f.condition,
+      condition,
     )
   )
     return false
@@ -151,14 +158,46 @@ function observable(f, test) {
     return false
   return f.condition.includes(test.label) || f.check.includes(test.label)
 }
-export function checksFor(p, features, tests, fromDraft = false) {
+// A named test is a nomination as well. The app finds it, runs it in isolation and decides,
+// under the rules the automated setup applies to the tests it links.
+const testFile = /^[\w./-]+\.(?:test|spec)\.[cm]?[jt]sx?$/
+function linkable(f, units) {
+  return (
+    units.length > 0 &&
+    units.length <= 4 &&
+    !f.autoTest &&
+    (!f.supplement || f.supplement.kind === 'unit') &&
+    !reviewKind(f) &&
+    !beyondUnit.test(f.title + ' ' + f.condition) &&
+    units.every(
+      (u) =>
+        testFile.test(u.file) &&
+        !/^[-/]|(?:^|\/)\.\.?(?:\/|$)/.test(u.file) &&
+        u.name.trim() &&
+        u.name.length <= 240,
+    )
+  )
+}
+export function checksFor(p, features, tests, fromDraft = false, units = []) {
   return features.map((v, i) => {
     const number = fromDraft ? i + 1 : p.features.indexOf(v) + 1
     const saved = v.chatCheck
     const test =
       tests.find((t) => t.number === number) ||
       (saved?.condition === v.condition && saved.check === v.check ? saved.test : null)
-    return { id: v.id, test: observable(v, test) ? test : null, condition: v.condition, check: v.check }
+    const named = units.filter((u) => u.number === number)
+    const linked =
+      v.supplement?.kind === 'unit' && v.supplement.stamp === stamp(v)
+        ? v.supplement.cases || [v.supplement]
+        : []
+    const chosen = (named.length ? named : linked).map(({ file, name }) => ({ file, name }))
+    return {
+      id: v.id,
+      test: observable(v, test) ? test : null,
+      units: linkable(v, chosen) ? chosen : [],
+      condition: v.condition,
+      check: v.check,
+    }
   })
 }
 export async function runChecks(service, checks, signal, messages, afterApply = false) {
@@ -167,6 +206,135 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
   const selected = p.features.find((v) => v.id === p.focus)
   const started = Date.now()
   let attempts = 0
+  // A path the automated run could not open either is a limit of this Mac that its result
+  // already states. A path missing only now may be what the check depends on.
+  const known = new Set(p.automation?.unavailable || [])
+  const blocked = new Set()
+  let held = 0
+  const observe = async (f, c, t, page, base) => {
+    const steps = [
+      ...(page.auto ? page.steps || [] : []),
+      ...t.steps.map(({ key, label }) => ({ type: 'click', key, label })),
+    ]
+    const meta = await service.preview.probe(p, base, steps, signal, true)
+    const hits = (m) => m?.nodes?.filter((n) => n.key === t.key && n.label === t.label).length
+    const gaps = meta.unavailable || []
+    if (gaps.some((k) => !known.has(k))) {
+      held++
+      for (const k of gaps) blocked.add(k)
+      return
+    }
+    if (hits(meta) > 1 || (t.steps.length && (!meta.before || hits(meta.before)))) return
+    const target = meta.nodes.find((n) => n.key === t.key && n.label === t.label)
+    let pass = !!target
+    const last = t.steps.at(-1)
+    let detail = ''
+    const match = (m, step) => m?.nodes?.find((n) => n.key === step.key && n.label === step.label)
+    if (t.kind === 'toggle') {
+      const initial = match(page.pic, t)
+      const middle = match(meta.before, last)
+      if (
+        typeof initial?.pressed !== 'boolean' ||
+        typeof middle?.pressed !== 'boolean' ||
+        typeof target?.pressed !== 'boolean'
+      )
+        return
+      pass =
+        initial.pressed !== middle.pressed && middle.pressed !== target.pressed && !match(meta, last)
+      detail =
+        ' · 눌림 상태 ' + [initial, middle, target].map((n) => (n.pressed ? '켬' : '끔')).join(' → ')
+    }
+    if (t.kind === 'return') {
+      const entry = page.steps?.[0]
+      if (
+        !page.auto ||
+        entry?.type !== 'click' ||
+        !match(meta.before, last) ||
+        match(meta.before, entry) ||
+        !match(base.pic, t)
+      )
+        return
+      pass = target?.tag === 'h1' && !!match(meta, entry) && !match(meta, last)
+      detail = ' · ' + entry.label + ' 및 첫 화면 복귀'
+    }
+    if (pass && /왼쪽 상단|좌측 상단|좌상단/.test(f.condition))
+      pass = target.box[0] < meta.w / 2 && target.box[1] < meta.h / 2
+    if (pass && last && /바로 아래/.test(f.condition)) {
+      const anchor = meta.nodes.find((n) => n.key === last.key && n.label === last.label)
+      if (!anchor) return
+      const [x, y, w, h] = anchor.box
+      const [a, b, c] = target.box
+      pass = b >= y + h - 2 && b <= y + h + Math.max(h, 32) && a < x + w && a + c > x
+    }
+    // As in the automated run, a miss while an API is out of reach decides nothing.
+    if (!pass && gaps.some((k) => k.startsWith('/api/'))) {
+      held++
+      for (const k of gaps) blocked.add(k)
+      return
+    }
+    const note = [
+      ...t.steps.map((v) => '「' + v.label + '」 클릭'),
+      t.key +
+        ' 「' +
+        t.label +
+        '」 ' +
+        (pass ? '표시 확인' : target ? '기대 상태 불일치' : '표시되지 않음') +
+        detail +
+        (gaps.length ? ' · 이 Mac에서 열 수 없는 경로 ' + gaps.length + '개 제외' : ''),
+    ].join(' → ')
+    return {
+      f,
+      pass,
+      note,
+      check: c,
+      steps,
+      example: pass && t.steps.length ? picture(meta, id()) : null,
+    }
+  }
+  // Each named test has to be one the app can read and run by itself, and to import the code
+  // the condition is linked to. Anything else stays unverified, with the reason.
+  let units
+  const refused = new Set()
+  const unitResult = async (f, c) => {
+    try {
+      units ??= await inspectTests(p, signal)
+    } catch {
+      units = []
+    }
+    const cases = c.units.map((u) => units.find((x) => x.file === u.file && x.name === u.name))
+    const reason = !cases.every(Boolean)
+      ? '그 이름의 테스트를 읽지 못했어요(최상위 선언, 고정된 이름, 한 줄 120자 이내의 단언이 필요해요)'
+      : cases.some((x) => x.mocked)
+        ? '모의 객체나 전역 객체를 쓰는 테스트 파일이에요'
+        : !cases.every((x) => x.asserts && x.imports.some((k) => f.files.includes(k)))
+          ? '조건에 연결된 구현 파일을 직접 불러오지 않아요'
+          : !cases.every((x) => ['pass', 'fail'].includes(x.status))
+            ? '격리 환경에서 실행하지 못했어요'
+            : ''
+    if (reason) {
+      refused.add(c.units[0].file + ' · ' + reason)
+      return
+    }
+    return {
+      f,
+      pass: cases.every((x) => x.status === 'pass'),
+      note: cases
+        .map(
+          (x) =>
+            x.file +
+            ' ' +
+            x.line +
+            '행 · ' +
+            x.name +
+            ' (' +
+            (x.status === 'pass' ? '통과' : '실패') +
+            ')',
+        )
+        .join(' / '),
+      check: c,
+      unit: cases,
+    }
+  }
   try {
     if (!afterApply) await service.refresh(true, signal, true)
     const start = revision(p)
@@ -185,83 +353,21 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
       const t = c.test
       const page = p.screens.find((x) => x.id === f.screen)
       const base = page?.auto ? p.screens.find((x) => x.id === page.auto.base) : page
-      if (!t || !base || base.scene || p.origin || base.kind !== 'html' || attempts >= 30) continue
-      attempts++
-      service.progress('실행 검사 · ' + f.title)
-      try {
-        const steps = [
-          ...(page.auto ? page.steps || [] : []),
-          ...t.steps.map(({ key, label }) => ({ type: 'click', key, label })),
-        ]
-        const meta = await service.preview.probe(p, base, steps, signal, true)
-        const hits = (m) => m?.nodes?.filter((n) => n.key === t.key && n.label === t.label).length
-        if (
-          meta.unavailable?.length ||
-          hits(meta) > 1 ||
-          (t.steps.length && (!meta.before || hits(meta.before)))
-        )
-          continue
-        const target = meta.nodes.find((n) => n.key === t.key && n.label === t.label)
-        let pass = !!target
-        const last = t.steps.at(-1)
-        let detail = ''
-        const match = (m, step) => m?.nodes?.find((n) => n.key === step.key && n.label === step.label)
-        if (t.kind === 'toggle') {
-          const initial = match(page.pic, t)
-          const middle = match(meta.before, last)
-          if (
-            typeof initial?.pressed !== 'boolean' ||
-            typeof middle?.pressed !== 'boolean' ||
-            typeof target?.pressed !== 'boolean'
-          )
-            continue
-          pass =
-            initial.pressed !== middle.pressed && middle.pressed !== target.pressed && !match(meta, last)
-          detail =
-            ' · 눌림 상태 ' + [initial, middle, target].map((n) => (n.pressed ? '켬' : '끔')).join(' → ')
+      let result
+      if (t && base && !base.scene && !p.origin && base.kind === 'html' && attempts < 30) {
+        attempts++
+        service.progress('실행 검사 · ' + f.title)
+        try {
+          result = await observe(f, c, t, page, base)
+        } catch {
+          /* Blocked, ambiguous and unavailable actions remain unverified. */
         }
-        if (t.kind === 'return') {
-          const entry = page.steps?.[0]
-          if (
-            !page.auto ||
-            entry?.type !== 'click' ||
-            !match(meta.before, last) ||
-            match(meta.before, entry) ||
-            !match(base.pic, t)
-          )
-            continue
-          pass = target?.tag === 'h1' && !!match(meta, entry) && !match(meta, last)
-          detail = ' · ' + entry.label + ' 및 첫 화면 복귀'
-        }
-        if (pass && /왼쪽 상단|좌측 상단|좌상단/.test(f.condition))
-          pass = target.box[0] < meta.w / 2 && target.box[1] < meta.h / 2
-        if (pass && last && /바로 아래/.test(f.condition)) {
-          const anchor = meta.nodes.find((n) => n.key === last.key && n.label === last.label)
-          if (!anchor) continue
-          const [x, y, w, h] = anchor.box
-          const [a, b, c] = target.box
-          pass = b >= y + h - 2 && b <= y + h + Math.max(h, 32) && a < x + w && a + c > x
-        }
-        const note = [
-          ...t.steps.map((v) => '「' + v.label + '」 클릭'),
-          t.key +
-            ' 「' +
-            t.label +
-            '」 ' +
-            (pass ? '표시 확인' : target ? '기대 상태 불일치' : '표시되지 않음') +
-            detail,
-        ].join(' → ')
-        results.push({
-          f,
-          pass,
-          note,
-          check: c,
-          steps,
-          example: pass && t.steps.length ? picture(meta, id()) : null,
-        })
-      } catch {
-        /* Blocked, ambiguous and unavailable actions remain unverified. */
       }
+      if (!result && c.units?.length && !signal.aborted) {
+        service.progress('단위 테스트 실행 · ' + f.title)
+        result = await unitResult(f, c)
+      }
+      if (result) results.push(result)
     }
     if (
       signal.aborted ||
@@ -272,7 +378,15 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
     }
     for (const r of results)
       if (!r.existing) {
-        proof(p, r.f, r.pass, r.note, '채팅 실행 검사')
+        if (r.unit) {
+          // The test and what it imports belong to the proof: editing either makes it stale.
+          const cases = r.unit.map(caseOf)
+          const added = r.unit.flatMap((u) => [u.file, ...u.imports]).filter((k) => p.scan.files[k])
+          r.f.files = [...new Set([...r.f.files, ...added])]
+          r.f.supplement = { kind: 'unit', ...cases[0], cases, stamp: stamp(r.f) }
+          delete r.f.pendingReason
+        }
+        proof(p, r.f, r.pass, r.note, r.unit ? '격리 단위 테스트' : '채팅 실행 검사')
         r.f.chatCheck = r.check
         delete r.f.chatReplay
       }
@@ -309,10 +423,24 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
         pending +
         results
           .slice(0, 6)
-          .map((r) => '\n' + (r.pass ? '✓ ' : '× ') + (r.note || r.f.title))
+          .map(
+            (r) =>
+              '\n' + (r.pass ? '✓ ' : '× ') + (r.unit ? '단위 테스트 · ' : '') + (r.note || r.f.title),
+          )
           .join('') +
-        (pending ? '\n재현할 수 없거나 화면만으로 판단하기 어려운 조건은 미확인으로 남겼어요.' : ''),
+        (pending ? '\n재현할 수 없거나 화면만으로 판단하기 어려운 조건은 미확인으로 남겼어요.' : '') +
+        (held
+          ? '\n그중 ' +
+            held +
+            '개는 이 Mac에서 열 수 없는 경로(' +
+            [...blocked].slice(0, 2).join(', ') +
+            (blocked.size > 2 ? ' 외 ' + (blocked.size - 2) + '개' : '') +
+            ') 때문에 화면 검사를 마치지 못했어요.'
+          : '') +
+        (refused.size ? '\n근거로 쓰지 못한 단위 테스트: ' + [...refused].slice(0, 2).join(' / ') : ''),
     )
+    if (p.automation && units?.length && results.some((r) => r.unit))
+      p.automation.audit = { ...p.automation.audit, ...unitSummary(units) }
     if (pending) messages.at(-1).pending = unresolved
   } catch (e) {
     guide(messages, '검사를 마치지 못했어요. ' + clean(e.message, 160))
@@ -373,7 +501,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
         ? group(p, f)
         : p.features.filter((v) => v.screen === s.id)
     if (!targets.length) guide(messages, '현재 검사할 완료 조건이 없어요.')
-    else await runChecks(service, checksFor(p, targets, out.tests), signal, messages)
+    else await runChecks(service, checksFor(p, targets, out.tests, false, out.units), signal, messages)
     return result
   }
   if (action === 'register' && f) {
@@ -466,8 +594,8 @@ export async function converse(service, p, f, s, out, query, selection, name, si
               .filter((v) => v && !related.includes(v))
               .slice(0, 8)
         const checks = [
-          ...checksFor(p, related, out.tests, created),
-          ...checksFor(p, others, out.tests).map((c) => ({ ...c, resolved: true })),
+          ...checksFor(p, related, out.tests, created, out.units),
+          ...checksFor(p, others, out.tests, false, out.units).map((c) => ({ ...c, resolved: true })),
         ]
         service.chatChecks.set(changes, checks)
         const revisions = created ? [] : collectRevisions(p, f, out.revisions)

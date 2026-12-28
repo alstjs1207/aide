@@ -270,6 +270,38 @@ function initialMode(p) {
     return 'goal'
   return p.automation && p.screens.length > 1 ? 'flow' : 'goal'
 }
+// Each step reports many different messages, and a later one may not name its step.
+// Exploration is the only step identified by its own wording. The marker never moves back.
+const stageOf = (text) =>
+  text.includes('진척률')
+    ? 3
+    : text.includes('재실행')
+      ? 2
+      : /^(?:AI 자동 설정 중|실행 탐색|소스와 화면|코드에서 입력)/.test(text) || !text
+        ? 0
+        : 1
+function AutoStage({ name, text, job }) {
+  const reached = useRef({ started: null, step: 0 })
+  if (reached.current.started !== job.started) reached.current = { started: job.started, step: 0 }
+  const step = (reached.current.step = Math.max(reached.current.step, stageOf(text)))
+  return (
+    <section className="autoStage">
+      <Sparkles size={28} />
+      <h2>{name} 자동 설정</h2>
+      <p>{text}</p>
+      <ol>
+        {['프로젝트 실행', '정책과 완료 조건 분석', '동작 재검증', '진척률 계산'].map((title, i) => (
+          <li key={title} data-at={i === step ? 'now' : i < step ? 'past' : 'next'}>
+            <b>{i + 1}</b>
+            {title}
+          </li>
+        ))}
+      </ol>
+      <Elapsed job={job} />
+      <small>원본 파일을 유지하며 격리된 환경에서 확인합니다. 다른 메뉴를 봐도 계속 진행돼요.</small>
+    </section>
+  )
+}
 function App() {
   const [data, update] = useState({}),
     [connections, setConnections] = useState({ provider: 'codex', accounts: {} }),
@@ -681,6 +713,14 @@ function App() {
     navigate('discovery')
     await analyzeProject()
   }
+  const analyzeAgain = async () => {
+    const r = await run(
+      'connect',
+      { again: true, automate: true, fresh: true },
+      '프로젝트를 새로 분석하는 중',
+    )
+    if (r?.p) return r.p.automation || r.p.features.length ? navigate(null) : startSetup()
+  }
   if (!p)
     return (
       <div className="splash">
@@ -712,6 +752,7 @@ function App() {
     page,
     navigate,
     attach,
+    analyzeAgain,
     startSetup,
     reviewDiscovery,
     analyzeProject,
@@ -773,34 +814,7 @@ function App() {
               </div>
             )}
             {job?.op === 'automate' && view === 'board' ? (
-              <section className="autoStage">
-                <Sparkles size={28} />
-                <h2>{p.name} 자동 설정</h2>
-                <p>{progress || busy}</p>
-                <ol>
-                  {['프로젝트 실행', '정책과 완료 조건 분석', '동작 재검증', '진척률 계산'].map(
-                    (title, i) => {
-                      const step = progress.includes('진척률')
-                        ? 3
-                        : progress.includes('재실행')
-                          ? 2
-                          : progress.includes('완료 조건') || progress.startsWith('AI가 ')
-                            ? 1
-                            : 0
-                      return (
-                        <li key={title} data-at={i === step ? 'now' : i < step ? 'past' : 'next'}>
-                          <b>{i + 1}</b>
-                          {title}
-                        </li>
-                      )
-                    },
-                  )}
-                </ol>
-                <Elapsed job={job} />
-                <small>
-                  원본 파일을 유지하며 격리된 환경에서 확인합니다. 다른 메뉴를 봐도 계속 진행돼요.
-                </small>
-              </section>
+              <AutoStage name={p.name} text={progress || busy} job={job} />
             ) : view === 'board' ? (
               <Board />
             ) : (

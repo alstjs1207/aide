@@ -149,6 +149,41 @@ test('atlas · directed module projection conserves references, including recipr
   assert.equal(target.nodes[0].inCount, 3)
   assert.equal(target.nodes[0].outCount, 2)
 })
+test('atlas · a rank wider than the limit wraps onto further lines, and a smaller one stays where it was', () => {
+  const nodes = [{ id: 'root' }, ...Array.from({ length: 9 }, (_, i) => ({ id: 'G' + i }))]
+  const edges = nodes.slice(1).map((n) => ({ from: 'root', to: n.id }))
+  const tree = { w: 214, h: 100, dx: 24, dy: 43, vertical: true }
+  const flat = arrange({ nodes, edges }, tree)
+  const wrapped = arrange({ nodes, edges }, { ...tree, wrap: 5 })
+  const width = (r) => {
+    const xs = [...r.values()].flatMap((n) => [n.x, n.x + n.w])
+    return Math.max(...xs) - Math.min(...xs)
+  }
+  const rows = (r) => [...new Set([...r.values()].map((n) => n.y))].sort((a, b) => a - b)
+  assert.deepEqual(rows(flat), [0, 143])
+  assert.deepEqual(rows(wrapped), [0, 143, 286])
+  assert.ok(width(wrapped) < width(flat) * 0.62)
+  assert.equal(new Set([...wrapped.values()].map((n) => n.x + ',' + n.y)).size, nodes.length)
+  // Five or fewer stay exactly where they were.
+  const few = { nodes: nodes.slice(0, 6), edges: edges.slice(0, 5) }
+  assert.deepEqual(arrange(few, { ...tree, wrap: 5 }), arrange(few, tree))
+  // A left-to-right graph wraps a long column into further columns, leaving room between
+  // the cards of a wrapped column for the links that pass through to the next one.
+  const across = { w: 254, h: 112, dx: 94, dy: 26 }
+  const height = (r) => {
+    const ys = [...r.values()].flatMap((n) => [n.y, n.y + n.h])
+    return Math.max(...ys) - Math.min(...ys)
+  }
+  const column = arrange({ nodes, edges }, across)
+  const columns = arrange({ nodes, edges }, { ...across, wrap: 5 })
+  const xs = (r) => [...new Set([...r.values()].map((n) => n.x))].sort((a, b) => a - b)
+  assert.deepEqual(xs(column), [0, 348])
+  assert.deepEqual(xs(columns), [0, 348, 696])
+  assert.ok(height(columns) < height(column) * 0.7)
+  const first = [...columns.values()].filter((n) => n.x === 348).sort((a, b) => a.y - b.y)
+  assert.ok(first[1].y - first[0].y - first[0].h >= 44)
+  assert.deepEqual(arrange(few, { ...across, wrap: 5 }), arrange(few, across))
+})
 test('atlas · automatic layout includes every node exactly once, including cycles and disconnected islands', () => {
   const nodes = Array.from({ length: 95 }, (_, i) => ({ id: 'K' + i }))
   const edges = nodes.slice(1, 70).map((n, i) => ({ from: n.id, to: nodes[(i + 7) % 69].id }))

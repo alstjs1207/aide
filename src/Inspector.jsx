@@ -292,6 +292,35 @@ function SavedPlan({ id }) {
     </details>
   )
 }
+// A title alone does not say how to settle a condition the run could not reach. Each row
+// carries the way to check it and opens the condition, where it can be confirmed by hand.
+function PendingList({ titles }) {
+  const { p, pick, busy } = useDesk()
+  return (
+    <details className="chatPending">
+      <summary>미확인 조건 {titles.length}개 보기</summary>
+      {titles.map((title, i) => {
+        const rows = p.features.filter((v) => v.title === title)
+        const f = rows.length === 1 ? rows[0] : null
+        const open = f && !['verified', 'failed'].includes(f.status)
+        return open ? (
+          <button key={i} disabled={!!busy} onClick={() => pick(f.screen, f.id, true)}>
+            <span>
+              {i + 1}. {title}
+            </span>
+            {f.check && <small>확인 방법 · {f.check}</small>}
+          </button>
+        ) : (
+          <div key={i}>
+            {i + 1}. {title}
+            {f && <small> · {f.status === 'verified' ? '이후 통과' : '이후 실패'}</small>}
+          </div>
+        )
+      })}
+      <p>항목을 누르면 조건이 열려요. 직접 확인한 뒤 통과 또는 실패를 남길 수 있어요.</p>
+    </details>
+  )
+}
 const ChatHistory = React.memo(function ChatHistory({ history }) {
   return history.map(({ message: m }) => (
     <React.Fragment key={m.order}>
@@ -304,16 +333,7 @@ const ChatHistory = React.memo(function ChatHistory({ history }) {
         <Assistant name={m.who === 'error' ? '변경안 오류' : 'Aide'}>
           {m.text}
           {m.screenPlanId && <SavedPlan id={m.screenPlanId} />}
-          {m.pending?.length > 0 && (
-            <details className="chatPending">
-              <summary>미확인 조건 {m.pending.length}개 보기</summary>
-              {m.pending.map((title, i) => (
-                <div key={i}>
-                  {i + 1}. {title}
-                </div>
-              ))}
-            </details>
-          )}
+          {m.pending?.length > 0 && <PendingList titles={m.pending} />}
         </Assistant>
       )}
     </React.Fragment>
@@ -428,6 +448,32 @@ function Conversation() {
       if (result.fileChanges && mode === 'edit') modalOpen('diff')
     }
   }
+  // The request that moves a draft forward is easy to forget. The empty box shows it dimmed.
+  // Tab writes it into the box, and it is sent only when the user presses Enter.
+  // Conditions left waiting are offered again after a restart, when the applied change is no longer listed.
+  const waiting = (v) => ['check', 'stale', 'unknown'].includes(v.status)
+  // Any condition of the group stands for the whole request, also one that holds no messages.
+  const members = f?.chatGroup ? p.features.filter((v) => v.chatGroup === f.chatGroup) : []
+  const next =
+    busy || mode !== 'chat' || p.demo || sessionFor(p, f)
+      ? []
+      : fileChanges
+        ? ['변경안 적용하고 검증해 줘']
+        : proposal
+          ? proposal.prototype
+            ? []
+            : proposal.criteria?.length
+              ? ['완료 조건을 등록하고 이대로 구현해 줘', '완료 조건만 등록해 줘']
+              : ['여기 좋아. 기획과 완료 조건을 정리해 줘']
+          : !applied && members.some((v) => ['plan', 'design', 'build'].includes(v.status))
+            ? ['이대로 구현해 줘']
+            : members.some(waiting)
+              ? ['미검증 조건을 다시 확인해 줘', '단위 테스트를 추가해 검증해 줘']
+              : []
+  // After the last suggestion Tab moves on as usual, so the keyboard never stays in the box.
+  const offered = text ? next.indexOf(text) : -1
+  const tabHint =
+    !text && next.length ? '입력' : offered >= 0 && offered < next.length - 1 ? '다른 제안' : ''
   return (
     <>
       <div className="talk overflow" ref={ref}>
@@ -542,38 +588,53 @@ function Conversation() {
               <IconBtn label="영역 선택 해제" icon={X} size={14} onClick={detach} />
             </div>
           )}
-          <textarea
-            aria-label="메시지"
-            ref={input}
-            readOnly={!!busy}
-            value={job?.op === 'ai' ? '' : text}
-            rows={3}
-            maxLength={8000}
-            placeholder={
-              busy
-                ? '작업 중…'
-                : mode === 'chat'
-                  ? sessionFor(p, f)
-                    ? '모두 확인 후 통과, 실패 또는 취소를 입력하세요'
-                    : fileChanges
-                      ? '변경안을 검토하고 적용해줘'
-                      : '기획부터 구현, 검증까지 요청하세요'
-                  : mode === 'record'
-                    ? '결정한 내용과 이유를 기록하세요'
-                    : mode === 'prototype'
-                      ? '선택한 시안을 어떻게 바꿀까요?'
-                      : mode === 'edit'
-                        ? '어떻게 구현할까요?'
-                        : '선택한 영역에 대해 질문하세요'
-            }
-            onChange={(e) => set(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                send()
+          <div className={'suggestBox' + (tabHint ? ' hinted' : '')}>
+            {tabHint && (
+              <span className="tabHint" id="chat-suggestion">
+                <kbd>Tab</kbd> {tabHint}
+              </span>
+            )}
+            <textarea
+              aria-label="메시지"
+              aria-describedby={tabHint ? 'chat-suggestion' : undefined}
+              ref={input}
+              readOnly={!!busy}
+              value={job?.op === 'ai' ? '' : text}
+              rows={3}
+              maxLength={8000}
+              placeholder={
+                busy
+                  ? '작업 중…'
+                  : next.length
+                    ? next[0]
+                    : mode === 'chat'
+                      ? sessionFor(p, f)
+                        ? '모두 확인 후 통과, 실패 또는 취소를 입력하세요'
+                        : fileChanges
+                          ? '변경안을 검토하고 적용해줘'
+                          : '기획부터 구현, 검증까지 요청하세요'
+                      : mode === 'record'
+                        ? '결정한 내용과 이유를 기록하세요'
+                        : mode === 'prototype'
+                          ? '선택한 시안을 어떻게 바꿀까요?'
+                          : mode === 'edit'
+                            ? '어떻게 구현할까요?'
+                            : '선택한 영역에 대해 질문하세요'
               }
-            }}
-          />
+              onChange={(e) => set(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  send()
+                }
+                const plain = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey
+                if (e.key === 'Tab' && plain && !e.nativeEvent.isComposing && tabHint) {
+                  e.preventDefault()
+                  set(next[offered + 1])
+                }
+              }}
+            />
+          </div>
           <div className="sendline">
             <div className="choice">
               {[

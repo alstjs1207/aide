@@ -1,6 +1,7 @@
 import { archivedHTML, mountFor } from './static-paths.mjs'
 import { aliasesFrom, references, resolveReference } from './references.mjs'
 import { completed } from './progress.mjs'
+import { readOnlyGit } from './git.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -28,10 +29,17 @@ const omit = new Set([
 // output at the project or package level, not below a source folder.
 const productNames = new Set(['release', 'coverage', 'target', 'vendor'])
 const sourceFolder = /(?:^|\/)(?:app|pages|src|routes|components|features)\//
+// macOS resolves Node_Modules to the same folder. Dependency folders stay excluded in any
+// case, while words a product also uses (Build, Release) keep their exact spelling.
+const dependencies = /^(?:node_modules|bower_components|__pycache__|pods|venv)$/i
+const skipped = (name) => omit.has(name) || dependencies.test(name)
 const omitted = (rel) => {
   const name = rel.slice(rel.lastIndexOf('/') + 1)
-  return omit.has(name) && !(productNames.has(name) && sourceFolder.test(rel))
+  return skipped(name) && !(productNames.has(name) && sourceFolder.test(rel))
 }
+// A change the scan would never read (.vite, dist, logs under .tmp) needs no new scan.
+export const scanned = (rel) =>
+  rel.split('/').every((x, i, all) => !x.startsWith('.') && !omitted(all.slice(0, i + 1).join('/')))
 const source =
   /\.(?:[cm]?[jt]sx?|vue|svelte|html?|astro|py|rs|swift|rb|go|php|java|kt|cs|css|scss|sass|less|sql|mdx?|json|graphql|prisma)$/i
 // Text notes are opt-in by conventional document name, never arbitrary .txt files.
@@ -79,7 +87,7 @@ export function safeName(name, asset = false) {
       .split('/')
       .every(
         (x, i, all) =>
-          x && !x.startsWith('.') && !(omit.has(x) && omitted(all.slice(0, i + 1).join('/'))),
+          x && !x.startsWith('.') && !(skipped(x) && omitted(all.slice(0, i + 1).join('/'))),
       ) &&
     !deny.test(name) &&
     (source.test(name) || planText.test(name) || (asset && media.test(name)))
@@ -147,8 +155,7 @@ async function commits(root) {
       [
         '--no-pager',
         '--no-optional-locks',
-        '-c',
-        'core.fsmonitor=false',
+        ...readOnlyGit.args,
         'log',
         '--no-show-signature',
         '-5',
@@ -158,7 +165,7 @@ async function commits(root) {
         cwd: root,
         timeout: 3200,
         maxBuffer: 16000,
-        env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(root) },
+        env: readOnlyGit.env(root),
       },
     )
     return stdout

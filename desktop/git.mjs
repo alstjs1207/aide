@@ -6,6 +6,19 @@ import { promisify } from 'node:util'
 const git = '/usr/bin/git'
 const run = promisify(execFile)
 const config = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false']
+// A connected folder's own .git/config is untrusted. Reading history or the origin must
+// never fetch: a promisor remote with an ext:: address would otherwise run its command.
+export const readOnlyGit = {
+  args: [...config, '-c', 'protocol.ext.allow=never', '-c', 'safe.bareRepository=explicit'],
+  env: (cwd) => ({
+    ...process.env,
+    GIT_CEILING_DIRECTORIES: path.dirname(cwd),
+    GIT_NO_LAZY_FETCH: '1',
+    GIT_ALLOW_PROTOCOL: 'https:ssh',
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_ASKPASS: '/usr/bin/false',
+  }),
+}
 export function repository(input) {
   const value = String(input ?? '')
     .trim()
@@ -55,10 +68,10 @@ export function branchName(input) {
 }
 async function gitText(cwd, ...args) {
   try {
-    const { stdout } = await run(git, [...config, ...args], {
+    const { stdout } = await run(git, [...readOnlyGit.args, ...args], {
       cwd,
       timeout: 3500,
-      env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(cwd) },
+      env: readOnlyGit.env(cwd),
     })
     return stdout.trim()
   } catch {

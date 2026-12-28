@@ -232,16 +232,30 @@ export function layers(nodes, edges) {
 }
 
 export function arrange(model, config) {
-  const { w, h, dx, dy, vertical } = config
+  const { w, h, dx, dy, vertical, wrap } = config
   const cols = layers(model.nodes, model.edges)
   const out = new Map()
-  cols.forEach((col, d) => {
-    col.forEach((n, i) => {
-      const offset = i - (col.length - 1) / 2
-      const x = vertical ? offset : d,
-        y = vertical ? d : offset
-      out.set(n.id, { x: x * (w + dx), y: y * (h + dy), w, h })
-    })
-  })
+  let depth = 0
+  for (const col of cols) {
+    // Nine goals side by side, or nineteen screens stacked in one rank, shrink the graph
+    // until no label is legible. Past the limit a rank continues on the next line, with
+    // room between its cards for the links that pass through.
+    const lines = wrap && col.length > wrap ? Math.ceil(col.length / wrap) : 1
+    const per = Math.ceil(col.length / lines)
+    const across =
+      (vertical ? w : h) + (lines > 1 ? Math.max(vertical ? dx : dy, 44) : vertical ? dx : dy)
+    const along = vertical ? h + dy : w + dx
+    for (let line = 0; line < lines; line++) {
+      const row = col.slice(line * per, (line + 1) * per)
+      row.forEach((n, i) => {
+        const offset = (i - (row.length - 1) / 2) * across
+        out.set(
+          n.id,
+          vertical ? { x: offset, y: depth * along, w, h } : { x: depth * along, y: offset, w, h },
+        )
+      })
+      depth++
+    }
+  }
   return out
 }

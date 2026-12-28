@@ -63,7 +63,10 @@ export function holdTest(f, condition) {
     delete f.pendingReason
   } else if (!key && f.previousTest?.test.stamp === stamp(f)) relinkTest(f)
 }
-const caseOf = ({ file, digest, name, line, print }) => ({ file, digest, name, line, print })
+export const caseOf = ({ file, digest, name, line, print }) => ({ file, digest, name, line, print })
+// What an isolated test cannot stand for: a success that needs an account, a server or a device.
+export const beyondUnit =
+  /로그인|인증|등록|공유|서버|다운로드|결제|외부|API|네트워크|클립보드|(?:^|\s)기기(?:에서|로|의|\s|$)/i
 // A test edited together with the code keeps its name or, once renamed, its place in the file.
 function currentCases(p, cases) {
   return cases.map((c) => {
@@ -393,9 +396,7 @@ export function adopt(p, analysis, input, out, provider) {
           unit.asserts &&
           unit.imports.some((file) => sources.some((r) => r.file === file)),
       ) &&
-      !/로그인|인증|등록|공유|서버|다운로드|결제|외부|API|네트워크|클립보드|(?:^|\s)기기(?:에서|로|의|\s|$)/i.test(
-        title + ' ' + condition,
-      )
+      !beyondUnit.test(title + ' ' + condition)
     const files = [
       ...new Set(
         [
@@ -549,7 +550,7 @@ function resultNote(t, meta, error) {
       (values ? ' (' + values + ')' : ''),
   }
 }
-function unitSummary(units) {
+export function unitSummary(units) {
   return {
     units: units.length,
     passed: units.filter((t) => t.status === 'pass').length,

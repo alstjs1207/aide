@@ -18,6 +18,7 @@ test('redaction · values disappear while ordinary code stays editable', () => {
     ["const dbPassword = 'hunter2hunter'", 'const dbPassword = '],
     ['"client_secret": "abcdef1234"', '"client_secret": '],
     ['postgres://admin:hunter2@db/app', 'postgres://admin:'],
+    ["CREATE USER app WITH PASSWORD 'hunter2hunter';", 'CREATE USER app WITH PASSWORD '],
     ['fetch(url, "' + key + '")', 'fetch(url, '],
   ]) {
     const safe = redact(line)
@@ -34,6 +35,16 @@ test('redaction · values disappear while ordinary code stays editable', () => {
     'const header = `Bearer ${token}`',
   ])
     assert.equal(redact(line), line)
+})
+test('redaction · a megabyte on one line is read once, and a value after it still disappears', () => {
+  for (const run of ['a', 'password', 'a://b:', '0123456789abcdef', 'TOKEN']) {
+    const line = run.repeat(Math.ceil(1e6 / run.length))
+    const began = Date.now()
+    const safe = redact(line + '\nconst apiKey = "abcdef123456"')
+    // Rescanning from every position took minutes. One pass takes a fraction of a second.
+    assert.ok(Date.now() - began < 4000, run + ' took ' + (Date.now() - began) + 'ms')
+    assert.ok(safe.endsWith('const apiKey = "' + REDACTED + '"'), run)
+  }
 })
 test('mirror · the AI reads a copy without secrets, instructions, hidden files or assets', async (t) => {
   const { root, write, file } = fixture(t)

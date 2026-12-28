@@ -176,6 +176,15 @@ export function Planning() {
                 {docs.planning.map((document) => (
                   <Document key={document.file} document={document} />
                 ))}
+                {policies.length > 0 && (
+                  <button
+                    type="button"
+                    className="secondary policyLink"
+                    onClick={() => setSection('운영 정책')}
+                  >
+                    코드에서 찾은 정책 {policies.length}건 보기
+                  </button>
+                )}
                 {!p.goal && !p.screenPlans?.some((n) => !n.sources) && !docs.planning.length && (
                   <p>등록된 서비스 기획이 없어요.</p>
                 )}

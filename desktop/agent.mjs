@@ -216,6 +216,7 @@ schema.chat = obj({
       label: string,
     }),
   ),
+  units: list(obj({ number: { type: 'integer' }, file: string, name: string })),
 })
 // Check nested values too before passing untrusted CLI output to the project and the UI.
 const revisionGuide =
@@ -399,8 +400,9 @@ export function promptFor(p, mode, query, f, selection, area) {
         designGuide,
       '실제 구현 요청은 implement로 선택한 조건과 관련 조건 전체 또는 draft를 구현할 최소 변경안 edits를 작성합니다. 관련 소스를 먼저 읽습니다. file은 상대 경로, find는 원본에서 한 번만 등장하는 줄바꿈과 공백까지 정확한 부분 문자열, replace는 완전한 교체 문자열입니다. 새 파일에만 빈 find를 허용합니다. 삭제·계정·배포·의존성·비밀·외부전송·설정 변경 금지. 선택 위치와 시안을 존중하고 검사 가능한 고유 id를 사용하세요. 적용하라는 말만 있고 변경안이 없으면 이유를 알려주세요. 한 요청으로 여러 조건을 구현하면 target 외에 이번 edits가 끝까지 구현하는 기존 조건의 targets.number를 resolves에 모두 넣고, 가능한 조건은 tests도 작성하세요. 일부만 구현하거나 관련만 있는 조건은 제외하고 없으면 빈 배열입니다. ' +
         revisionGuide,
-      '검증 요청은 verify, 구현 후 검증 요청은 implement입니다. 미검증 전체를 요청하면 remaining=true. implement와 verify에서는 tests에 조건마다 실제 DOM으로 전부 확인 가능한 검사만 작성합니다. number는 targets의 해당 번호(초안이면 criteria의 1부터 시작하는 순번). steps는 0~4회 안전한 button 클릭. key는 #id 또는 소문자 태그, label은 aria-label 우선 아니면 정확한 표시 문구입니다. 최종 key와 label은 화면에 보이는 button, h1~3, p, output, section, role=status 등의 요소 하나를 정확히 지정합니다. 동작 조건에는 반드시 steps와 마지막 클릭으로 새로 나타나는 결과가 필요합니다. 단순 표시로 입증 못하는 저장·음향·영상·외부처리·복합 조건 등의 검사는 생략합니다. 실행을 추측하지 마세요.',
+      '검증 요청은 verify, 구현 후 검증 요청은 implement입니다. 미검증 전체를 요청하면 remaining=true. implement와 verify에서는 tests에 조건마다 실제 DOM으로 전부 확인 가능한 검사만 작성합니다. number는 targets의 해당 번호(초안이면 criteria의 1부터 시작하는 순번). steps는 0~4회 안전한 button 클릭. key는 #id 또는 소문자 태그, label은 aria-label 우선 아니면 정확한 표시 문구입니다. 최종 key와 label은 화면에 보이는 button, h1~3, p, output, section, role=status 등의 요소 하나를 정확히 지정합니다. 동작 조건에는 반드시 steps와 마지막 클릭으로 새로 나타나는 결과가 필요합니다. 단순 표시로 입증 못하는 저장·음향·영상·외부처리·복합 조건 등의 검사는 생략합니다. 검사 화면은 저장된 데이터가 없는 상태로 열리므로, 저장된 값이 없을 때 보이는 문구는 그 화면에 처음부터 보이면 steps 없이 검사할 수 있습니다. 저장된 값이 있어야 하는 조건은 생략합니다. 실행을 추측하지 마세요.',
       '검사는 해당 조건의 scene에서 시작하며 entry는 자동 실행되므로 steps에 반복하지 않습니다. 일반 표시는 kind visible입니다. 두 번 눌러 aria-pressed 상태와 버튼 이름이 반전 후 복원되는 조건은 kind toggle로 두 번의 클릭을 각각 바뀐 label로 적고 최종 key와 label에 원래 버튼을 지정합니다. 목록 복귀 조건은 kind return으로 뒤로 가는 버튼 한 번을 steps에, 복귀한 첫 화면의 h1 key와 정확한 텍스트를 최종값에 넣습니다. 이때 앱에서 목록 진입 버튼 복원과 뒤로가기 버튼 소멸도 확인합니다. 검증 과정을 설명할 때는 검사할 내용만 한 문장으로 쓰고 불확실한 결과는 예단하지 마세요. 클릭 검사에서는 앱이 마지막 클릭 전 대상 문구가 보이지 않는지도 확인합니다.',
+      'implement와 verify에서 화면만으로 확인할 수 없는 계산·판정·상태 규칙을 프로젝트의 단위 테스트가 직접 단언하면 units에 적습니다. number는 tests와 같은 조건 번호, file은 테스트 파일의 상대 경로, name은 test()나 it()에 적힌 정확한 이름입니다(describe 안에 있으면 바깥 이름부터 " > "로 연결). 조건당 최대 4개이며, 이번 edits로 새로 추가하는 테스트도 적을 수 있습니다. 앱이 그 테스트를 패키지·네트워크·파일 쓰기가 없는 격리 환경에서 직접 실행해 통과했을 때만 근거로 기록하므로 결과를 예단하지 마세요. 근거가 되려면 파일 최상위에 고정된 문자열 이름으로 선언하고, assert 또는 expect로 시작해 한 줄 120자 안에 끝나는 단언 줄이 하나 이상 있으며(들여쓰기는 주변 코드와 같게 두고 긴 기대값은 변수에 담아 비교), 조건을 구현한 파일을 직접 import해야 합니다. mock·fake·stub·harness·globalThis·fetch를 쓰는 파일의 테스트는 근거로 쓰지 않으므로, 검증용 단위 테스트를 요청받으면 그런 파일과 분리한 새 테스트 파일에 전역 객체를 바꾸지 않는 테스트로 작성하세요. 테스트가 단언하지 않는 화면 표시와 로그인·서버·공유·기기 같은 외부 성공은 units에서 제외하고, 없으면 빈 배열입니다.',
     ].join('\n'),
     assess:
       '현재 선택된 기능만 다시 분석하고 진척을 추정하세요. 근거와 불확실한 점을 reply에 작성하세요. ' +
@@ -591,6 +593,7 @@ export function infer({
         if (['chat', 'edit'].includes(mode) && parsed && !Object.hasOwn(parsed, 'revisions'))
           parsed.revisions = []
         if (mode === 'chat' && parsed && !Object.hasOwn(parsed, 'resolves')) parsed.resolves = []
+        if (mode === 'chat' && parsed && !Object.hasOwn(parsed, 'units')) parsed.units = []
         if (inventory || mode === 'chat') {
           if (!matches(parsed, schema[mode])) throw Error()
           return finish(null, parsed)

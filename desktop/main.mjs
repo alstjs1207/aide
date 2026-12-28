@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Preview, registerShots, surfaces } from './preview.mjs'
 import { CanvasCapture } from './canvas-capture.mjs'
 import { verifiedExample } from './automation.mjs'
-import { analyze } from './analyze.mjs'
+import { analyze, scanned } from './analyze.mjs'
 import { affected } from './impact.mjs'
 import { Projects } from './projects.mjs'
 import { Connections, loginCommand } from './providers.mjs'
@@ -48,7 +48,8 @@ let host,
   watcher,
   watched,
   dirtyAt = 0,
-  lastScan = 0
+  lastScan = 0,
+  probing = false
 // Background agents never mutate the project while a foreground request is pending.
 const pool = new AgentPool(pump)
 function pump() {
@@ -85,11 +86,7 @@ function trackChanges() {
   if (!root) return
   try {
     watcher = fs.watch(root, { recursive: true, persistent: false }, (event, name) => {
-      if (
-        !name ||
-        !/(^|\/)(node_modules|dist|coverage|build|\.git|\.aide|\.sideflow|\.next)(\/|$)/.test(name)
-      )
-        dirtyAt = Date.now()
+      if (!name || scanned(name.split(path.sep).join('/'))) dirtyAt = Date.now()
     })
     watcher.on('error', () => {
       watcher?.close()
@@ -98,6 +95,31 @@ function trackChanges() {
   } catch {
     /* Periodic scans cover filesystems without native events. */
   }
+}
+// The watcher reports a change within half a second. This slower pass finds one it missed.
+// It reads in the background and asks for a visible scan only when something differs, so an
+// unchanged folder never interrupts typing with a notice every 45 seconds.
+function lookForChanges() {
+  const p = projects.p
+  probing = true
+  analyze(p.root)
+    .then(async (scan) => {
+      const git = p.demo ? p.git : await gitInfo(p.root)
+      if (projects.p !== p) return
+      const names = new Set([...Object.keys(p.scan.files), ...Object.keys(scan.files)])
+      const differs =
+        [...names].some((name) => p.scan.files[name]?.hash !== scan.files[name]?.hash) ||
+        JSON.stringify(git) !== JSON.stringify(p.git)
+      if (differs) dirtyAt = Date.now() - 500
+      else lastScan = Date.now()
+    })
+    // A folder that can no longer be read is reported by the scan the user sees.
+    .catch(() => {
+      if (projects.p === p) dirtyAt = Date.now() - 500
+    })
+    .finally(() => {
+      probing = false
+    })
 }
 const progress = (text) => {
   if (host && !host.isDestroyed()) host.webContents.send('progress', text)
@@ -163,6 +185,11 @@ else {
       host.focus()
     }
   })
+  // Preview sessions block HTTP and WebSocket. Without this a project page could still
+  // reach an outside host over a WebRTC connection that skips those request filters.
+  app.on('web-contents-created', (_, contents) =>
+    contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp'),
+  )
   app.whenReady().then(() => {
     if (!app.isPackaged) app.dock?.setIcon(path.join(root, 'dist', 'aide-icon.png'))
     registerShots(shots)
@@ -222,14 +249,11 @@ else {
         return {}
       }
       if (op === 'dirty') {
-        const age = Date.now() - lastScan
-        return {
-          pending:
-            !!(projects.p?.automation || projects.observations.trusted.size) &&
-            !running &&
-            !inspecting &&
-            (dirtyAt ? Date.now() - dirtyAt > 500 : age > (watcher ? 45000 : 3000)),
-        }
+        const watching =
+          !!(projects.p?.automation || projects.observations.trusted.size) && !running && !inspecting
+        if (watching && !dirtyAt && !probing && Date.now() - lastScan > (watcher ? 45000 : 3000))
+          lookForChanges()
+        return { pending: watching && !!dirtyAt && Date.now() - dirtyAt > 500 }
       }
       if (op === 'interaction') {
         const p = projects.p
@@ -358,8 +382,12 @@ else {
           projects.p &&
           !projects.p.offline &&
           fs.statSync(projects.p.root, { throwIfNoEntry: false })?.isDirectory()
-        )
-          await shell.openPath(projects.p.root)
+        ) {
+          // Finder launches a folder named like a bundle (todo.app, x.workflow) instead of
+          // listing it. Point at such a folder rather than opening it.
+          if (path.extname(projects.p.root)) shell.showItemInFolder(projects.p.root)
+          else await shell.openPath(projects.p.root)
+        }
         return {}
       }
       if (running) return { error: '진행 중인 작업을 마친 뒤 다시 시도하세요.' }
@@ -432,7 +460,13 @@ else {
             controller.signal,
           )
         }
-        if (op === 'connect') {
+        // A record restored from the project folder carries no checks this Mac can replay.
+        // Analysing the same folder again needs no folder dialog, and the folder is the one
+        // this process already holds, never one the page names.
+        if (op === 'connect' && params.again === true && projects.p && !projects.p.demo) {
+          params.root = projects.p.root
+          params.fresh = true
+        } else if (op === 'connect') {
           const picked = await dialog.showOpenDialog(host, {
             title: '프로젝트 폴더 추가',
             buttonLabel: '프로젝트 연결',

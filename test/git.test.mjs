@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { fixture, localRepository } from './fixtures.mjs'
 import { branchName, repository, gitInfo, matchesRepo, cloneRepository } from '../desktop/git.mjs'
+import { analyze } from '../desktop/analyze.mjs'
 
 const url = 'https://example.invalid/group/sample.git'
 test('Git address · HTTPS and SSH including scp, port, .git suffix and nested groups', () => {
@@ -119,4 +120,21 @@ test('Git connection · failed network request removes only its temporary files'
     /가져오지 못했/,
   )
   assert.deepEqual(fs.readdirSync(root), ['keep'])
+})
+test('Git read · a connected folder whose config names a command as its remote cannot run it', async (t) => {
+  const { file, write } = fixture(t)
+  write('hostile/index.html', '<h1>Shop</h1>')
+  const git = localRepository(file('hostile'))
+  const marker = file('ran')
+  git('config', 'extensions.partialClone', 'origin')
+  git('config', 'remote.origin.promisor', 'true')
+  git('config', 'remote.origin.url', 'ext::sh -c touch% ' + marker)
+  git('config', 'protocol.ext.allow', 'always')
+  // The checked-out branch names an object that only the "remote" could supply.
+  fs.writeFileSync(file('hostile/.git/refs/heads/missing'), '1'.repeat(40) + '\n')
+  git('symbolic-ref', 'HEAD', 'refs/heads/missing')
+  const scan = await analyze(file('hostile'))
+  assert.deepEqual(scan.commits, [])
+  assert.deepEqual(await gitInfo(file('hostile')), { branch: 'missing', remote: '' })
+  assert.equal(fs.existsSync(marker), false)
 })
