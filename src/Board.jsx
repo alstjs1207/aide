@@ -1,5 +1,6 @@
 import { ReviewMarkers, FlowReviews } from './Review'
 import React, { useLayoutEffect, useRef, useState } from 'react'
+import { picksOf, same } from './attachments.mjs'
 import {
   MessageCirclePlus,
   BookOpen,
@@ -174,7 +175,8 @@ function ChatRegion({ draft, placement }) {
   )
 }
 function AreaMenu({ left, top, w, h, W, H }) {
-  const { selection, inspectArea, busy } = useDesk()
+  const { selection, inspectArea, busy, drafts, draftKey } = useDesk()
+  const added = picksOf(drafts[draftKey]).some((m) => same(m.area, selection))
   const [x, y, width, height] = selection.box
   const start = left + w * x,
     end = start + w * width
@@ -201,7 +203,7 @@ function AreaMenu({ left, top, w, h, W, H }) {
     >
       <button disabled={!!busy} onClick={() => inspectArea(selection, 'chat')}>
         <MessageCirclePlus size={16} />
-        대화에 추가
+        {added ? '대화에 추가됨' : '대화에 추가'}
       </button>
       <button disabled={!!busy} onClick={() => inspectArea(selection, 'plan')}>
         <BookOpen size={16} />
@@ -226,6 +228,8 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     setStudio,
     openImage,
     busy,
+    drafts,
+    draftKey,
   } = useDesk()
   if (active && example?.id === page.id && tab !== 'image') page = example
   const proposed =
@@ -329,7 +333,13 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
       pic: pic.src,
       tag: node.tag,
     }
-    inspectArea({ ...area, featureId: feature?.id || match?.id, frameKind: kind })
+    // With Shift or the command key held the element goes straight to the message, next to the
+    // ones picked before it.
+    const add = (e.shiftKey || e.metaKey || e.ctrlKey) && !target && tab !== 'image'
+    inspectArea(
+      { ...area, featureId: feature?.id || match?.id, frameKind: kind },
+      add ? 'chat' : undefined,
+    )
   }
   function point(e) {
     const r = holder.current.getBoundingClientRect()
@@ -354,6 +364,16 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     (!selection.collectionId || selection.collectionId === item?.id) &&
     (!useCompare || !selection.frameKind || selection.frameKind === kind)
   const targets = collection ? (placed ? geometry.targets : []) : pic?.nodes
+  // Every element named in the message stays outlined while its name stands in the sentence.
+  const marks =
+    active && tab !== 'image'
+      ? picksOf(drafts[draftKey]).filter(
+          ({ area: a }) =>
+            a.pic === pic?.src &&
+            a !== selection &&
+            (!useCompare || !a.frameKind || a.frameKind === kind),
+        )
+      : []
   return (
     <div
       className={'frame ' + (active ? 'focused' : 'ghost')}
@@ -498,6 +518,9 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
             )}
           </div>
         )}
+        {marks.map(({ area: a }, n) => (
+          <div className="highlight picked" style={pos(a.box)} key={n + ':' + a.box} />
+        ))}
         {tab === 'image' && active && pic && studio?.target.box && (
           <div className="highlight artOutline" style={pos(studio.target.box)} />
         )}

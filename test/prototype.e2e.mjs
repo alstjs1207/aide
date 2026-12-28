@@ -57,7 +57,7 @@ desktop(
     await click('영역 선택 홈')
     await draft.waitFor({ state: 'hidden' })
     await click('대화에 추가')
-    await text('.chiprow .anchor', '홈')
+    await text('.mentionLayer mark', '@홈')
     await page.locator('.focused .navDraft').click()
     await draft.waitFor()
     await click('신청', draft)

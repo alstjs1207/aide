@@ -62,7 +62,7 @@ desktop(
     await click('결과 화면 열기')
     await button('영역 선택 지도').click()
     await click('대화에 추가')
-    await text('.anchor', /\(29\d|\(30\d/)
+    await text('.mentionLayer mark', /\(29\d|\(30\d/)
     await click('영역을 조건으로 추가')
     await dialog.getByPlaceholder('결제 재시도').fill('위치 확인')
     await dialog.getByPlaceholder('파일을 검색해 연결하세요').fill('art/scene-')
@@ -85,15 +85,21 @@ desktop(
       position: { x: bounds.width / 2 + (13 * bounds.width) / 300, y: bounds.height / 2 },
     })
     await click('대화에 추가')
-    await text('.anchor', /\(32\d/)
+    await text('.mentionLayer mark', /\(32\d/)
     assert.equal((await state()).focus, (await state()).features[0].id)
     assert.ok(await button('구현', page.locator('.composer')).isEnabled())
+    const named = await page.locator('.mentionLayer mark').count()
     await area.click({ position: { x: 30, y: 30 } })
     await click('대화에 추가')
+    // A third point on the same element is one more place in the sentence.
     await page.waitForFunction(
-      () =>
-        document.querySelector('.anchor')?.textContent.includes('지도') &&
+      (named) =>
+        document.querySelectorAll('.mentionLayer mark').length === named + 1 &&
+        [...document.querySelectorAll('.mentionLayer mark')].every((m) =>
+          m.textContent.includes('지도'),
+        ) &&
         document.querySelector('.composer [title="코드 변경안 요청"]')?.disabled,
+      named,
     )
     assert.equal((await state()).focus, null)
     assert.match((await ipc('capture', { project: p.id })).error, /저장한 장면/)

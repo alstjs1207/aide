@@ -451,7 +451,20 @@ export class Projects {
       throw Error('메시지를 입력하세요.')
     if (!f && ['edit', 'assess'].includes(mode))
       throw Error('구현할 완료 조건을 먼저 선택하거나 추가하세요.')
-    const selection = trim(a.selection, 150)
+    // Several elements named in one message arrive as lists of the same length, in the order
+    // they stand in the sentence. Anything else is read as the single selection it was before.
+    // The sentence is short enough to bound them. This only keeps a forged request small.
+    const list = (v) => (Array.isArray(v) ? v.slice(0, 40) : [])
+    const names = list(a.selections).map((v) => trim(v, 150))
+    const boxes = list(a.areas)
+    const marks = list(a.mentions).map((v) => trim(v, 40))
+    const many =
+      names.length > 1 &&
+      names.length === boxes.length &&
+      names.every(Boolean) &&
+      boxes.every(selectionBox)
+    const selection = many ? names : trim(a.selection, 150)
+    const picked = many ? trim(names.join(' · '), 600) : selection
     if (mode === 'edit') this.proposals.delete(f.id)
     // Saved projects from earlier versions have no offscreen inventory.
     if (mode === 'chat' && !p.origin && this.preview?.probe) {
@@ -479,7 +492,8 @@ export class Projects {
       query,
       f,
       selection,
-      area: selectionBox(a.area) ? a.area : undefined,
+      area: many ? boxes : selectionBox(a.area) ? a.area : undefined,
+      mentions: many && marks.length === names.length ? marks : undefined,
       data: this.folder,
       signal,
       progress: this.progress,
@@ -562,7 +576,7 @@ export class Projects {
     }
     const messages = f ? f.messages : (row(p.screens, p.selected).messages ??= [])
     messages.push(
-      { who: 'user', text: query, selection },
+      { who: 'user', text: query, selection: picked },
       { who: 'ai', text: out.reply, provider: name, ...(model ? { model } : {}) },
     )
     if (mode === 'edit' && out.edits.length) {

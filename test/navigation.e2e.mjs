@@ -126,8 +126,12 @@ desktop(
       .first()
       .evaluate((el) => el.click())
     await click('대화에 추가')
-    await button('영역 선택 해제').waitFor()
-    await click('영역 선택 해제')
+    // Taking the element out of the sentence lets go of it here as well.
+    const message = page.getByLabel('메시지', { exact: true })
+    await page.locator('.mentionLayer mark').waitFor()
+    await message.press('Backspace')
+    await message.press('Backspace')
+    assert.equal(await message.inputValue(), '')
     assert.equal(await page.locator('.highlight').count(), 0)
   },
 )

@@ -1,6 +1,7 @@
 import { PolicySource } from './PolicySource'
 import { ReviewList, ReviewDetail } from './Review'
 import { reviewKind, reviewIntent, sessionFor } from '../desktop/review.mjs'
+import { describe, edit, mentionOf, picksOf, removeBefore, segments } from './attachments.mjs'
 import { createTwoFilesPatch } from 'diff'
 import React, { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react'
 import { projectConversation } from '../desktop/conversation.mjs'
@@ -348,6 +349,7 @@ function Conversation() {
     setSelection,
     drafts,
     setDrafts,
+    caretAt,
     draftKey: key,
     modalOpen,
     auth,
@@ -370,18 +372,43 @@ function Conversation() {
     input = useRef(),
     text = drafts[key]?.text || ''
   const latestImage = s.images?.find((image) => image.thread === p.activeThread)
-  const attachment = drafts[key]?.attachment
-  const selection = canvas?.prototype
-    ? canvas
-    : attachment?.pic === s.pic?.src && (!attachment?.draftId || attachment.draftId === s.chatDraft?.id)
+  const draft = drafts[key]
+  // Elements named in the sentence, in the order they stand there.
+  const picks = picksOf(draft).filter((m) => m.area.pic === s.pic?.src)
+  const attachment = draft?.attachment
+  const special =
+    attachment &&
+    attachment.pic === s.pic?.src &&
+    (!attachment.draftId || attachment.draftId === s.chatDraft?.id)
       ? attachment
       : null
+  // A draft region, a list slot or an open prototype is sent alone and shown above the box.
+  const chip = canvas?.prototype ? canvas : special
+  // Requests about one place (its image, its condition) use the first one named.
+  const selection = chip || picks[0]?.area || null
+  const layer = useRef()
   const showing = selection?.prototype && selection.prototype === f?.id && canPreview(f, s)
   const history = useMemo(() => projectConversation(p), [p])
   const previewOnly = selection?.collectionId && !selection.sourceBox
-  const set = (text) => setDrafts((prev) => ({ ...prev, [key]: { ...prev[key], text } }))
+  // Taking an element out of the sentence also lets go of it on the canvas.
+  const write = (next) => {
+    if (canvas && picks.some((m) => m.area === canvas) && !picksOf(next).some((m) => m.area === canvas))
+      setSelection(null)
+    setDrafts((prev) => ({ ...prev, [key]: next }))
+  }
+  const set = (text) => write(edit(draft, text))
+  const keep = (box) => (caretAt.current = { key, text: box.value, at: box.selectionStart })
+  // An image is made for one place, so its request does not need that place named again.
+  const worded =
+    picks.length === 1
+      ? segments({ ...draft, picks })
+          .map((part) => (part.area ? '' : part.text))
+          .join('')
+          .replace(/\s+/g, ' ')
+          .trim()
+      : text
   const detach = () => {
-    setDrafts((prev) => ({ ...prev, [key]: { text } }))
+    setDrafts((prev) => ({ ...prev, [key]: { text, picks: prev[key]?.picks } }))
     if (selection === canvas || showing) setSelection(null)
   }
   useLayoutEffect(() => {
@@ -409,13 +436,19 @@ function Conversation() {
               mode,
               diffKey,
               area: selection?.box,
+              ...(!chip &&
+                picks.length > 1 && {
+                  areas: picks.map((m) => m.area.box),
+                  selections: picks.map((m) => describe(m.area)),
+                  mentions: picks.map((m) => mentionOf(m.area)),
+                }),
               text,
               provider: auth.provider,
               model: auth.model,
               fast: auth.fast,
               feature: f?.id,
               version: f?.version,
-              selection: selection ? [selection.key, selection.label].join(' ') : '',
+              selection: selection ? describe(selection) : '',
             },
             local ? '사용자 확인 중' : 'AI 작업 중',
           )
@@ -533,7 +566,7 @@ function Conversation() {
           <button
             className="quick editArt"
             disabled={!!busy}
-            onClick={() => openImage(selection || canvas, null, text)}
+            onClick={() => openImage(selection || canvas, null, worded)}
           >
             <ImagePlus />
             이미지 수정
@@ -565,11 +598,11 @@ function Conversation() {
       </div>
       <div className="composer">
         <div className="composeBox">
-          {selection && (
+          {chip && (
             <div className="chiprow">
               <button className="anchor ell" title="선택한 영역" onClick={() => input.current.focus()}>
                 <ScanLine size={13} />
-                <span className="ell">{selection.label}</span>
+                <span className="ell">{chip.label}</span>
               </button>
 
               {!showing && !previewOnly && (
@@ -579,8 +612,8 @@ function Conversation() {
                   size={14}
                   onClick={() =>
                     modalOpen('feature', {
-                      box: selection.sourceBox || selection.box,
-                      title: selection.label,
+                      box: chip.sourceBox || chip.box,
+                      title: chip.label,
                     })
                   }
                 />
@@ -594,9 +627,18 @@ function Conversation() {
                 <kbd>Tab</kbd> {tabHint}
               </span>
             )}
+            {picks.length > 0 && job?.op !== 'ai' && (
+              <div className="mentionLayer" aria-hidden="true" ref={layer}>
+                {segments({ ...draft, picks }).map((part, n) =>
+                  part.area ? <mark key={n}>{part.text}</mark> : <span key={n}>{part.text}</span>,
+                )}
+                {text.endsWith('\n') && ' '}
+              </div>
+            )}
             <textarea
               aria-label="메시지"
               aria-describedby={tabHint ? 'chat-suggestion' : undefined}
+              onScroll={(e) => layer.current && (layer.current.scrollTop = e.target.scrollTop)}
               ref={input}
               readOnly={!!busy}
               value={job?.op === 'ai' ? '' : text}
@@ -621,13 +663,33 @@ function Conversation() {
                             ? '어떻게 구현할까요?'
                             : '선택한 영역에 대해 질문하세요'
               }
-              onChange={(e) => set(e.target.value)}
+              onChange={(e) => {
+                keep(e.target)
+                set(e.target.value)
+              }}
+              onSelect={(e) => document.activeElement === e.target && keep(e.target)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
                   send()
                 }
                 const plain = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey
+                const box = e.target
+                // Behind an element, one Backspace takes all of it out.
+                if (
+                  e.key === 'Backspace' &&
+                  plain &&
+                  !e.nativeEvent.isComposing &&
+                  box.selectionStart === box.selectionEnd
+                ) {
+                  const cut = removeBefore({ ...draft, picks }, box.selectionStart)
+                  if (cut) {
+                    e.preventDefault()
+                    write(cut.draft)
+                    caretAt.current = { key, text: cut.draft.text, at: cut.caret }
+                    requestAnimationFrame(() => box.setSelectionRange(cut.caret, cut.caret))
+                  }
+                }
                 if (e.key === 'Tab' && plain && !e.nativeEvent.isComposing && tabHint) {
                   e.preventDefault()
                   set(next[offered + 1])
@@ -667,13 +729,24 @@ function Conversation() {
                   {t}
                 </button>
               ))}
+              {!chip && picks.length === 1 && (
+                <IconBtn
+                  label="영역을 조건으로 추가"
+                  icon={Plus}
+                  size={14}
+                  disabled={!!busy}
+                  onClick={() =>
+                    modalOpen('feature', { box: picks[0].area.box, title: picks[0].area.label })
+                  }
+                />
+              )}
               {!showing && (
                 <button
                   type="button"
                   className="artChoice"
                   title="이미지 생성 및 수정"
                   disabled={!!busy}
-                  onClick={() => openImage(selection || canvas, null, text)}
+                  onClick={() => openImage(selection || canvas, null, worded)}
                 >
                   이미지
                 </button>

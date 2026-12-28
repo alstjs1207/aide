@@ -5,6 +5,7 @@ import AgentStatus from './AgentStatus'
 import { Elapsed, rememberDuration } from './Work'
 import React, { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react'
 import { CanvasCache } from './canvasCache.mjs'
+import { insert, single } from './attachments.mjs'
 import { createRoot } from 'react-dom/client'
 import {
   PanelLeft,
@@ -592,8 +593,17 @@ function App() {
   }
   const draftKey = (project) =>
     [project.id, project.activeThread, project.focus || project.selected].join('/')
-  const focusMessage = () =>
-    requestAnimationFrame(() => document.querySelector('.composer textarea')?.focus())
+  // Where the user last had the caret in the message, and in which text. The box itself forgets
+  // this when the canvas is used, so it is kept here.
+  const caretAt = useRef(null)
+  // The caret goes where a picked element ended, so typing continues right behind it.
+  const focusMessage = (caret) =>
+    requestAnimationFrame(() => {
+      const box = document.querySelector('.composer textarea')
+      box?.focus()
+      const at = typeof caret === 'function' ? caret() : undefined
+      if (box && Number.isInteger(at)) box.setSelectionRange(at, at)
+    })
   async function changeThread(action, id, title) {
     const r = await run('thread', { action, id, title })
     if (!r) return
@@ -631,14 +641,27 @@ function App() {
     if (destination === 'chat') {
       const from = draftKey(p),
         to = draftKey(project)
+      const seen = caretAt.current
+      let caret
       setDrafts((prev) => {
         const result = { ...prev }
+        // Picking an element of another condition moves the conversation. The sentence comes along.
         const transfer = from !== to && prev[from]?.text && !prev[to]?.text
+        const base = (transfer ? prev[from] : prev[to]) || {}
         if (transfer) delete result[from]
-        result[to] = { text: (transfer ? prev[from] : prev[to])?.text || '', attachment: area }
+        if (single(area)) {
+          result[to] = { ...base, text: base.text || '', attachment: area }
+          return result
+        }
+        const { attachment, ...draft } = base
+        const at = seen?.key === to && seen.text === (draft.text || '') ? seen.at : undefined
+        const next = insert(draft, area, at)
+        caret = next.caret
+        caretAt.current = { key: to, text: next.draft.text, at: caret }
+        result[to] = next.draft
         return result
       })
-      focusMessage()
+      focusMessage(() => caret)
     }
   }
   const pick = async (screen, focus, board = false, area = null) => {
@@ -783,6 +806,7 @@ function App() {
     setDrafts,
     draftKey: draftKey(p),
     focusMessage,
+    caretAt,
     notify,
     refresh,
     connect,

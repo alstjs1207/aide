@@ -109,10 +109,11 @@ desktop(
     const heading = button('영역 선택 작은 상점')
     await heading.click()
     await button('대화에 추가').click()
-    await page.locator('.chiprow .anchor').filter({ hasText: '작은 상점' }).waitFor()
+    await page.locator('.mentionLayer mark').filter({ hasText: '@작은 상점' }).waitFor()
+    assert.equal(await page.locator('.chiprow').count(), 0)
     assert.equal((await state()).screens[0].chatDraft.title, '오늘의 상품')
     await region.click()
-    await button('영역 선택 해제').click()
+    await input.fill('')
     await page.locator('.chatRegion').waitFor()
     await region.press('ArrowRight')
     await page.waitForFunction(() => parseFloat(document.querySelector('.chatRegion').style.left) > 10)
@@ -190,5 +191,101 @@ desktop(
     const again = await send('verify', '다시 검사해줘', { tests })
     assert.equal(again.features[1].proof.pass, true)
     assert.ok(again.features[1].proof.version > applied.features[1].proof.version)
+  },
+)
+desktop(
+  'chat · picked elements stand inside the sentence being written and go out with it',
+  async ({ page, write, connect, cli, state, button }) => {
+    write(
+      'index.html',
+      '<meta charset="utf-8"><h1>작은 상점</h1><button id="buy">구매</button><p id="note">무료 배송</p>' +
+        Array.from({ length: 6 }, (_, i) => '<p>항목 ' + (i + 1) + '</p>').join(''),
+    )
+    await connect()
+    const input = page.getByLabel('메시지', { exact: true })
+    const named = page.locator('.mentionLayer mark')
+    const marks = page.locator('.frame.focused .highlight.picked')
+    const caret = () =>
+      input.evaluate((el) => [el.selectionStart, el.selectionEnd, document.activeElement === el])
+    await button('영역 선택 구매').click()
+    await button('대화에 추가').click()
+    await named.filter({ hasText: '@구매' }).waitFor()
+    assert.equal(await input.inputValue(), '@구매 ')
+    assert.deepEqual(await caret(), [4, 4, true])
+    assert.equal(await page.locator('.chiprow').count(), 0)
+    await button('대화에 추가됨').waitFor()
+    // Typing goes on behind the element. Shift puts the next one where the caret is.
+    await page.keyboard.type('버튼과 ')
+    await button('영역 선택 무료 배송').click({ modifiers: ['Shift'] })
+    await named.filter({ hasText: '@무료 배송' }).waitFor()
+    await page.keyboard.type('문구를 맞춰줘')
+    assert.equal(await input.inputValue(), '@구매 버튼과 @무료 배송 문구를 맞춰줘')
+    assert.deepEqual(await named.allInnerTexts(), ['@구매', '@무료 배송'])
+    // The tint sits exactly under the name in the box.
+    const [tint, field] = await Promise.all([named.first().boundingBox(), input.boundingBox()])
+    assert.ok(Math.abs(tint.x - field.x) < 1.5 && Math.abs(tint.y - field.y) < 4)
+    // Both stay outlined on the canvas. Picking one again adds nothing.
+    assert.equal(await marks.count(), 1)
+    await button('영역 선택 구매').click({ modifiers: ['Shift'] })
+    assert.equal(await input.inputValue(), '@구매 버튼과 @무료 배송 문구를 맞춰줘')
+    assert.deepEqual(await caret(), [3, 3, true])
+    // An element can go in the middle, and there is no count to run into.
+    await input.press('End')
+    await page.keyboard.type(' 그리고 ')
+    for (let i = 1; i <= 6; i++) await button('영역 선택 항목 ' + i).click({ modifiers: ['Shift'] })
+    await named.filter({ hasText: '@항목 6' }).waitFor()
+    assert.equal(await named.count(), 8)
+    // One Backspace behind a name takes the whole element out and its outline with it.
+    await input.press('Backspace')
+    await input.press('Backspace')
+    assert.equal(await named.count(), 7)
+    assert.doesNotMatch(await input.inputValue(), /항목 6/)
+    for (let i = 0; i < 5; i++) {
+      await input.press('Backspace')
+      await input.press('Backspace')
+    }
+    assert.equal(await named.count(), 2)
+    assert.equal(await input.inputValue(), '@구매 버튼과 @무료 배송 문구를 맞춰줘 그리고 ')
+    // A name the user breaks is ordinary text again.
+    await input.fill('@구매 버튼과 @무료 배송 문구를 맞춰줘 그리고 @작은')
+    assert.equal(await named.count(), 2)
+    cli.set({
+      answer: {
+        action: 'answer',
+        collection: 0,
+        position: 0,
+        target: 0,
+        reply: '두 요소를 함께 봤어요',
+        title: '',
+        plan: '',
+        layout,
+        criteria: [],
+        design,
+        edits: [],
+        tests: [],
+        remaining: false,
+        register: false,
+      },
+    })
+    const asked = '@구매 버튼과 @무료 배송 문구를 맞춰줘 그리고 @작은'
+    await input.press('Enter')
+    await page.locator('.talk .bubble').filter({ hasText: asked }).waitFor()
+    await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+    const lines = cli.last().raw.split('\n')
+    assert.equal(lines.at(-1), asked)
+    const context = JSON.parse(lines[lines.indexOf('사용자 요청') - 1])
+    assert.deepEqual(
+      context.selections.map((x) => [x.number, x.mention, x.element, x.box.length]),
+      [
+        [1, '@구매', '#buy 구매', 4],
+        [2, '@무료 배송', '#note 무료 배송', 4],
+      ],
+    )
+    assert.equal(context.selection, undefined)
+    const sent = (await state()).screens[0].messages[0]
+    assert.equal(sent.selection, '#buy 구매 · #note 무료 배송')
+    assert.equal(await input.inputValue(), '')
+    assert.equal(await named.count(), 0)
+    assert.equal(await marks.count(), 0)
   },
 )

@@ -478,7 +478,15 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     f = null
   }
   let messages = f ? f.messages : (s.messages ??= [])
-  messages.push({ who: 'user', text: query, selection })
+  // Several picked elements are listed in the order they were picked.
+  messages.push({
+    who: 'user',
+    text: query,
+    selection: []
+      .concat(selection || [])
+      .join(' · ')
+      .slice(0, 600),
+  })
   if (action !== 'record' && out.reply.trim())
     messages.push({
       who: 'ai',

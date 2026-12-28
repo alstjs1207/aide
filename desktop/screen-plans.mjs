@@ -49,9 +49,10 @@ export function saveScreenPlan(p, s, out, selection) {
   const nodes = s.pic?.nodes || []
   const requested = new Set(out.layout?.items || [])
   const elements = new Set()
+  const picked = new Set([].concat(selection || []))
   for (const { key, label } of nodes) {
     if (!label) continue
-    const attached = selection === key + ' ' + label
+    const attached = picked.has(key + ' ' + label)
     const byId = key?.startsWith('#') && (attached || requested.has(key))
     const ref = byId ? key : label
     if (
