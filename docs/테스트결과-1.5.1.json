@@ -1,0 +1,2048 @@
+{
+  "version": "1.5.1",
+  "platform": "darwin-arm64",
+  "checkedAt": "2026-12-26T05:22:22.730Z",
+  "sha256": "b72a8b227c9686395fd7cb7de4726cc57811b2a2455042394d1b006551c05f39",
+  "previous": {
+    "sampleCount": 141,
+    "sent": [
+      {
+        "id": "S18",
+        "file": "desktop/projects.mjs",
+        "start": 721,
+        "end": 730,
+        "hit": false
+      },
+      {
+        "id": "S26",
+        "file": "src/Graphs.jsx",
+        "start": 61,
+        "end": 70,
+        "hit": false
+      },
+      {
+        "id": "S54",
+        "file": "desktop/projects.mjs",
+        "start": 61,
+        "end": 70,
+        "hit": false
+      },
+      {
+        "id": "S62",
+        "file": "src/Graphs.jsx",
+        "start": 111,
+        "end": 120,
+        "hit": false
+      },
+      {
+        "id": "S88",
+        "file": "desktop/projects.mjs",
+        "start": 271,
+        "end": 280,
+        "hit": false
+      },
+      {
+        "id": "S95",
+        "file": "src/Graphs.jsx",
+        "start": 51,
+        "end": 60,
+        "hit": false
+      },
+      {
+        "id": "S121",
+        "file": "desktop/projects.mjs",
+        "start": 711,
+        "end": 720,
+        "hit": false
+      },
+      {
+        "id": "S127",
+        "file": "src/Graphs.jsx",
+        "start": 121,
+        "end": 130,
+        "hit": false
+      }
+    ],
+    "ranks": [
+      {
+        "file": "src/Graphs.jsx",
+        "line": 15,
+        "rank": 15,
+        "blocks": 21,
+        "score": 3,
+        "range": [
+          11,
+          20
+        ]
+      },
+      {
+        "file": "src/Graphs.jsx",
+        "line": 28,
+        "rank": 5,
+        "blocks": 21,
+        "score": 8,
+        "range": [
+          21,
+          30
+        ]
+      },
+      {
+        "file": "src/Graphs.jsx",
+        "line": 34,
+        "rank": 7,
+        "blocks": 21,
+        "score": 5,
+        "range": [
+          31,
+          40
+        ]
+      },
+      {
+        "file": "src/Graphs.jsx",
+        "line": 184,
+        "rank": 12,
+        "blocks": 21,
+        "score": 5,
+        "range": [
+          181,
+          190
+        ]
+      },
+      {
+        "file": "desktop/projects.mjs",
+        "line": 754,
+        "rank": 8,
+        "blocks": 78,
+        "score": 11,
+        "range": [
+          751,
+          760
+        ]
+      },
+      {
+        "file": "desktop/projects.mjs",
+        "line": 758,
+        "rank": 8,
+        "blocks": 78,
+        "score": 11,
+        "range": [
+          751,
+          760
+        ]
+      },
+      {
+        "file": "desktop/projects.mjs",
+        "line": 760,
+        "rank": 8,
+        "blocks": 78,
+        "score": 11,
+        "range": [
+          751,
+          760
+        ]
+      },
+      {
+        "file": "src/Modals.jsx",
+        "line": 634,
+        "rank": 29,
+        "blocks": 71,
+        "score": 7,
+        "range": [
+          631,
+          640
+        ]
+      },
+      {
+        "file": "src/Modals.jsx",
+        "line": 637,
+        "rank": 29,
+        "blocks": 71,
+        "score": 7,
+        "range": [
+          631,
+          640
+        ]
+      },
+      {
+        "file": "src/main.jsx",
+        "line": 42,
+        "rank": 12,
+        "blocks": 58,
+        "score": 7,
+        "range": [
+          41,
+          50
+        ]
+      }
+    ],
+    "mapFound": false,
+    "applyEvidence": false
+  },
+  "pilot": {
+    "sha256": "17919c91b2e34ced0f6c4c0e3284d274e44db76798b994edaac16c9c999dd84b",
+    "fresh": [
+      [
+        "기능 맵",
+        "src/Graphs.jsx",
+        15,
+        47
+      ],
+      [
+        "변경안 적용",
+        "desktop/projects.mjs",
+        754,
+        762
+      ]
+    ],
+    "reconnect": [
+      [
+        "기능 맵",
+        "src/Graphs.jsx",
+        15,
+        47
+      ],
+      [
+        "변경안 검토와 적용",
+        "desktop/projects.mjs",
+        754,
+        762
+      ]
+    ],
+    "missingEvidence": [
+      "캔버스 선택과 채팅"
+    ]
+  },
+  "freshProfile": {
+    "at": "2026-12-26T05:21:51.611Z",
+    "project": "sideflow",
+    "provider": "Codex",
+    "requests": 1,
+    "files": 38,
+    "eligible": 38,
+    "snippets": 114,
+    "chars": 59966,
+    "existing": 0,
+    "suggestions": 24,
+    "withCode": 24,
+    "found": [
+      {
+        "key": "map",
+        "title": "기능 맵",
+        "condition": "화면별로 연결된 완료 조건과 상태를 확인하고 원하는 화면이나 조건을 선택할 수 있다.",
+        "check": "여러 화면에 조건을 연결한 뒤 기능 맵을 연다. 화면별 조건과 상태가 표시되고 조건을 누르면 해당 조건이 선택되는지 확인한다.",
+        "reason": "화면별 조건 목록을 구성하고 화면과 조건별 선택 처리 및 조건 추가 창 연결을 구현한다.",
+        "index": 1,
+        "round": 1,
+        "ref": "S1",
+        "entry": {
+          "label": "기능 맵",
+          "symbol": "FeatureMap",
+          "from": "src/Graphs.jsx",
+          "line": 184,
+          "kind": "view",
+          "primary": true
+        },
+        "prior": null,
+        "file": "src/Graphs.jsx",
+        "start": 15,
+        "end": 47,
+        "digest": "cf622d778f569fdb7343",
+        "excerpt": [
+          "function FeatureMap() {",
+          "  const { p, f, pick, modalOpen } = useDesk()",
+          "  return (",
+          "    <div className=\"mapNodes\">",
+          "      {p.screens.map((s) => {",
+          "        const list = forScreen(p, s)",
+          "        return (",
+          "          <div key={s.id} className=\"nodeRow\">",
+          "            <button className=\"screenNode\" onClick={() => pick(s.id, list[0]?.id, true)}>",
+          "              <div>{s.pic ? <img src={s.pic.src} alt=\"\" /> : <PanelTop size={22} />}</div>",
+          "              <b className=\"ell\">{s.title}</b>",
+          "            </button>",
+          "            <div className=\"lines\">",
+          "              {list.map((q) => (",
+          "                <div key={q.id} className={'node conditionNode ' + (q.id === f?.id ? 'sel' : '')}>",
+          "                  <button onClick={() => pick(s.id, q.id)}>",
+          "                    <b>{q.title}</b>",
+          "                    <State status={q.status} />",
+          "                  </button>",
+          "                  <EvidenceLink item={q} />",
+          "                </div>",
+          "              ))}",
+          "              <button className=\"node ghostNode\" onClick={() => modalOpen('feature', { screen: s.id })}>",
+          "                <Plus size={15} />",
+          "                조건 추가",
+          "              </button>",
+          "            </div>",
+          "          </div>",
+          "        )",
+          "      })}",
+          "    </div>",
+          "  )",
+          "}"
+        ]
+      },
+      {
+        "key": "apply",
+        "title": "변경안 적용",
+        "condition": "검토한 변경안과 현재 변경안이 일치할 때 프로젝트 파일에 변경을 적용할 수 있다.",
+        "check": "코드 변경안을 검토하고 적용한 뒤 대상 파일의 내용을 확인한다. 이전 변경안을 다시 적용하면 새 변경안을 요청하라는 안내가 나타나는지 확인한다.",
+        "reason": "기능별 변경안과 검토 식별자를 대조한 후 파일에 적용하고 사용한 제안을 제거하며 후속 갱신을 요청한다.",
+        "index": 6,
+        "round": 1,
+        "ref": "S6",
+        "entry": {
+          "label": "변경안 적용",
+          "symbol": "apply",
+          "from": "src/Modals.jsx",
+          "line": 631,
+          "kind": "action",
+          "primary": true
+        },
+        "prior": null,
+        "file": "desktop/projects.mjs",
+        "start": 754,
+        "end": 762,
+        "digest": "41a7b6b44ce65f5a84f7",
+        "excerpt": [
+          "      case 'apply': {",
+          "        const changes = this.proposals.get(f.id)",
+          "        if (!changes || a.diffKey !== this.review(f.id).diffKey) throw Error('변경안을 다시 요청하세요.')",
+          "        this.progress('검토한 코드를 저장하고 있어요')",
+          "        applyChanges(p.root, changes)",
+          "        this.proposals.delete(f.id)",
+          "        await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용')",
+          "        break",
+          "      }"
+        ]
+      }
+    ],
+    "before": {
+      "rows": [],
+      "total": 0,
+      "done": 0,
+      "weight": 0,
+      "implemented": {
+        "sum": 0,
+        "count": 0,
+        "value": null
+      },
+      "verified": {
+        "sum": 0,
+        "count": 0,
+        "value": null
+      },
+      "unknown": {
+        "sum": 0,
+        "count": 0,
+        "value": null
+      }
+    },
+    "temporaryApproval": {
+      "rows": [
+        {
+          "id": "7126f7b5-5c4f-4d61-b54a-32981eb849c2",
+          "scope": "f71a2205dfe24a17a7c4",
+          "state": "implemented",
+          "weight": 1,
+          "reason": "화면별 조건 목록을 구성하고 화면과 조건별 선택 처리 및 조건 추가 창 연결을 구현한다.",
+          "implemented": true,
+          "verified": false,
+          "unknown": false,
+          "activePin": true,
+          "tested": false,
+          "changes": []
+        },
+        {
+          "id": "ccf7307a-49da-49bf-8df7-db6e92524ba6",
+          "scope": "9bca1e399df5393de9a4",
+          "state": "implemented",
+          "weight": 1,
+          "reason": "기능별 변경안과 검토 식별자를 대조한 후 파일에 적용하고 사용한 제안을 제거하며 후속 갱신을 요청한다.",
+          "implemented": true,
+          "verified": false,
+          "unknown": false,
+          "activePin": true,
+          "tested": false,
+          "changes": []
+        }
+      ],
+      "total": 2,
+      "done": 0,
+      "weight": 2,
+      "implemented": {
+        "sum": 2,
+        "count": 2,
+        "value": 100
+      },
+      "verified": {
+        "sum": 0,
+        "count": 0,
+        "value": 0
+      },
+      "unknown": {
+        "sum": 0,
+        "count": 0,
+        "value": 0
+      }
+    }
+  },
+  "reconnected": {
+    "at": "2026-12-26T05:21:53.433Z",
+    "project": "sideflow",
+    "provider": "Codex",
+    "requests": 1,
+    "files": 38,
+    "eligible": 38,
+    "snippets": 126,
+    "chars": 59998,
+    "existing": 17,
+    "suggestions": 22,
+    "withCode": 22,
+    "found": [
+      {
+        "key": "map",
+        "title": "기능 맵",
+        "condition": "화면별 완료 조건과 상태를 확인하고 조건을 선택해 연결된 근거를 열 수 있다.",
+        "check": "기능 맵에서 화면을 선택하고 연결된 조건을 누른다. 해당 조건이 선택되며 근거 링크를 통해 판단 내용을 확인할 수 있어야 한다.",
+        "reason": "화면마다 연결 조건을 조회하고 화면과 조건의 선택을 처리한다. 각 조건에 상태와 근거 링크를 배치하며 해당 화면에 조건을 추가할 수도 있다.",
+        "index": 12,
+        "round": 1,
+        "ref": "S1",
+        "entry": {
+          "label": "기능 맵",
+          "symbol": "FeatureMap",
+          "from": "src/Graphs.jsx",
+          "line": 184,
+          "kind": "view",
+          "primary": true,
+          "existing": 12
+        },
+        "prior": "기능 맵",
+        "file": "src/Graphs.jsx",
+        "start": 15,
+        "end": 47,
+        "digest": "cf622d778f569fdb7343",
+        "excerpt": [
+          "function FeatureMap() {",
+          "  const { p, f, pick, modalOpen } = useDesk()",
+          "  return (",
+          "    <div className=\"mapNodes\">",
+          "      {p.screens.map((s) => {",
+          "        const list = forScreen(p, s)",
+          "        return (",
+          "          <div key={s.id} className=\"nodeRow\">",
+          "            <button className=\"screenNode\" onClick={() => pick(s.id, list[0]?.id, true)}>",
+          "              <div>{s.pic ? <img src={s.pic.src} alt=\"\" /> : <PanelTop size={22} />}</div>",
+          "              <b className=\"ell\">{s.title}</b>",
+          "            </button>",
+          "            <div className=\"lines\">",
+          "              {list.map((q) => (",
+          "                <div key={q.id} className={'node conditionNode ' + (q.id === f?.id ? 'sel' : '')}>",
+          "                  <button onClick={() => pick(s.id, q.id)}>",
+          "                    <b>{q.title}</b>",
+          "                    <State status={q.status} />",
+          "                  </button>",
+          "                  <EvidenceLink item={q} />",
+          "                </div>",
+          "              ))}",
+          "              <button className=\"node ghostNode\" onClick={() => modalOpen('feature', { screen: s.id })}>",
+          "                <Plus size={15} />",
+          "                조건 추가",
+          "              </button>",
+          "            </div>",
+          "          </div>",
+          "        )",
+          "      })}",
+          "    </div>",
+          "  )",
+          "}"
+        ]
+      },
+      {
+        "key": "apply",
+        "title": "변경안 검토와 적용",
+        "condition": "검토한 변경안과 현재 변경안이 일치할 때만 파일을 저장하고 적용 후 화면을 갱신한다.",
+        "check": "변경안을 열어 적용 전 파일을 확인하고 변경안 적용을 누른다. 파일과 실행 화면이 갱신되어야 하며 오래된 변경안은 적용이 거부되어야 한다.",
+        "reason": "검토 식별자를 다시 비교한 뒤 변경 파일을 저장하고 제안을 제거하며 후속 갱신을 호출한다. 실행 화면의 최종 반영은 별도 확인이 필요하다.",
+        "index": 9,
+        "round": 1,
+        "ref": "S3",
+        "entry": {
+          "label": "변경안 적용",
+          "symbol": "apply",
+          "from": "src/Modals.jsx",
+          "line": 631,
+          "kind": "action",
+          "primary": true,
+          "existing": 9
+        },
+        "prior": "변경안 검토와 적용",
+        "file": "desktop/projects.mjs",
+        "start": 754,
+        "end": 762,
+        "digest": "41a7b6b44ce65f5a84f7",
+        "excerpt": [
+          "      case 'apply': {",
+          "        const changes = this.proposals.get(f.id)",
+          "        if (!changes || a.diffKey !== this.review(f.id).diffKey) throw Error('변경안을 다시 요청하세요.')",
+          "        this.progress('검토한 코드를 저장하고 있어요')",
+          "        applyChanges(p.root, changes)",
+          "        this.proposals.delete(f.id)",
+          "        await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용')",
+          "        break",
+          "      }"
+        ]
+      }
+    ],
+    "version": "1.5.1",
+    "scan": {
+      "files": 203,
+      "screens": 4,
+      "links": 115,
+      "skipped": 0,
+      "truncated": false,
+      "imports": 93
+    },
+    "priorSuggestions": 24,
+    "fresh": true,
+    "preserved": true,
+    "reportBefore": {
+      "rows": [
+        {
+          "id": "49364572-c42f-4754-bd16-0eb8bf0a3bab",
+          "scope": "7185dd174eb7171d6229",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "8941b7b8-9b25-4d25-ae31-503aa5868d64",
+          "scope": "af5db20ec53ed5d6cba0",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "b1755532-45ba-459a-a434-f8452cbb0801",
+          "scope": "6032e7f8689c8561c7e3",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "f4140c00-8887-4c7d-801e-ed110327278b",
+          "scope": "47ff55c0f12750601d29",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/analyze.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/image-tools.mjs",
+            "desktop/references.mjs",
+            "scripts/image-tools.cjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "136447b2-f4d6-447e-a5fb-6df5dfc65785",
+          "scope": "c581cc286d0dfa059004",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/image-tools.mjs",
+            "desktop/references.mjs",
+            "scripts/image-tools.cjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "7ad0a34e-e8a9-438d-9150-9113c11929c4",
+          "scope": "ed8f639be870fd47acc3",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "ae3104da-4f5b-4e60-86a9-470c654132a1",
+          "scope": "4258ed84b808cd4f19c4",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "fc2999e6-9737-4767-bc1d-6eb5bfe1bb75",
+          "scope": "87ef8a216669f0f5b9f2",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "4ce176e9-793c-4e49-ad5d-44260e00a505",
+          "scope": "5b3233e81282f33be64d",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "526c275d-0391-4741-8587-4272ab1a8f17",
+          "scope": "77f4265a6415b9a99131",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "4a9acb8e-bb27-4f1f-9e5b-07471c55a81f",
+          "scope": "9056c79247123395e666",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "ffae18e5-2bee-4d3d-9fab-338d78cd3929",
+          "scope": "7c3256ec546633d4087b",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "32063e4c-a6d6-464d-942f-3ac899cbc5be",
+          "scope": "699cbdab6c0a30b4f183",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "a8088594-756a-4e92-a1a0-7da645368f15",
+          "scope": "d905a0b371fbb49826e8",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "de88f684-2a9d-47e2-b339-d904bceb49a3",
+          "scope": "eae4ee635c80d72f0c34",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "09dba47c-7cc6-4ded-b41e-861a26d82644",
+          "scope": "23a735a5a1f9cd94e924",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/analyze.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/image-tools.mjs",
+            "desktop/references.mjs",
+            "scripts/image-tools.cjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "02a109dd-cb8c-41e6-8c8e-7eb28c1dc5f4",
+          "scope": "ee3527c0c363caf80690",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/entries.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        }
+      ],
+      "total": 17,
+      "done": 0,
+      "weight": 17,
+      "implemented": {
+        "sum": 0,
+        "count": 0,
+        "value": 0
+      },
+      "verified": {
+        "sum": 0,
+        "count": 0,
+        "value": 0
+      },
+      "unknown": {
+        "sum": 17,
+        "count": 17,
+        "value": 100
+      }
+    },
+    "decisions": 0,
+    "known": 17,
+    "rows": [
+      {
+        "name": "폴더 연결과 복원",
+        "earlier": "폴더 연결과 복원",
+        "round": 1,
+        "file": "desktop/analyze.mjs",
+        "start": 111,
+        "end": 120
+      },
+      {
+        "name": "Git 저장소 연결",
+        "earlier": "Git 저장소 연결",
+        "round": 1,
+        "file": "desktop/main.mjs",
+        "start": 170,
+        "end": 180
+      },
+      {
+        "name": "Codex·Claude 연결",
+        "earlier": "Codex·Claude 연결",
+        "round": 1,
+        "file": "desktop/providers.mjs",
+        "start": 101,
+        "end": 110
+      },
+      {
+        "name": "웹 화면 실행과 캡처",
+        "earlier": "웹 화면 실행과 캡처",
+        "round": 1,
+        "file": "desktop/projects.mjs",
+        "start": 704,
+        "end": 709
+      },
+      {
+        "name": "캔버스 선택과 채팅",
+        "earlier": "캔버스 선택과 채팅",
+        "round": 1,
+        "file": "src/Board.jsx",
+        "start": 98,
+        "end": 110
+      },
+      {
+        "name": "AI 완료 조건 제안",
+        "earlier": "AI 완료 조건 제안",
+        "round": 1,
+        "file": "src/Layout.jsx",
+        "start": 141,
+        "end": 150
+      },
+      {
+        "name": "미구현 영역과 시안",
+        "earlier": "미구현 영역과 시안",
+        "round": 1,
+        "file": "src/Board.jsx",
+        "start": 164,
+        "end": 178
+      },
+      {
+        "name": "진행 표시와 중지",
+        "earlier": "진행 표시와 중지",
+        "round": 1,
+        "file": "src/Work.jsx",
+        "start": 86,
+        "end": 96
+      },
+      {
+        "name": "변경안 검토와 적용",
+        "earlier": "변경안 검토와 적용",
+        "round": 1,
+        "file": "desktop/projects.mjs",
+        "start": 754,
+        "end": 762
+      },
+      {
+        "name": "이미지 생성과 부분 수정",
+        "earlier": "이미지 생성과 부분 수정",
+        "round": 1,
+        "file": "desktop/images.mjs",
+        "start": 37,
+        "end": 48
+      },
+      {
+        "name": "기획과 버전 기록",
+        "earlier": "기획과 버전 기록",
+        "round": 1,
+        "file": "src/Inspector.jsx",
+        "start": 500,
+        "end": 513
+      },
+      {
+        "name": "기능 맵",
+        "earlier": "기능 맵",
+        "round": 1,
+        "file": "src/Graphs.jsx",
+        "start": 15,
+        "end": 47
+      },
+      {
+        "name": "아키텍처 참조 관계",
+        "earlier": "아키텍처 참조 관계",
+        "round": 1,
+        "file": "src/Graphs.jsx",
+        "start": 48,
+        "end": 97
+      },
+      {
+        "name": "마일스톤",
+        "earlier": "마일스톤",
+        "round": 1,
+        "file": "src/Graphs.jsx",
+        "start": 124,
+        "end": 173
+      },
+      {
+        "name": "AI 진척 분석과 인용",
+        "earlier": "AI 진척 분석과 인용",
+        "round": 1,
+        "file": "desktop/discovery.mjs",
+        "start": 329,
+        "end": 338
+      },
+      {
+        "name": "진척률과 판단 근거",
+        "earlier": "진척률과 판단 근거",
+        "round": 1,
+        "file": "desktop/evidence.mjs",
+        "start": 214,
+        "end": 225
+      },
+      {
+        "name": "변경 후 재확인",
+        "earlier": "변경 후 재확인",
+        "round": 1,
+        "file": "desktop/analyze.mjs",
+        "start": 331,
+        "end": 340
+      },
+      {
+        "name": "확인 결과 저장",
+        "round": 1,
+        "file": "desktop/projects.mjs",
+        "start": 710,
+        "end": 726
+      },
+      {
+        "name": "목표에서 제외",
+        "round": 1,
+        "file": "desktop/projects.mjs",
+        "start": 627,
+        "end": 635
+      },
+      {
+        "name": "연결 후 AI로 기능 분석",
+        "round": 1,
+        "file": "desktop/discovery.mjs",
+        "start": 329,
+        "end": 338
+      },
+      {
+        "name": "단계별 진척과 계획 추정",
+        "round": 1,
+        "file": "desktop/progress.mjs",
+        "start": 51,
+        "end": 60
+      },
+      {
+        "name": "코드 변경됨 · 캡처 갱신",
+        "round": 1,
+        "file": "src/Board.jsx",
+        "start": 382,
+        "end": 391
+      }
+    ]
+  },
+  "restored": {
+    "at": "2026-12-26T05:22:00.589Z",
+    "unselected": true,
+    "remaining": 22,
+    "restored": true,
+    "featuresUnchanged": true
+  },
+  "suites": {
+    "unit": [
+      {
+        "name": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+        "ms": 4424.527583,
+        "pass": true
+      },
+      {
+        "name": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+        "ms": 35.962375,
+        "pass": true
+      },
+      {
+        "name": "read-only CLI call passes the selected element and isolates screen conversations",
+        "ms": 611.706541,
+        "pass": true
+      },
+      {
+        "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+        "ms": 243.005917,
+        "pass": true
+      },
+      {
+        "name": "multi-file edits need the matching preview key and apply only once with history",
+        "ms": 287.094292,
+        "pass": true
+      },
+      {
+        "name": "pending changes expire after discard",
+        "ms": 469.56475,
+        "pass": true
+      },
+      {
+        "name": "pending changes expire after record",
+        "ms": 611.039542,
+        "pass": true
+      },
+      {
+        "name": "pending changes expire after update",
+        "ms": 529.326792,
+        "pass": true
+      },
+      {
+        "name": "pending changes expire after remove",
+        "ms": 251.083916,
+        "pass": true
+      },
+      {
+        "name": "pending changes expire after switch",
+        "ms": 274.924583,
+        "pass": true
+      },
+      {
+        "name": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+        "ms": 511.710209,
+        "pass": true
+      },
+      {
+        "name": "CLI parser accepts a final JSON line without a trailing newline",
+        "ms": 554.116334,
+        "pass": true
+      },
+      {
+        "name": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+        "ms": 2618.375834,
+        "pass": true
+      },
+      {
+        "name": "cancellation interrupts the child and permits immediate retry",
+        "ms": 973.876958,
+        "pass": true
+      },
+      {
+        "name": "edit limits protect project files from ambiguous, empty or oversized changes",
+        "ms": 6.616083,
+        "pass": true
+      },
+      {
+        "name": "edits to the same file are ordered and preserve mode",
+        "ms": 5.297792,
+        "pass": true
+      },
+      {
+        "name": "an interrupted batch rolls back completed writes and removes all temporary files",
+        "ms": 16.403458,
+        "pass": true
+      },
+      {
+        "name": "CLI that cannot be started leaves neither schema files nor partial chat records",
+        "ms": 57.387417,
+        "pass": true
+      },
+      {
+        "name": "AI connection · CLI login, selection, recovery and account status stay isolated",
+        "ms": 2616.183125,
+        "pass": true
+      },
+      {
+        "name": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+        "ms": 1123.81975,
+        "pass": true
+      },
+      {
+        "name": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+        "ms": 1083.409458,
+        "pass": true
+      },
+      {
+        "name": "Claude · missing CLI directs the user to installation without changing provider",
+        "ms": 35.689125,
+        "pass": true
+      },
+      {
+        "name": "Codex image session · read-only isolation, draft reload, refinement, relocation and file-only save",
+        "ms": 917.987459,
+        "pass": true
+      },
+      {
+        "name": "Codex image session · no output, invalid file, quota, abort and retry leave no false history",
+        "ms": 2154.777875,
+        "pass": true
+      },
+      {
+        "name": "AI progress · forecast tied to reviewed code, rejection, edit replay and zero unverified test credit",
+        "ms": 826.445792,
+        "pass": true
+      },
+      {
+        "name": "AI progress · invalid AI layouts, stage counts and credentials cannot change the current scope",
+        "ms": 782.710209,
+        "pass": true
+      },
+      {
+        "name": "detects Vue and reads scripts without running them",
+        "ms": 136.671833,
+        "pass": true
+      },
+      {
+        "name": "detects React and reads scripts without running them",
+        "ms": 38.55475,
+        "pass": true
+      },
+      {
+        "name": "detects Vite and reads scripts without running them",
+        "ms": 41.729292,
+        "pass": true
+      },
+      {
+        "name": "detects Next.js and reads scripts without running them",
+        "ms": 20.717208,
+        "pass": true
+      },
+      {
+        "name": "detects Node.js and reads scripts without running them",
+        "ms": 96.321,
+        "pass": true
+      },
+      {
+        "name": "extracts page conventions, route declarations, titles and API references without non-pages",
+        "ms": 66.422416,
+        "pass": true
+      },
+      {
+        "name": "links direct local imports, html resources and nested index modules only once",
+        "ms": 45.131084,
+        "pass": true
+      },
+      {
+        "name": "reads up to five recent commits and stops at the selected project boundary",
+        "ms": 406.29825,
+        "pass": true
+      },
+      {
+        "name": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+        "ms": 47.917375,
+        "pass": true
+      },
+      {
+        "name": "the file count cap is visible and leaves projects unchanged",
+        "ms": 1181.583291,
+        "pass": true
+      },
+      {
+        "name": "source reading checks file type, size, encoding, aliases and root identity",
+        "ms": 3.478791,
+        "pass": true
+      },
+      {
+        "name": "a linked asset invalidates a capture without expiring an unrelated verification",
+        "ms": 48.3625,
+        "pass": true
+      },
+      {
+        "name": "versions stay monotonic while activity and history are capped independently",
+        "ms": 0.780125,
+        "pass": true
+      },
+      {
+        "name": "local preview accepts loopback base URLs and rejects other origins and credentials",
+        "ms": 0.641834,
+        "pass": true
+      },
+      {
+        "name": "store recovers only accepted payloads and preserves both unreadable originals",
+        "ms": 17.441958,
+        "pass": true
+      },
+      {
+        "name": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+        "ms": 15.340333,
+        "pass": true
+      },
+      {
+        "name": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+        "ms": 126.205792,
+        "pass": true
+      },
+      {
+        "name": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+        "ms": 160.611334,
+        "pass": true
+      },
+      {
+        "name": "reviewed changes cannot write via paths outside the folder or to protected files",
+        "ms": 3.315708,
+        "pass": true
+      },
+      {
+        "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+        "ms": 4.271042,
+        "pass": true
+      },
+      {
+        "name": "new and updated files retain literal dollar strings and UTF-8",
+        "ms": 8.295666,
+        "pass": true
+      },
+      {
+        "name": "recovers a truncated workspace file without replacing its last good copy on save",
+        "ms": 68.869875,
+        "pass": true
+      },
+      {
+        "name": "a second alias in one change set cannot replace the first file on a Mac",
+        "ms": 2.237,
+        "pass": true
+      },
+      {
+        "name": "existing placeholder receives actual HTML associated with its route after implementation",
+        "ms": 90.643917,
+        "pass": true
+      },
+      {
+        "name": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+        "ms": 33.628417,
+        "pass": true
+      },
+      {
+        "name": "inventory · excerpts omit test, example, configuration, hidden and sensitive lines; Korean plans and scope are retained",
+        "ms": 189.630542,
+        "pass": true
+      },
+      {
+        "name": "inventory · bounded input does not read the entire repository into the model context",
+        "ms": 490.111041,
+        "pass": true
+      },
+      {
+        "name": "discovery · codex separate read-only analysis, no auto-credit and cache reuse",
+        "ms": 4185.755209,
+        "pass": true
+      },
+      {
+        "name": "discovery · claude separate read-only analysis, no auto-credit and cache reuse",
+        "ms": 1660.894333,
+        "pass": true
+      },
+      {
+        "name": "discovery · checked, unchecked and dismissed results persist without claiming test passes",
+        "ms": 982.665333,
+        "pass": true
+      },
+      {
+        "name": "discovery · batch with malformed, duplicate, forged or mismatched selections leaves every selection uncommitted",
+        "ms": 2386.98875,
+        "pass": true
+      },
+      {
+        "name": "discovery · changed disk invalidates confirmation, reanalysis uses fresh lines, stale provider cannot run",
+        "ms": 1914.365125,
+        "pass": true
+      },
+      {
+        "name": "discovery · reconnect preserves a verified feature, custom size, goal and version, no duplicate credit",
+        "ms": 985.4735,
+        "pass": true
+      },
+      {
+        "name": "discovery · explicit existing match can fill an empty proof without editing the existing plan",
+        "ms": 426.449625,
+        "pass": true
+      },
+      {
+        "name": "discovery · cancellation, no account, malformed response, empty project never record work",
+        "ms": 1356.067792,
+        "pass": true
+      },
+      {
+        "name": "inventory · actual application with zero saved features includes map interaction and reviewed apply handler within the input cap",
+        "ms": 1170.909167,
+        "pass": true
+      },
+      {
+        "name": "inventory · follows actual component bindings and unique button dispatches despite noisy files; never executes the project",
+        "ms": 162.735,
+        "pass": true
+      },
+      {
+        "name": "inventory · comments, ambiguous dispatches, secret lines, tests and stale pointers never establish UI evidence",
+        "ms": 104.332292,
+        "pass": true
+      },
+      {
+        "name": "discovery · codex checks only missing entries once, replaces empty evidence, and protects existing goals at 24 proposals",
+        "ms": 1001.802459,
+        "pass": true
+      },
+      {
+        "name": "discovery · claude checks only missing entries once, replaces empty evidence, and protects existing goals at 24 proposals",
+        "ms": 754.334083,
+        "pass": true
+      },
+      {
+        "name": "discovery · a complete response avoids a second request and cache preserves reviewed decisions",
+        "ms": 797.323,
+        "pass": true
+      },
+      {
+        "name": "discovery · failed second request keeps the initial result, never adds inferred credit",
+        "ms": 1324.342209,
+        "pass": true
+      },
+      {
+        "name": "discovery · cancelling a supplemental request cannot replace the last review",
+        "ms": 1538.848042,
+        "pass": true
+      },
+      {
+        "name": "inventory · rechecks unchanged code on disk without disclosing old notes or reusing expired decisions",
+        "ms": 555.769,
+        "pass": true
+      },
+      {
+        "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator",
+        "ms": 78.5195,
+        "pass": true
+      },
+      {
+        "name": "evidence · model, manual sliders and an unbacked verified status cannot earn credit",
+        "ms": 48.2325,
+        "pass": true
+      },
+      {
+        "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions",
+        "ms": 48.964917,
+        "pass": true
+      },
+      {
+        "name": "evidence · unverified code is not a pass and the latest failed check wins",
+        "ms": 262.617792,
+        "pass": true
+      },
+      {
+        "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert",
+        "ms": 281.1825,
+        "pass": true
+      },
+      {
+        "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records",
+        "ms": 80.992292,
+        "pass": true
+      },
+      {
+        "name": "evidence · file edits between viewing and saving block both code and manual proof",
+        "ms": 77.72225,
+        "pass": true
+      },
+      {
+        "name": "evidence · stale versions, unsupported actions, blank reasons and invalid sizes do not mutate history",
+        "ms": 173.386834,
+        "pass": true
+      },
+      {
+        "name": "evidence · unbound conditions use full inventory and offline projects suspend all credit",
+        "ms": 64.120708,
+        "pass": true
+      },
+      {
+        "name": "evidence · legacy passes require matching file hashes, a note and an authentic result record",
+        "ms": 26.513625,
+        "pass": true
+      },
+      {
+        "name": "evidence · a new named control is only implementation evidence and does not survive stale, missing or duplicate targets",
+        "ms": 35.503333,
+        "pass": true
+      },
+      {
+        "name": "evidence · a negative finding expires when the agreed criterion changes",
+        "ms": 74.554917,
+        "pass": true
+      },
+      {
+        "name": "evidence · planning exclusions never receive completion credit or affect evidence",
+        "ms": 0.423333,
+        "pass": true
+      },
+      {
+        "name": "evidence · non-applicable phases or a contrary estimate do not undo a test verdict",
+        "ms": 57.503084,
+        "pass": true
+      },
+      {
+        "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review",
+        "ms": 144.33875,
+        "pass": true
+      },
+      {
+        "name": "evidence · legacy record with no linked revision and new manual proof with an obsolete version are rejected",
+        "ms": 24.330541,
+        "pass": true
+      },
+      {
+        "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+        "ms": 9.895709,
+        "pass": true
+      },
+      {
+        "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+        "ms": 1.266541,
+        "pass": true
+      },
+      {
+        "name": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+        "ms": 601.882917,
+        "pass": true
+      },
+      {
+        "name": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+        "ms": 3.898791,
+        "pass": true
+      },
+      {
+        "name": "Git connection · failed network request removes only its temporary files",
+        "ms": 125.655125,
+        "pass": true
+      },
+      {
+        "name": "image target · only the selected src changes, comments, markup and other images are preserved",
+        "ms": 54.59525,
+        "pass": true
+      },
+      {
+        "name": "image target · Vue template, including an older capture without alt or file metadata",
+        "ms": 66.423833,
+        "pass": true
+      },
+      {
+        "name": "image target · typed TSX and static JSX attributes map to the public image folder",
+        "ms": 135.406875,
+        "pass": true
+      },
+      {
+        "name": "image target · duplicate or computed sources, a base URL or an image set use file-only mode",
+        "ms": 193.41375,
+        "pass": true
+      },
+      {
+        "name": "image target · inserting into a container retains children, no ambiguous duplicate edits",
+        "ms": 31.826334,
+        "pass": true
+      },
+      {
+        "name": "image target · reject stale captures, invalid rectangles and unrelated screen IDs",
+        "ms": 27.329,
+        "pass": true
+      },
+      {
+        "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions",
+        "ms": 33.224167,
+        "pass": true
+      },
+      {
+        "name": "image pixels · larger regions blend only inside edges, keeping the original exterior",
+        "ms": 839.634375,
+        "pass": true
+      },
+      {
+        "name": "image pixels · malformed, oversized or corrupted PNG and substituted cached files fail closed",
+        "ms": 14.270042,
+        "pass": true
+      },
+      {
+        "name": "image references · use the original PNG when available, otherwise only the captured image region",
+        "ms": 477.725542,
+        "pass": true
+      },
+      {
+        "name": "Codex image · restrict output to this new session and a unique regular PNG",
+        "ms": 3.978375,
+        "pass": true
+      },
+      {
+        "name": "Codex image · pre-cancelled jobs, provider mismatch and missing prompts never launch a real request",
+        "ms": 25.200291,
+        "pass": true
+      },
+      {
+        "name": "image writes · preexisting file, symlink, failed source edit and rollback preserve local content",
+        "ms": 36.220416,
+        "pass": true
+      },
+      {
+        "name": "image writes · reject edits after source changes and duplicate application, never delete the original",
+        "ms": 24.500792,
+        "pass": true
+      },
+      {
+        "name": "stages · old projects have sensible defaults without rewriting proof",
+        "ms": 3.910417,
+        "pass": true
+      },
+      {
+        "name": "stages · fractional work, planning estimates stay out of both evidence meters",
+        "ms": 2.520209,
+        "pass": true
+      },
+      {
+        "name": "stages · per-feature custom weights and manual progress guardrails",
+        "ms": 0.561666,
+        "pass": true
+      },
+      {
+        "name": "stages · weighted results follow changes, tests, failed checks and stale evidence",
+        "ms": 1.192084,
+        "pass": true
+      },
+      {
+        "name": "stages · AI estimates never award tests and clamp invalid numbers",
+        "ms": 1.01025,
+        "pass": true
+      },
+      {
+        "name": "layout · percentage positions are bounded, legible, and inert",
+        "ms": 1.322375,
+        "pass": true
+      },
+      {
+        "name": "layout · repeated placements avoid each other including linked screens",
+        "ms": 2.204708,
+        "pass": true
+      },
+      {
+        "name": "layout · prompt identifies source and geometry while excluding page content",
+        "ms": 0.64525,
+        "pass": true
+      },
+      {
+        "name": "stages · persist adjustments with version checks, without writing application code",
+        "ms": 28.321375,
+        "pass": true
+      },
+      {
+        "name": "layout · observed control beats a partial forecast but never certifies the action",
+        "ms": 0.912041,
+        "pass": true
+      },
+      {
+        "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+        "ms": 466.758166,
+        "pass": true
+      },
+      {
+        "name": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+        "ms": 82.552042,
+        "pass": true
+      },
+      {
+        "name": "rejecting an invalid focus does not partially change the active screen",
+        "ms": 112.902167,
+        "pass": true
+      },
+      {
+        "name": "goal reset clears only new suggestions, screen creation validates and renames paths",
+        "ms": 118.623709,
+        "pass": true
+      },
+      {
+        "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+        "ms": 94.966458,
+        "pass": true
+      },
+      {
+        "name": "planning notes, failed checks, passes, edits and stale checks retain their history",
+        "ms": 279.806042,
+        "pass": true
+      },
+      {
+        "name": "additional areas replace per screen, share proof, unlink and leave one condition",
+        "ms": 239.765334,
+        "pass": true
+      },
+      {
+        "name": "archive and restore preserve decisions and verification evidence but require rechecking",
+        "ms": 136.829334,
+        "pass": true
+      },
+      {
+        "name": "manual pass refuses edits during review and refuses files missing on later scans",
+        "ms": 187.600209,
+        "pass": true
+      },
+      {
+        "name": "read-only source viewer caps text, excludes assets and unindexed sources",
+        "ms": 93.3265,
+        "pass": true
+      },
+      {
+        "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+        "ms": 95.654791,
+        "pass": true
+      },
+      {
+        "name": "index and project backups restore with notices, preserving the last good backup",
+        "ms": 124.507042,
+        "pass": true
+      },
+      {
+        "name": "reloading a project with altered root or mismatched id refuses untrusted state",
+        "ms": 48.456958,
+        "pass": true
+      },
+      {
+        "name": "a failed refresh records an error and a successful one clears it",
+        "ms": 96.268417,
+        "pass": true
+      },
+      {
+        "name": "demo protects its initial three conditions and tracks each transition and screenshot",
+        "ms": 201.257,
+        "pass": true
+      },
+      {
+        "name": "keep retains focus on the same screen and clears it when navigating to a different one",
+        "ms": 342.300125,
+        "pass": true
+      },
+      {
+        "name": "changing preview origins does not leak captures or discard feature history",
+        "ms": 883.773583,
+        "pass": true
+      },
+      {
+        "name": "capture failure during first connection still permits working from a plan",
+        "ms": 413.58025,
+        "pass": true
+      },
+      {
+        "name": "graph · full static import inventory includes the four previously missing Sideflow links",
+        "ms": 995.023458,
+        "pass": true
+      },
+      {
+        "name": "graph · multiline imports, type imports, re-exports, CJS and lazy modules omit comment and string traps",
+        "ms": 43.920291,
+        "pass": true
+      },
+      {
+        "name": "graph · TS without JSX, JSX assets, server imports, API routes, fallback and dynamic paths",
+        "ms": 38.389959,
+        "pass": true
+      },
+      {
+        "name": "graph · changing only a dependency reached through multiline imports expires proof",
+        "ms": 50.458,
+        "pass": true
+      }
+    ],
+    "release": [
+      {
+        "name": "release · runnable Apple Silicon executable, icon and valid local signature",
+        "ms": 436.72,
+        "pass": true
+      },
+      {
+        "name": "release · packaged app matches current desktop, renderer, example and manifest",
+        "ms": 20.143709,
+        "pass": true
+      },
+      {
+        "name": "release · ZIP has intact entries, notices and byte-identical application code",
+        "ms": 5069.56025,
+        "pass": true
+      }
+    ],
+    "app": [
+      {
+        "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry",
+        "ms": 10721.237375,
+        "pass": true
+      },
+      {
+        "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts",
+        "ms": 6478.983834,
+        "pass": true
+      },
+      {
+        "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply",
+        "ms": 6935.749084,
+        "pass": true
+      },
+      {
+        "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action",
+        "ms": 14190.854291,
+        "pass": true
+      },
+      {
+        "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout",
+        "ms": 6512.319208,
+        "pass": true
+      },
+      {
+        "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom",
+        "ms": 5697.925958,
+        "pass": true
+      },
+      {
+        "name": "progress · weight validation, ignored stage, AI estimate cancellation, proof, recheck and linked totals",
+        "ms": 5879.892,
+        "pass": true
+      },
+      {
+        "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+        "ms": 13341.527541,
+        "pass": true
+      },
+      {
+        "name": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+        "ms": 7035.186792,
+        "pass": true
+      },
+      {
+        "name": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+        "ms": 5975.523542,
+        "pass": true
+      },
+      {
+        "name": "demo · checking evidence before implementation cannot strand the guided exercise",
+        "ms": 3073.10675,
+        "pass": true
+      },
+      {
+        "name": "demo · fail a real retry, restore it and complete the next milestone",
+        "ms": 6495.263083,
+        "pass": true
+      },
+      {
+        "name": "demo · changes to the shared order display invalidate prior payment evidence",
+        "ms": 4517.102084,
+        "pass": true
+      },
+      {
+        "name": "discover · folder automatically analyzes, edits, selects evidence, defers, excludes, and counts only reviewed code",
+        "ms": 4700.8525,
+        "pass": true
+      },
+      {
+        "name": "discover · Git repository defaults to Claude after a switch, works in compact window, reconnect and restart reuse review",
+        "ms": 5858.409,
+        "pass": true
+      },
+      {
+        "name": "discover · cancellation, quota retry, file edit during review and fresh approval",
+        "ms": 6073.554583,
+        "pass": true
+      },
+      {
+        "name": "discover · logged out connection enables setup or manual entry without a fabricated result",
+        "ms": 3538.233042,
+        "pass": true
+      },
+      {
+        "name": "discover · existing match is preserved, explicit code confirmation after manual condition, no duplicate credit",
+        "ms": 4875.579,
+        "pass": true
+      },
+      {
+        "name": "architecture · connect original Sideflow sources, inspect all four recovered edges and follow to real code",
+        "ms": 3674.91625,
+        "pass": true
+      },
+      {
+        "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+        "ms": 3638.902916,
+        "pass": true
+      },
+      {
+        "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+        "ms": 7289.390541,
+        "pass": true
+      },
+      {
+        "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+        "ms": 5461.610291,
+        "pass": true
+      },
+      {
+        "name": "end to end · both demo choices, verification, reset, project switch, restart and recovery",
+        "ms": 17418.886125,
+        "pass": true
+      },
+      {
+        "name": "end to end · multiple gaps and one shared condition across two screens",
+        "ms": 5606.44725,
+        "pass": true
+      },
+      {
+        "name": "layout · captures, toolbar bounds, graphs, verification and keyboard shortcuts",
+        "ms": 7974.407416,
+        "pass": true
+      },
+      {
+        "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones",
+        "ms": 4086.005,
+        "pass": true
+      },
+      {
+        "name": "analysis · docs, tests, TODO source, recent activity, rescan and empty file graph",
+        "ms": 3599.656416,
+        "pass": true
+      },
+      {
+        "name": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder",
+        "ms": 4956.354083,
+        "pass": true
+      },
+      {
+        "name": "images · generate, review, apply, reselect, edit a region and preserve the original",
+        "ms": 7479.074541,
+        "pass": true
+      },
+      {
+        "name": "image placement · drag a blank slot, move the draft, re-open the result and choose a point",
+        "ms": 6430.252417,
+        "pass": true
+      },
+      {
+        "name": "image workflow · cancellation, quota, draft revision, stale HTML and explicit file-only save",
+        "ms": 5174.526625,
+        "pass": true
+      },
+      {
+        "name": "images · no implicit provider switch and safe file fallback for dynamic sources",
+        "ms": 4529.898125,
+        "pass": true
+      },
+      {
+        "name": "navigation · panels, grouped sidebar, screen picker, global search and settings",
+        "ms": 4826.512292,
+        "pass": true
+      },
+      {
+        "name": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal",
+        "ms": 4394.115458,
+        "pass": true
+      },
+      {
+        "name": "settings · signed out, login failure and retry, switch provider, persist and retain message authors",
+        "ms": 6324.319791,
+        "pass": true
+      },
+      {
+        "name": "project page · default Git form, validation, path picker, existing origin, deduplication and local changes",
+        "ms": 4922.375333,
+        "pass": true
+      },
+      {
+        "name": "navigation · native menu and compact layout keep settings, Git and folder pages accessible",
+        "ms": 3355.865167,
+        "pass": true
+      },
+      {
+        "name": "settings · switching AI discards pending edits only after a successful provider change",
+        "ms": 5120.206042,
+        "pass": true
+      },
+      {
+        "name": "Git connection · stop interrupts a live transfer and removes only the temporary download",
+        "ms": 2853.57975,
+        "pass": true
+      },
+      {
+        "name": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize",
+        "ms": 8269.595917,
+        "pass": true
+      },
+      {
+        "name": "preview · live navigation to a Korean filename reuses its existing screen",
+        "ms": 5753.962209,
+        "pass": true
+      },
+      {
+        "name": "server · connect once, block a second origin, capture a new SPA route and disconnect",
+        "ms": 6839.143125,
+        "pass": true
+      },
+      {
+        "name": "server · errors are visible, stale captures do not impersonate a new one and recovery works",
+        "ms": 4919.991417,
+        "pass": true
+      },
+      {
+        "name": "preview · HTML URL containing reserved characters opens the intended local file",
+        "ms": 4370.129708,
+        "pass": true
+      },
+      {
+        "name": "preview · navigating to a missing page cannot replace a valid screenshot with an error",
+        "ms": 4493.510291,
+        "pass": true
+      },
+      {
+        "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart",
+        "ms": 5167.818125,
+        "pass": true
+      },
+      {
+        "name": "startup · both files unreadable, retry after repair and relaunch from backup",
+        "ms": 4482.090291,
+        "pass": true
+      }
+    ],
+    "live": [
+      {
+        "name": "discover · real Codex finds both features in the original project with no saved conditions",
+        "ms": 83540.036375,
+        "pass": true
+      }
+    ]
+  }
+}

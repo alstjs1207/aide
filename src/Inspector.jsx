@@ -1,0 +1,978 @@
+import { PolicySource } from './PolicySource'
+import { ReviewList, ReviewDetail } from './Review'
+import { reviewKind, reviewIntent, sessionFor } from '../desktop/review.mjs'
+import { createTwoFilesPatch } from 'diff'
+import React, { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react'
+import { projectConversation } from '../desktop/conversation.mjs'
+import {
+  ArrowUp,
+  CornerUpLeft,
+  RotateCw,
+  CheckCheck,
+  ChevronRight,
+  Plus,
+  ArrowRight,
+  FileCode2,
+  Pencil,
+  Check,
+  ShieldCheck,
+  X,
+  ScanLine,
+  Play,
+  MessageCircle,
+  BookOpen,
+  History,
+  ListChecks,
+  Square,
+  ImagePlus,
+} from 'lucide-react'
+import { useDesk, State, IconBtn, stamp, demoBase, Mark, displayProvider, displayHistory } from './ui'
+import { canPreview, destinationSelection } from './Prototype'
+import { Interaction } from './Interaction'
+import { ChatModels } from './ChatModels'
+import { ImagePanel } from './ImagePanel'
+import { EvidenceSummary } from './Evidence'
+import { StageProgress } from './Progress'
+import { WorkStatus } from './Work'
+import { visual } from '../desktop/layout.mjs'
+const tabs = [
+  ['chat', '대화', MessageCircle],
+  ['plan', '기획', BookOpen],
+  ['proof', '검증', ListChecks],
+  ['versions', '버전', History],
+]
+function Assistant({ children, name = 'Aide', time }) {
+  return (
+    <div className="assistant">
+      <div className="who">
+        <Mark size={21} />
+        <b>{name}</b>
+        {time && <small>{stamp(time)}</small>}
+      </div>
+      {children}
+    </div>
+  )
+}
+function AutomaticResults() {
+  const { p, report, modalOpen, pick, busy } = useDesk()
+  const a = p.automation
+  const remain = report.rows.filter((r) => !r.verified)
+  const example =
+    p.features.find(
+      (f) =>
+        f.autoTest?.rules.some((r) => r.kind === 'increase' || r.kind === 'decrease') &&
+        f.status === 'verified',
+    ) || p.features.find((f) => f.autoTest && f.status === 'verified')
+  return (
+    <section className="automaticResults">
+      <h4>자동 검증 결과</h4>
+      <p>
+        완료 조건 {report.total}개 중 <b>{report.done}개 통과</b> ·{' '}
+        {p.features.filter((f) => f.status === 'failed').length}개 실패 · {remain.length}개 남음
+      </p>
+      <p>
+        {a.scenes
+          ? '장면 ' + a.scenes + '개를 코드로 다시 그렸어요.'
+          : '미리보기 주소를 연결하면 실행 화면을 확인할 수 있어요.'}{' '}
+        {a.tests > 0 &&
+          '자동 검증 ' + a.tests + '건 중 ' + a.passed + '건이 기대한 결과와 일치했습니다.'}
+        {report.unknown.count > 0 &&
+          ' 근거가 부족한 ' + report.unknown.count + '개는 확인 필요로 남겼습니다.'}
+      </p>
+      {a.audit?.units > 0 && (
+        <p>
+          기존 테스트 {a.audit.units}건 중 {a.audit.passed}건 통과
+          {!!a.audit.failed && ' · 실패 ' + a.audit.failed + '건'}
+          {!!a.audit.unavailable && ' · 실행 불가 ' + a.audit.unavailable + '건'}
+          <br />
+          단위 테스트로 검증한 조건{' '}
+          {p.features.filter((f) => f.supplement?.kind === 'unit' && f.status === 'verified').length}개
+        </p>
+      )}
+      <ReviewList />
+      {a.unavailable?.length > 0 && (
+        <details open={a.unavailable.length <= 3 && !p.features.some(reviewKind)}>
+          <summary>불러오지 못한 경로 {a.unavailable.length}개</summary>
+          {a.unavailable.map((x) => (
+            <code key={x}>{x}</code>
+          ))}
+        </details>
+      )}
+      {example && (
+        <button
+          className="quick"
+          disabled={!!busy}
+          onClick={() => pick(example.screen, example.id, true)}
+        >
+          <CheckCheck size={15} />
+          <span className="ell">{example.title} · 재생</span>
+          <ChevronRight />
+        </button>
+      )}
+      <button
+        className="quick"
+        disabled={!!busy}
+        onClick={() => modalOpen('ledger', { metric: 'verified' })}
+      >
+        <ShieldCheck size={15} />
+        판단 근거 보기
+        <ChevronRight />
+      </button>
+    </section>
+  )
+}
+function DemoActions() {
+  const { f, p, run, setTab } = useDesk()
+  const retry = p.features[1] === f
+  if (retry && f.status === 'plan')
+    return (
+      <div className="choices">
+        <button className="quick" onClick={() => run('decide', { kind: 'here' })}>
+          <RotateCw />이 화면에서 바로 재시도
+          <ChevronRight />
+        </button>
+        <button className="quick" onClick={() => run('decide', { kind: 'back' })}>
+          <CornerUpLeft />
+          주문 확인으로 돌아가기
+          <ChevronRight />
+        </button>
+      </div>
+    )
+  if (retry && f.status === 'build')
+    return (
+      <button className="primary block" onClick={() => run('demoEdit', {}, '재시도 버튼 적용 중')}>
+        <FileCode2 size={15} />
+        예제에 버튼 구현하기
+      </button>
+    )
+  if (f.status === 'verified')
+    return (
+      p.features.every((q) => q.status === 'verified') && (
+        <div className="done">
+          <CheckCheck />
+          이번 목표를 모두 확인했어요.
+        </div>
+      )
+    )
+  return (
+    <button
+      className="primary block"
+      onClick={async () => {
+        if (await run('demoCheck', {}, '실행 화면에서 검증 중')) setTab('proof')
+      }}
+    >
+      <Play size={14} />
+      예제 동작 검증하기
+    </button>
+  )
+}
+function PlanSource({ f }) {
+  return f.planSources?.length ? (
+    <small className="planSource">
+      {f.planSources.map((s) => s.file + ' · ' + s.line + '행').join(' / ')}
+    </small>
+  ) : null
+}
+function PrototypeControls({ feature: f }) {
+  const { run, busy, setSelection } = useDesk()
+  return (
+    <div className="protoHelp">
+      <b>
+        <ScanLine size={15} />
+        {f.prototype.provider ? 'AI 화면 시안' : '기획 문서 기반 시안'}
+      </b>
+      <p>탭이나 항목을 선택하고 수정을 요청하세요. 시안만 바뀌며 원본 파일은 그대로 유지됩니다.</p>
+      {f.flow && (
+        <details className="agentFlow">
+          <summary>동작 설계와 검토 의견</summary>
+          <p>
+            <b>진입</b> {f.flow.action}
+          </p>
+          <p>
+            <b>결과</b> {f.flow.result}
+          </p>
+          <p>
+            <b>예외</b> {f.flow.exception}
+          </p>
+          {f.designReview && (
+            <p>
+              <b>설계 검토</b> {f.designReview}
+            </p>
+          )}
+        </details>
+      )}
+      {f.previousPrototype && (
+        <button
+          disabled={!!busy}
+          onClick={async () => {
+            const result = await run('undoPrototype', { feature: f.id, version: f.version })
+            if (result?.p) setSelection(destinationSelection(f))
+          }}
+        >
+          <RotateCw size={13} />
+          이전 시안으로 복원
+        </button>
+      )}
+    </div>
+  )
+}
+function ChatSummary({ draft, rows }) {
+  const slot = draft?.layout.collection
+  return (
+    <section className="chatSummary">
+      <header>
+        <ListChecks size={15} />
+        {draft
+          ? draft.prototype
+            ? '시안 초안'
+            : draft.criteria.length
+              ? '기획 초안'
+              : '영역 제안'
+          : '완료 조건 · ' + rows.length}
+      </header>
+      {draft && (
+        <>
+          <b>{draft.title}</b>
+          {slot && !slot.manual && (
+            <p className="placementInfo">
+              {slot.columns}열 목록 · {Math.ceil(slot.position / slot.columns)}번째 줄{' '}
+              {1 + ((slot.position - 1) % slot.columns)}번째 칸
+            </p>
+          )}
+          {draft.plan && <p>{draft.plan}</p>}
+        </>
+      )}
+      {(draft?.criteria || rows).map((c, i) => (
+        <div key={i}>
+          <span className={c.status}>
+            {c.status === 'verified' ? '✓' : c.status === 'failed' ? '×' : i + 1}
+          </span>
+          {c.condition}
+        </div>
+      ))}
+      {draft && <small>위치를 채팅으로 조정하거나 캔버스에서 끌어 옮기세요.</small>}
+    </section>
+  )
+}
+const InlineReview = React.memo(function InlineReview({ changes }) {
+  return (
+    <div className="chatDiff">
+      {changes.map((c) => (
+        <details open key={c.file}>
+          <summary>{c.file}</summary>
+          <pre>
+            {createTwoFilesPatch(c.file, c.file, c.before || '', c.after, '', '', { context: 1 })
+              .split('\n')
+              .slice(4)
+              .map((line, i) => (
+                <span
+                  key={i}
+                  className={line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : ''}
+                >
+                  {line + '\n'}
+                </span>
+              ))}
+          </pre>
+        </details>
+      ))}
+    </div>
+  )
+})
+function SavedPlan({ id }) {
+  const { p } = useDesk()
+  const note = p.screenPlans?.find((v) => v.id === id)
+  if (!note) return null
+  return (
+    <details className="chatPending">
+      <summary>저장한 기획 보기</summary>
+      <div>{note.plan}</div>
+    </details>
+  )
+}
+const ChatHistory = React.memo(function ChatHistory({ history }) {
+  return history.map(({ message: m }) => (
+    <React.Fragment key={m.order}>
+      {m.who === 'user' ? (
+        <div className="bubble">
+          {m.selection && <small>{m.selection}</small>}
+          {m.text}
+        </div>
+      ) : (
+        <Assistant name={m.who === 'error' ? '변경안 오류' : 'Aide'}>
+          {m.text}
+          {m.screenPlanId && <SavedPlan id={m.screenPlanId} />}
+          {m.pending?.length > 0 && (
+            <details className="chatPending">
+              <summary>미확인 조건 {m.pending.length}개 보기</summary>
+              {m.pending.map((title, i) => (
+                <div key={i}>
+                  {i + 1}. {title}
+                </div>
+              ))}
+            </details>
+          )}
+        </Assistant>
+      )}
+    </React.Fragment>
+  ))
+})
+function Conversation() {
+  const {
+    f,
+    p,
+    s,
+    selection: canvas,
+    setSelection,
+    drafts,
+    setDrafts,
+    draftKey: key,
+    modalOpen,
+    auth,
+    run,
+    busy,
+    job,
+    fileChanges,
+    diffKey,
+    setMode,
+    setTool,
+    openImage,
+  } = useDesk()
+  const [mode, choose] = useState(p.demo ? 'ask' : 'chat')
+  const proposal = !f && s.chatDraft
+  const related =
+    f?.chatGroup && f.messages?.length ? p.features.filter((v) => v.chatGroup === f.chatGroup) : []
+  const ref = useRef(),
+    input = useRef(),
+    text = drafts[key]?.text || ''
+  const latestImage = s.images?.find((image) => image.thread === p.activeThread)
+  const attachment = drafts[key]?.attachment
+  const selection = canvas?.prototype
+    ? canvas
+    : attachment?.pic === s.pic?.src && (!attachment?.draftId || attachment.draftId === s.chatDraft?.id)
+      ? attachment
+      : null
+  const showing = selection?.prototype && selection.prototype === f?.id && canPreview(f, s)
+  const history = useMemo(() => projectConversation(p), [p])
+  const previewOnly = selection?.collectionId && !selection.sourceBox
+  const set = (text) => setDrafts((prev) => ({ ...prev, [key]: { ...prev[key], text } }))
+  const detach = () => {
+    setDrafts((prev) => ({ ...prev, [key]: { text } }))
+    if (selection === canvas || showing) setSelection(null)
+  }
+  useLayoutEffect(() => {
+    const talk = ref.current
+    if (talk) talk.scrollTop = talk.scrollHeight
+  }, [history.length, busy, p.activeThread])
+  useEffect(() => {
+    if (!p.demo) choose('chat')
+    else if (showing) choose('prototype')
+    else choose((previous) => (!f || previous === 'prototype' ? 'ask' : previous))
+  }, [key, showing, selection?.section, selection?.row])
+  async function send() {
+    if (!text.trim() || busy) return
+    const local = mode === 'chat' && reviewIntent(p, f, text)
+    if (!local && mode !== 'record' && !auth.ready) {
+      modalOpen('settings')
+      return
+    }
+    const result =
+      mode === 'record'
+        ? await run('record', { text })
+        : await run(
+            'ai',
+            {
+              mode,
+              diffKey,
+              area: selection?.box,
+              text,
+              provider: auth.provider,
+              model: auth.model,
+              fast: auth.fast,
+              feature: f?.id,
+              version: f?.version,
+              selection: selection ? [selection.key, selection.label].join(' ') : '',
+            },
+            local ? '사용자 확인 중' : 'AI 작업 중',
+          )
+    if (result) {
+      setDrafts((prev) => ({ ...prev, [key]: {} }))
+      if (result.chatAction === 'image') openImage(selection, null, text)
+      if (
+        [
+          'focus',
+          'propose',
+          'move',
+          'plan',
+          'register',
+          'design',
+          'implement',
+          'applied',
+          'verify',
+          'cancel',
+        ].includes(result.chatAction)
+      ) {
+        const page = result.p.screens.find((v) => v.id === result.p.selected)
+        const target = result.p.features.find((v) => v.id === result.p.focus) || page.chatDraft
+        const preview = result.chatAction === 'design' && target?.prototype
+        if (['propose', 'move', 'plan', 'register', 'design'].includes(result.chatAction))
+          setTool('pointer')
+        setMode(['applied', 'verify'].includes(result.chatAction) ? 'current' : 'goal')
+        setSelection(preview ? destinationSelection(target) : null)
+      }
+      if (result.fileChanges && mode === 'edit') modalOpen('diff')
+    }
+  }
+  return (
+    <>
+      <div className="talk overflow" ref={ref}>
+        {!history.length && !busy && p.demo && f === p.features[1] && f?.status === 'plan' ? (
+          <Assistant>
+            결제에 실패하면 주문서로 돌아가야 해요. 같은 주문으로 다시 결제하는 방법을 정해 볼까요?
+          </Assistant>
+        ) : (
+          !history.length &&
+          !busy && (
+            <div className="emptyThread">
+              <Mark size={30} />
+              <span>무엇을 함께 만들까요?</span>
+            </div>
+          )
+        )}
+        <ChatHistory history={history} />
+        {!busy && (proposal || related.length > 0) && (
+          <ChatSummary draft={proposal || undefined} rows={related} />
+        )}
+        {!busy && fileChanges && mode === 'chat' && <InlineReview changes={fileChanges} />}
+        {fileChanges && (
+          <button className="primary block" onClick={() => modalOpen('diff')}>
+            변경안 검토 · 파일 {fileChanges.length}개
+          </button>
+        )}
+        {p.demo && demoBase(p, f) && !busy && <DemoActions />}
+        {showing && <PrototypeControls feature={f} />}
+        {f?.layout && !related.length && visual(f) && !busy && !fileChanges && (
+          <button
+            className="quick planAction"
+            onClick={() => {
+              choose('edit')
+              if (!text.trim())
+                set(
+                  showing
+                    ? '지금 보고 있는 시안대로 ' + f.title + '와 연결 화면을 구현해 줘. ' + f.condition
+                    : '선택한 영역에 ' + f.title + ' 기능을 구현해 줘. ' + f.condition,
+                )
+              input.current.focus()
+            }}
+          >
+            <FileCode2 />이 영역 구현 요청
+            <ChevronRight />
+          </button>
+        )}
+        {selection?.tag === 'img' && !previewOnly && (
+          <button
+            className="quick editArt"
+            disabled={!!busy}
+            onClick={() => openImage(selection || canvas, null, text)}
+          >
+            <ImagePlus />
+            이미지 수정
+            <ChevronRight />
+          </button>
+        )}
+        {latestImage && (
+          <button
+            className="imageSnippet"
+            onClick={() => openImage(null, latestImage)}
+            disabled={!!busy}
+          >
+            <img alt="" src={latestImage.src} />
+            <span>
+              <b>{latestImage.appliedAt ? '저장된 이미지' : '이미지 시안'}</b>
+              <small className="ell">{latestImage.prompt}</small>
+            </span>
+            <ChevronRight size={16} />
+          </button>
+        )}
+        {job && ['ai', 'apply', 'demoEdit', 'demoCheck'].includes(job.op) && (
+          <>
+            {job.text && <div className="inFlight">{job.text}</div>}
+            <div className="busy">
+              <WorkStatus />
+            </div>
+          </>
+        )}
+      </div>
+      <div className="composer">
+        <div className="composeBox">
+          {selection && (
+            <div className="chiprow">
+              <button className="anchor ell" title="선택한 영역" onClick={() => input.current.focus()}>
+                <ScanLine size={13} />
+                <span className="ell">{selection.label}</span>
+              </button>
+
+              {!showing && !previewOnly && (
+                <IconBtn
+                  label="영역을 조건으로 추가"
+                  icon={Plus}
+                  size={14}
+                  onClick={() =>
+                    modalOpen('feature', {
+                      box: selection.sourceBox || selection.box,
+                      title: selection.label,
+                    })
+                  }
+                />
+              )}
+              <IconBtn label="영역 선택 해제" icon={X} size={14} onClick={detach} />
+            </div>
+          )}
+          <textarea
+            aria-label="메시지"
+            ref={input}
+            readOnly={!!busy}
+            value={job?.op === 'ai' ? '' : text}
+            rows={3}
+            maxLength={8000}
+            placeholder={
+              busy
+                ? '작업 중…'
+                : mode === 'chat'
+                  ? sessionFor(p, f)
+                    ? '모두 확인 후 통과, 실패 또는 취소를 입력하세요'
+                    : fileChanges
+                      ? '변경안을 검토하고 적용해줘'
+                      : '기획부터 구현, 검증까지 요청하세요'
+                  : mode === 'record'
+                    ? '결정한 내용과 이유를 기록하세요'
+                    : mode === 'prototype'
+                      ? '선택한 시안을 어떻게 바꿀까요?'
+                      : mode === 'edit'
+                        ? '어떻게 구현할까요?'
+                        : '선택한 영역에 대해 질문하세요'
+            }
+            onChange={(e) => set(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                send()
+              }
+            }}
+          />
+          <div className="sendline">
+            <div className="choice">
+              {[
+                ...(!p.demo ? [['chat', '자동']] : []),
+                ...(showing && !f?.chatGroup ? [['prototype', '시안 수정']] : []),
+                ['ask', '질문'],
+                ['edit', '구현'],
+                ['record', '기록'],
+              ].map(([m, t]) => (
+                <button
+                  key={m}
+                  disabled={!!busy || (!f && !['ask', 'chat'].includes(m))}
+                  title={
+                    m === 'chat'
+                      ? '요청에 맞게 작업 선택'
+                      : m === 'prototype'
+                        ? '원본 파일을 유지하고 시안만 수정'
+                        : m === 'edit'
+                          ? '코드 변경안 요청'
+                          : m === 'record'
+                            ? '기획에 결정 저장'
+                            : 'AI에 질문'
+                  }
+                  aria-pressed={mode === m}
+                  onClick={() => {
+                    choose(m)
+                    input.current.focus()
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+              {!showing && (
+                <button
+                  type="button"
+                  className="artChoice"
+                  title="이미지 생성 및 수정"
+                  disabled={!!busy}
+                  onClick={() => openImage(selection || canvas, null, text)}
+                >
+                  이미지
+                </button>
+              )}
+            </div>
+            {busy.includes('AI') ? (
+              <IconBtn
+                icon={Square}
+                label="생성 중지"
+                className="send"
+                onClick={() => window.aide.request('stop')}
+              />
+            ) : (
+              <IconBtn
+                label={mode === 'record' ? '기획에 저장' : '전송'}
+                className="send"
+                icon={mode === 'record' ? Check : ArrowUp}
+                size={18}
+                disabled={!text.trim() || !!busy}
+                onClick={send}
+              />
+            )}
+          </div>
+        </div>
+        <ChatModels local={mode === 'record'} />
+      </div>
+    </>
+  )
+}
+function ScreenPlans({ area }) {
+  const { screenPlans = [], s } = useDesk()
+  const node = s.pic?.nodes?.[area?.index]
+  const byName = node && s.pic.nodes.filter((n) => n.label === node.label).length === 1
+  const byId = node?.key?.startsWith('#') && s.pic.nodes.filter((n) => n.key === node.key).length === 1
+  const matches = (v) =>
+    (byName && v.elements.includes(node.label)) || (byId && v.elements.includes(node.key))
+  const related = screenPlans.filter(matches)
+  const others = screenPlans.filter((v) => !matches(v))
+  if (!screenPlans.length) return null
+  return (
+    <section className="screenPlans" aria-label="화면 기획">
+      {related.map((note) => (
+        <article key={note.id || note.file + note.title}>
+          <h4>{note.title}</h4>
+          <p>{note.plan}</p>
+          <PolicySource note={note} />
+        </article>
+      ))}
+      {!!others.length && (
+        <details open={!area || (!related.length && others.length === 1 && !others[0].elements.length)}>
+          <summary>
+            {s.title} 화면의 {related.length ? '다른 ' : ''}기획 {others.length}건
+          </summary>
+          {others.map((note) => (
+            <article key={note.id || note.file + note.title}>
+              <h4>{note.title}</h4>
+              <p>{note.plan}</p>
+              <PolicySource note={note} />
+            </article>
+          ))}
+        </details>
+      )}
+    </section>
+  )
+}
+function Plan() {
+  const { p, f, s, selection, modalOpen, run } = useDesk()
+  const selected = selection?.box && selection.pic === s.pic?.src
+  const inspect = selected && (selection.collectionId || s.pic?.nodes[selection.index])
+  return (
+    <div className="pad overflow" key={selection?.key + ':' + selection?.box}>
+      <ScreenPlans area={selected ? selection : null} />
+      {selected && !inspect && (
+        <div className="traceBox">
+          <b>선택 영역</b>{' '}
+          {selection.box
+            .map((n, i) => Math.round(n * (i % 2 ? s.pic?.h || s.h : s.pic?.w || s.w)))
+            .map((n, i) => ['X ', 'Y ', '너비 ', '높이 '][i] + n + 'px')
+            .join(' · ')}
+        </div>
+      )}
+      {inspect && (
+        <Interaction
+          key={selection.pic + '-' + (selection.index ?? selection.box) + '-' + selection.touchPoint}
+        />
+      )}
+      {!f && (
+        <>
+          {(!selected || selection.draftId) && s.chatDraft && (
+            <ChatSummary draft={s.chatDraft} rows={[]} />
+          )}
+          {!selected && !s.chatDraft && <p>캔버스에서 요소를 선택하면 위치와 동작을 볼 수 있어요.</p>}
+          {(!selection?.collectionId || selection.sourceBox) && (
+            <button
+              className="quick"
+              onClick={() =>
+                modalOpen(
+                  'feature',
+                  selected ? { box: selection.sourceBox || selection.box, title: selection.label } : {},
+                )
+              }
+            >
+              <Plus />
+              {selected ? '영역을 조건으로 추가' : '완료 조건 추가'}
+            </button>
+          )}
+        </>
+      )}
+      {f && (
+        <>
+          <h4>완료 조건</h4>
+          <PlanSource f={f} />
+          <p>{f.condition}</p>
+          <EvidenceSummary />
+          <StageProgress key={f.id + '-' + f.version} />
+          {!!f.issues?.length && (
+            <>
+              <h4>함께 해결할 항목</h4>
+              <div className="issueList">
+                {f.issues.map((status) => (
+                  <State key={status} status={status} />
+                ))}
+              </div>
+            </>
+          )}
+          <h4>기획과 결정</h4>
+          <p>{f.plan || '아직 정한 내용이 없어요. 대화의 기록 모드로 결정을 남기세요.'}</p>
+          <h4>확인 방법</h4>
+          <p>{f.check || '확인할 동작과 예상 결과를 정해 주세요.'}</p>
+          <h4>연결한 화면</h4>
+          {p.screens
+            .filter((x) => x.id === f.screen || f.links?.some((a) => a.screen === x.id))
+            .map((x) => (
+              <div className="linked" key={x.id}>
+                <button className="text" onClick={() => run('select', { screen: x.id, focus: f.id })}>
+                  {x.title} · {x.url}
+                </button>
+                {x.id !== f.screen && (
+                  <IconBtn
+                    icon={X}
+                    label="화면 연결 해제"
+                    onClick={() => run('unlink', { screen: x.id })}
+                  />
+                )}
+              </div>
+            ))}
+          {!demoBase(p, f) && (
+            <>
+              <button className="quick" onClick={() => modalOpen('feature', { edit: true })}>
+                <Pencil />
+                기획·연결 수정
+                <ChevronRight />
+              </button>
+              <button className="text danger" onClick={() => modalOpen('archive')}>
+                이번 목표에서 제외
+              </button>
+            </>
+          )}
+        </>
+      )}{' '}
+    </div>
+  )
+}
+function Evidence() {
+  const { p, f, modalOpen, run, pick, busy, setMode, setSelection, setTab, focusMessage, report } =
+    useDesk()
+  const next = p.features.find((q) => q.status !== 'verified')
+  const pending = p.demo && f && p.features[1] === f && ['plan', 'build'].includes(f.status)
+  return (
+    <div className="pad overflow verification" key={f?.id}>
+      {p.automation && !reviewKind(f) && <AutomaticResults />}
+      {f && (
+        <>
+          {reviewKind(f) && !p.demo && (
+            <ReviewDetail
+              start={async () => {
+                if (
+                  await run(
+                    'ai',
+                    { mode: 'chat', feature: f.id, version: f.version, text: '이 기능 확인하자' },
+                    '사용자 확인 중',
+                  )
+                ) {
+                  setMode('current')
+                  setSelection(null)
+                  setTab('chat')
+                  focusMessage()
+                }
+              }}
+            />
+          )}
+          <EvidenceSummary />
+          <h4>마지막 확인</h4>
+          {f.proof ? (
+            <>
+              <p>
+                {displayProvider(f.proof.method)} · v{f.proof.version}
+                <br />
+                {stamp(f.proof.at)}
+              </p>
+              <p>{f.proof.note}</p>
+            </>
+          ) : (
+            <p>이 조건의 실행 결과가 없어요.</p>
+          )}
+          {!demoBase(p, f) && (
+            <button className="quick" onClick={() => modalOpen('proof')}>
+              <CheckCheck />
+              직접 확인 기록
+              <ChevronRight />
+            </button>
+          )}
+          {demoBase(p, f) && (
+            <button
+              className="quick"
+              disabled={pending}
+              onClick={() => run('demoCheck', {}, '실행 화면에서 검증 중')}
+            >
+              <Play />
+              예제 동작 다시 검증
+              <ChevronRight />
+            </button>
+          )}
+          {pending && <p className="hint">대화에서 재시도 방식을 선택하고 버튼을 먼저 구현하세요.</p>}
+          <h4>연결한 코드 · {f.files.length}</h4>
+          {f.files.map((k) => (
+            <button
+              className="fileline"
+              key={k}
+              disabled={!p.scan.files[k] || p.scan.files[k].type === 'asset'}
+              onClick={() => modalOpen('source', { file: k })}
+            >
+              <FileCode2 size={14} />
+              {k}
+              {!p.scan.files[k] && ' · 찾지 못함'}
+            </button>
+          ))}
+          {!f.files.length && (
+            <p>직접 연결한 파일이 없어 화면 소스 또는 전체 분석 파일을 기준으로 재확인합니다.</p>
+          )}
+          {!!f.files.length && <p className="hint">연결된 파일이 바뀌면 이 조건을 다시 확인합니다.</p>}
+          {f.status === 'verified' && next && (
+            <button className="quick" onClick={() => pick(next.screen, next.id, true)}>
+              <ArrowRight />
+              다음 · {next.title}
+              <ChevronRight />
+            </button>
+          )}
+        </>
+      )}
+      {p.automation ? (
+        reviewKind(f) && <AutomaticResults />
+      ) : (
+        <>
+          <h4>프로젝트 검증</h4>
+          <p>
+            완료 조건 {report.total}개 중 <b>{report.done}개 통과</b> ·{' '}
+            {p.features.filter((r) => r.status === 'failed').length}개 실패 ·{' '}
+            {report.total - report.done}개 남음
+          </p>
+          <ReviewList />
+          <button
+            className="quick"
+            disabled={!!busy}
+            onClick={() => modalOpen('ledger', { metric: 'verified' })}
+          >
+            <ShieldCheck size={15} />
+            판단 근거 보기
+            <ChevronRight />
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+function Versions() {
+  const { f, modalOpen } = useDesk()
+  return (
+    <div className="pad overflow">
+      {f.history.map((h) => (
+        <div className="version" key={h.id}>
+          <small>
+            v{h.version} · {stamp(h.at)}
+          </small>
+          <strong>{displayHistory(h.label)}</strong>
+          {(h.note || h.result) && <p>{h.note || h.result.note}</p>}
+          {h.files && <p>{h.files.join(', ')}</p>}
+          {h.before?.startsWith('sf-shot:') && h.after?.startsWith('sf-shot:') && (
+            <button className="quick" onClick={() => modalOpen('version', { h })}>
+              <History />
+              변경 전후 비교
+              <ChevronRight />
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+export function Inspector() {
+  const { p, s, f, tab, setTab, modalOpen, busy, changeThread, selection, inspectArea } = useDesk()
+  const thread = p.threads.find((t) => t.id === p.activeThread)
+  const title =
+    tab === 'chat'
+      ? thread.title
+      : tab === 'plan' && selection?.label
+        ? selection.label
+        : f?.title || (tab === 'proof' ? '프로젝트 검증' : s.title)
+  return (
+    <aside className="inspector">
+      <div className="tabs">
+        {tabs.map(([k, t, Icon]) => (
+          <button
+            key={k}
+            aria-pressed={tab === k || (tab === 'image' && k === 'chat')}
+            disabled={!!busy}
+            onClick={() =>
+              k !== 'chat' && selection?.frameKind ? inspectArea(selection, k) : setTab(k)
+            }
+          >
+            <Icon size={14} />
+            {t}
+          </button>
+        ))}
+      </div>
+      {tab !== 'image' && (
+        <div className="topic">
+          <h3 className="ell" title={title}>
+            {title}
+          </h3>
+          {tab === 'chat' ? (
+            <IconBtn
+              className="newThread"
+              label="새 대화"
+              icon={Plus}
+              disabled={!!busy}
+              onClick={() => changeThread('new')}
+            />
+          ) : (
+            <>
+              {f && (
+                <button className="versionLink" onClick={() => setTab('versions')} title="버전 이력">
+                  v{f.version}
+                </button>
+              )}
+              {f ? (
+                <State status={f.status} />
+              ) : (
+                <IconBtn
+                  label="이 화면에 완료 조건 추가"
+                  icon={Plus}
+                  onClick={() => modalOpen('feature')}
+                />
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {tab === 'image' ? (
+        <ImagePanel />
+      ) : tab === 'chat' ? (
+        <Conversation key={p.activeThread} />
+      ) : tab === 'plan' ? (
+        <Plan />
+      ) : tab === 'versions' ? (
+        f ? (
+          <Versions />
+        ) : (
+          <div className="pad">
+            <p>완료 조건을 선택하면 버전별 변경 내용을 볼 수 있어요.</p>
+          </div>
+        )
+      ) : (
+        <Evidence />
+      )}
+    </aside>
+  )
+}

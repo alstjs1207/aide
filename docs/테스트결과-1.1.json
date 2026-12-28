@@ -1,0 +1,765 @@
+{
+  "application": "Sideflow 1.1.0",
+  "platform": "darwin-arm64",
+  "node": "v25.9.0",
+  "createdAt": "2026-12-26T02:17:31.131Z",
+  "zipSha256": "08cb4052be91982e13553ad40a28cc2900e4463e6262fb655834941b6f8d2b36",
+  "totals": {
+    "distinct": 106,
+    "executions": 135,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "core": [
+    {
+      "case": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+      "ms": 438.436292,
+      "status": "pass"
+    },
+    {
+      "case": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+      "ms": 17.687209,
+      "status": "pass"
+    },
+    {
+      "case": "read-only CLI call passes the selected element and isolates screen conversations",
+      "ms": 373.747792,
+      "status": "pass"
+    },
+    {
+      "case": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+      "ms": 143.233458,
+      "status": "pass"
+    },
+    {
+      "case": "multi-file edits need the matching preview key and apply only once with history",
+      "ms": 158.362791,
+      "status": "pass"
+    },
+    {
+      "case": "pending changes expire after discard",
+      "ms": 140.844542,
+      "status": "pass"
+    },
+    {
+      "case": "pending changes expire after record",
+      "ms": 155.00175,
+      "status": "pass"
+    },
+    {
+      "case": "pending changes expire after update",
+      "ms": 202.375167,
+      "status": "pass"
+    },
+    {
+      "case": "pending changes expire after remove",
+      "ms": 201.494875,
+      "status": "pass"
+    },
+    {
+      "case": "pending changes expire after switch",
+      "ms": 182.634417,
+      "status": "pass"
+    },
+    {
+      "case": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+      "ms": 915.484292,
+      "status": "pass"
+    },
+    {
+      "case": "CLI parser accepts a final JSON line without a trailing newline",
+      "ms": 119.434458,
+      "status": "pass"
+    },
+    {
+      "case": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+      "ms": 621.336,
+      "status": "pass"
+    },
+    {
+      "case": "cancellation interrupts the child and permits immediate retry",
+      "ms": 189.953834,
+      "status": "pass"
+    },
+    {
+      "case": "edit limits protect project files from ambiguous, empty or oversized changes",
+      "ms": 2.298417,
+      "status": "pass"
+    },
+    {
+      "case": "edits to the same file are ordered and preserve mode",
+      "ms": 1.503167,
+      "status": "pass"
+    },
+    {
+      "case": "an interrupted batch rolls back completed writes and removes all temporary files",
+      "ms": 3.335042,
+      "status": "pass"
+    },
+    {
+      "case": "CLI that cannot be started leaves neither schema files nor partial chat records",
+      "ms": 16.749541,
+      "status": "pass"
+    },
+    {
+      "case": "AI connection · CLI login, selection, recovery and account status stay isolated",
+      "ms": 1098.828542,
+      "status": "pass"
+    },
+    {
+      "case": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+      "ms": 416.420041,
+      "status": "pass"
+    },
+    {
+      "case": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+      "ms": 494.793708,
+      "status": "pass"
+    },
+    {
+      "case": "Claude · missing CLI directs the user to installation without changing provider",
+      "ms": 13.819334,
+      "status": "pass"
+    },
+    {
+      "case": "detects Vue and reads scripts without running them",
+      "ms": 19.160958,
+      "status": "pass"
+    },
+    {
+      "case": "detects React and reads scripts without running them",
+      "ms": 13.103084,
+      "status": "pass"
+    },
+    {
+      "case": "detects Vite and reads scripts without running them",
+      "ms": 13.4865,
+      "status": "pass"
+    },
+    {
+      "case": "detects Next.js and reads scripts without running them",
+      "ms": 13.200167,
+      "status": "pass"
+    },
+    {
+      "case": "detects Node.js and reads scripts without running them",
+      "ms": 21.760208,
+      "status": "pass"
+    },
+    {
+      "case": "extracts page conventions, route declarations, titles and API references without non-pages",
+      "ms": 30.277042,
+      "status": "pass"
+    },
+    {
+      "case": "links direct local imports, html resources and nested index modules only once",
+      "ms": 20.181542,
+      "status": "pass"
+    },
+    {
+      "case": "reads up to five recent commits and stops at the selected project boundary",
+      "ms": 191.141083,
+      "status": "pass"
+    },
+    {
+      "case": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+      "ms": 22.770917,
+      "status": "pass"
+    },
+    {
+      "case": "the file count cap is visible and leaves projects unchanged",
+      "ms": 986.216541,
+      "status": "pass"
+    },
+    {
+      "case": "source reading checks file type, size, encoding, aliases and root identity",
+      "ms": 3.665791,
+      "status": "pass"
+    },
+    {
+      "case": "a linked asset invalidates a capture without expiring an unrelated verification",
+      "ms": 64.203625,
+      "status": "pass"
+    },
+    {
+      "case": "versions stay monotonic while activity and history are capped independently",
+      "ms": 0.754542,
+      "status": "pass"
+    },
+    {
+      "case": "local preview accepts loopback base URLs and rejects other origins and credentials",
+      "ms": 0.573833,
+      "status": "pass"
+    },
+    {
+      "case": "store recovers only accepted payloads and preserves both unreadable originals",
+      "ms": 28.71975,
+      "status": "pass"
+    },
+    {
+      "case": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+      "ms": 17.730375,
+      "status": "pass"
+    },
+    {
+      "case": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+      "ms": 21.192458,
+      "status": "pass"
+    },
+    {
+      "case": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+      "ms": 52.145333,
+      "status": "pass"
+    },
+    {
+      "case": "reviewed changes cannot write via paths outside the folder or to protected files",
+      "ms": 5.458416,
+      "status": "pass"
+    },
+    {
+      "case": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+      "ms": 2.346458,
+      "status": "pass"
+    },
+    {
+      "case": "new and updated files retain literal dollar strings and UTF-8",
+      "ms": 2.67675,
+      "status": "pass"
+    },
+    {
+      "case": "recovers a truncated workspace file without replacing its last good copy on save",
+      "ms": 20.221917,
+      "status": "pass"
+    },
+    {
+      "case": "a second alias in one change set cannot replace the first file on a Mac",
+      "ms": 4.7285,
+      "status": "pass"
+    },
+    {
+      "case": "existing placeholder receives actual HTML associated with its route after implementation",
+      "ms": 26.124167,
+      "status": "pass"
+    },
+    {
+      "case": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+      "ms": 12.365084,
+      "status": "pass"
+    },
+    {
+      "case": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+      "ms": 4.385958,
+      "status": "pass"
+    },
+    {
+      "case": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+      "ms": 0.8125,
+      "status": "pass"
+    },
+    {
+      "case": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+      "ms": 177.931125,
+      "status": "pass"
+    },
+    {
+      "case": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+      "ms": 6.339833,
+      "status": "pass"
+    },
+    {
+      "case": "Git connection · failed network request removes only its temporary files",
+      "ms": 54.303583,
+      "status": "pass"
+    },
+    {
+      "case": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+      "ms": 204.502709,
+      "status": "pass"
+    },
+    {
+      "case": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+      "ms": 50.317708,
+      "status": "pass"
+    },
+    {
+      "case": "rejecting an invalid focus does not partially change the active screen",
+      "ms": 53.588958,
+      "status": "pass"
+    },
+    {
+      "case": "goal reset clears only new suggestions, screen creation validates and renames paths",
+      "ms": 92.852,
+      "status": "pass"
+    },
+    {
+      "case": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+      "ms": 61.547167,
+      "status": "pass"
+    },
+    {
+      "case": "planning notes, failed checks, passes, edits and stale checks retain their history",
+      "ms": 177.650708,
+      "status": "pass"
+    },
+    {
+      "case": "additional areas replace per screen, share proof, unlink and leave one condition",
+      "ms": 190.223125,
+      "status": "pass"
+    },
+    {
+      "case": "archive and restore preserve decisions and verification evidence but require rechecking",
+      "ms": 119.286792,
+      "status": "pass"
+    },
+    {
+      "case": "manual pass refuses edits during review and refuses files missing on later scans",
+      "ms": 202.354625,
+      "status": "pass"
+    },
+    {
+      "case": "read-only source viewer caps text, excludes assets and unindexed sources",
+      "ms": 126.655,
+      "status": "pass"
+    },
+    {
+      "case": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+      "ms": 139.429125,
+      "status": "pass"
+    },
+    {
+      "case": "index and project backups restore with notices, preserving the last good backup",
+      "ms": 207.160291,
+      "status": "pass"
+    },
+    {
+      "case": "reloading a project with altered root or mismatched id refuses untrusted state",
+      "ms": 65.11725,
+      "status": "pass"
+    },
+    {
+      "case": "a failed refresh records an error and a successful one clears it",
+      "ms": 155.48125,
+      "status": "pass"
+    },
+    {
+      "case": "demo protects its initial three conditions and tracks each transition and screenshot",
+      "ms": 196.218292,
+      "status": "pass"
+    },
+    {
+      "case": "keep retains focus on the same screen and clears it when navigating to a different one",
+      "ms": 117.443833,
+      "status": "pass"
+    },
+    {
+      "case": "changing preview origins does not leak captures or discard feature history",
+      "ms": 860.945417,
+      "status": "pass"
+    },
+    {
+      "case": "capture failure during first connection still permits working from a plan",
+      "ms": 85.149208,
+      "status": "pass"
+    }
+  ],
+  "development": [
+    {
+      "case": "AI settings · signed out, login refresh, selected screen question, cancellation and retry",
+      "ms": 4579.730916,
+      "status": "pass"
+    },
+    {
+      "case": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts",
+      "ms": 4006.448209,
+      "status": "pass"
+    },
+    {
+      "case": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply",
+      "ms": 5393.185416,
+      "status": "pass"
+    },
+    {
+      "case": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+      "ms": 4511.764125,
+      "status": "pass"
+    },
+    {
+      "case": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+      "ms": 4628.706709,
+      "status": "pass"
+    },
+    {
+      "case": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+      "ms": 5308.467375,
+      "status": "pass"
+    },
+    {
+      "case": "demo · checking evidence before implementation cannot strand the guided exercise",
+      "ms": 2544.716375,
+      "status": "pass"
+    },
+    {
+      "case": "demo · fail a real retry, restore it and complete the next milestone",
+      "ms": 5864.389375,
+      "status": "pass"
+    },
+    {
+      "case": "demo · changes to the shared order display invalidate prior payment evidence",
+      "ms": 4074.698375,
+      "status": "pass"
+    },
+    {
+      "case": "end to end · both demo choices, verification, reset, project switch, restart and recovery",
+      "ms": 15406.915708,
+      "status": "pass"
+    },
+    {
+      "case": "end to end · multiple gaps and one shared condition across two screens",
+      "ms": 4483.563833,
+      "status": "pass"
+    },
+    {
+      "case": "layout · captures, toolbar bounds, graphs, verification and keyboard shortcuts",
+      "ms": 5544.449375,
+      "status": "pass"
+    },
+    {
+      "case": "graphs · select and create map nodes, traverse references, inspect code, follow milestones",
+      "ms": 3046.611125,
+      "status": "pass"
+    },
+    {
+      "case": "analysis · docs, tests, TODO source, recent activity, rescan and empty file graph",
+      "ms": 2949.996958,
+      "status": "pass"
+    },
+    {
+      "case": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder",
+      "ms": 3265.3985,
+      "status": "pass"
+    },
+    {
+      "case": "navigation · panels, grouped sidebar, screen picker, global search and settings",
+      "ms": 3141.606541,
+      "status": "pass"
+    },
+    {
+      "case": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal",
+      "ms": 3205.234792,
+      "status": "pass"
+    },
+    {
+      "case": "settings · signed out, login failure and retry, switch provider, persist and retain message authors",
+      "ms": 4970.951583,
+      "status": "pass"
+    },
+    {
+      "case": "project page · default Git form, validation, path picker, existing origin, deduplication and local changes",
+      "ms": 3995.715041,
+      "status": "pass"
+    },
+    {
+      "case": "navigation · native menu and compact layout keep settings, Git and folder pages accessible",
+      "ms": 2589.843667,
+      "status": "pass"
+    },
+    {
+      "case": "settings · switching AI discards pending edits only after a successful provider change",
+      "ms": 3992.52725,
+      "status": "pass"
+    },
+    {
+      "case": "Git connection · stop interrupts a live transfer and removes only the temporary download",
+      "ms": 2552.0275,
+      "status": "pass"
+    },
+    {
+      "case": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize",
+      "ms": 7651.642542,
+      "status": "pass"
+    },
+    {
+      "case": "preview · live navigation to a Korean filename reuses its existing screen",
+      "ms": 4239.800625,
+      "status": "pass"
+    },
+    {
+      "case": "server · connect once, block a second origin, capture a new SPA route and disconnect",
+      "ms": 6034.237125,
+      "status": "pass"
+    },
+    {
+      "case": "server · errors are visible, stale captures do not impersonate a new one and recovery works",
+      "ms": 4637.564333,
+      "status": "pass"
+    },
+    {
+      "case": "preview · HTML URL containing reserved characters opens the intended local file",
+      "ms": 4182.891666,
+      "status": "pass"
+    },
+    {
+      "case": "preview · navigating to a missing page cannot replace a valid screenshot with an error",
+      "ms": 4244.226042,
+      "status": "pass"
+    },
+    {
+      "case": "startup · both files unreadable, retry after repair and relaunch from backup",
+      "ms": 2996.904291,
+      "status": "pass"
+    }
+  ],
+  "packaged": [
+    {
+      "case": "AI settings · signed out, login refresh, selected screen question, cancellation and retry",
+      "ms": 7577.281125,
+      "status": "pass"
+    },
+    {
+      "case": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts",
+      "ms": 4278.697541,
+      "status": "pass"
+    },
+    {
+      "case": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply",
+      "ms": 5235.49325,
+      "status": "pass"
+    },
+    {
+      "case": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+      "ms": 4471.747167,
+      "status": "pass"
+    },
+    {
+      "case": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+      "ms": 4610.132584,
+      "status": "pass"
+    },
+    {
+      "case": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+      "ms": 5389.465333,
+      "status": "pass"
+    },
+    {
+      "case": "demo · checking evidence before implementation cannot strand the guided exercise",
+      "ms": 2526.837375,
+      "status": "pass"
+    },
+    {
+      "case": "demo · fail a real retry, restore it and complete the next milestone",
+      "ms": 5872.052375,
+      "status": "pass"
+    },
+    {
+      "case": "demo · changes to the shared order display invalidate prior payment evidence",
+      "ms": 4078.638542,
+      "status": "pass"
+    },
+    {
+      "case": "end to end · both demo choices, verification, reset, project switch, restart and recovery",
+      "ms": 15424.194292,
+      "status": "pass"
+    },
+    {
+      "case": "end to end · multiple gaps and one shared condition across two screens",
+      "ms": 4464.63075,
+      "status": "pass"
+    },
+    {
+      "case": "layout · captures, toolbar bounds, graphs, verification and keyboard shortcuts",
+      "ms": 5558.133833,
+      "status": "pass"
+    },
+    {
+      "case": "graphs · select and create map nodes, traverse references, inspect code, follow milestones",
+      "ms": 3336.652875,
+      "status": "pass"
+    },
+    {
+      "case": "analysis · docs, tests, TODO source, recent activity, rescan and empty file graph",
+      "ms": 2934.973917,
+      "status": "pass"
+    },
+    {
+      "case": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder",
+      "ms": 3169.528875,
+      "status": "pass"
+    },
+    {
+      "case": "navigation · panels, grouped sidebar, screen picker, global search and settings",
+      "ms": 3079.708583,
+      "status": "pass"
+    },
+    {
+      "case": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal",
+      "ms": 3176.312166,
+      "status": "pass"
+    },
+    {
+      "case": "settings · signed out, login failure and retry, switch provider, persist and retain message authors",
+      "ms": 5069.317041,
+      "status": "pass"
+    },
+    {
+      "case": "project page · default Git form, validation, path picker, existing origin, deduplication and local changes",
+      "ms": 3999.229875,
+      "status": "pass"
+    },
+    {
+      "case": "navigation · native menu and compact layout keep settings, Git and folder pages accessible",
+      "ms": 2560.600666,
+      "status": "pass"
+    },
+    {
+      "case": "settings · switching AI discards pending edits only after a successful provider change",
+      "ms": 4233.128542,
+      "status": "pass"
+    },
+    {
+      "case": "Git connection · stop interrupts a live transfer and removes only the temporary download",
+      "ms": 2581.462417,
+      "status": "pass"
+    },
+    {
+      "case": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize",
+      "ms": 7633.77225,
+      "status": "pass"
+    },
+    {
+      "case": "preview · live navigation to a Korean filename reuses its existing screen",
+      "ms": 4288.757834,
+      "status": "pass"
+    },
+    {
+      "case": "server · connect once, block a second origin, capture a new SPA route and disconnect",
+      "ms": 6027.757209,
+      "status": "pass"
+    },
+    {
+      "case": "server · errors are visible, stale captures do not impersonate a new one and recovery works",
+      "ms": 4624.951416,
+      "status": "pass"
+    },
+    {
+      "case": "preview · HTML URL containing reserved characters opens the intended local file",
+      "ms": 4217.763458,
+      "status": "pass"
+    },
+    {
+      "case": "preview · navigating to a missing page cannot replace a valid screenshot with an error",
+      "ms": 4266.82675,
+      "status": "pass"
+    },
+    {
+      "case": "startup · both files unreadable, retry after repair and relaunch from backup",
+      "ms": 3031.110916,
+      "status": "pass"
+    }
+  ],
+  "distribution": [
+    {
+      "case": "release · runnable Apple Silicon executable, icon and valid local signature",
+      "ms": 222.061834,
+      "status": "pass"
+    },
+    {
+      "case": "release · packaged app matches current desktop, renderer, example and manifest",
+      "ms": 6.504,
+      "status": "pass"
+    },
+    {
+      "case": "release · ZIP has intact entries, notices and byte-identical application code",
+      "ms": 2386.752834,
+      "status": "pass"
+    }
+  ],
+  "actual": [
+    {
+      "case": "remote · public Git clone, branch error recovery and reopening without touching the working copy",
+      "ms": 4329.113708,
+      "status": "pass"
+    },
+    {
+      "case": "live accounts · restart restores Claude, switching back restores Codex",
+      "ms": 5295.955459,
+      "status": "pass"
+    }
+  ],
+  "workflows": [
+    {
+      "provider": "codex",
+      "phases": [
+        "live goal proposal and acceptance",
+        "live Codex read-only question",
+        "live Codex proposal, preview, apply and re-render"
+      ],
+      "status": "pass"
+    },
+    {
+      "provider": "claude",
+      "phases": [
+        "live goal proposal and acceptance",
+        "live Claude read-only question",
+        "live Claude proposal, preview, apply and re-render"
+      ],
+      "status": "pass"
+    }
+  ],
+  "coverage": [
+    {
+      "module": "agent.mjs",
+      "line": 100,
+      "branch": 91.79,
+      "function": 92.31
+    },
+    {
+      "module": "analyze.mjs",
+      "line": 100,
+      "branch": 99.48,
+      "function": 96.88
+    },
+    {
+      "module": "demo.mjs",
+      "line": 100,
+      "branch": 77.59,
+      "function": 75
+    },
+    {
+      "module": "git.mjs",
+      "line": 88.65,
+      "branch": 89.02,
+      "function": 88.89
+    },
+    {
+      "module": "locations.mjs",
+      "line": 100,
+      "branch": 100,
+      "function": 100
+    },
+    {
+      "module": "projects.mjs",
+      "line": 100,
+      "branch": 96.68,
+      "function": 95.35
+    },
+    {
+      "module": "providers.mjs",
+      "line": 98.41,
+      "branch": 88.68,
+      "function": 100
+    },
+    {
+      "module": "store.mjs",
+      "line": 100,
+      "branch": 100,
+      "function": 66.67
+    },
+    {
+      "module": "all files",
+      "line": 98.65,
+      "branch": 93.96,
+      "function": 92.05
+    }
+  ]
+}

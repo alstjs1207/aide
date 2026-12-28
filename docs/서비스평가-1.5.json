@@ -1,0 +1,4394 @@
+{
+  "version": "1.5.0",
+  "at": "2026-12-26T05:08:38.682Z",
+  "device": "darwin-arm64",
+  "sha256": "be284dce086c5308874eecdefb729d7c2d1c47f7e8f72fe3e5d71f2d03968629",
+  "cycle": 1,
+  "score": 99,
+  "denominator": 100,
+  "notes": [
+    "개발 중 한글 기획 문서 읽기와 코드 변경 감지 범위를 보완했습니다. 문서와 테스트 파일만으로 구현 판정을 얻을 수 없게 했습니다.",
+    "기존 버전에서 놓친 여러 줄 import를 구문 분석으로 추출하고, 예전 누락 4건과 그 의존 파일이 바뀔 때의 근거 만료를 함께 검사했습니다.",
+    "분석 요청의 중복 실행을 막고 이전 검증과 코드 근거가 있는 조건의 덮어쓰기를 차단했습니다. 재검토와 중지, 임시 편집, 확정 전 코드 대조를 확인했습니다.",
+    "원본을 다시 연결한 뒤 제안 24건을 하나씩 열었습니다. 과거 조건 중 16개와 매칭됐고 새 후보가 8건이었습니다. 새 기능 하나를 임시 프로필에서만 확정하니 1/18로 구현률 6%, 검증률 0%, 확인 필요 94%가 됐습니다. 나머지 23건이 재실행 후 유지됐습니다.",
+    "자동 목록에 빠진 기능 맵과 코드 후보가 없던 변경안 적용을 기존 조건으로 직접 재검증했습니다. 기능 맵은 src/Graphs.jsx 27~35행과 화면 이동, 변경안 적용은 desktop/projects.mjs 754~760행과 승인 전후 파일을 대조했습니다.",
+    "추가 재검증에서 테스트가 같은 이름의 마일스톤 버튼 3개를 구분하지 못했습니다. 테스트 도구가 상단 메뉴를 선택하도록 범위를 좁히고 임시 프로필에서 전체 확인을 다시 진행했습니다. 앱과 배포본은 변경하지 않았습니다."
+  ],
+  "scoreNotes": {
+    "18.5": "실제 프로젝트에서 핵심 기능이 모두 포착되는지 보수적으로 평가했습니다. 기존 17개 중 기능 맵이 자동 제안에서 빠졌고 변경안 검토와 적용은 코드 후보가 없었습니다. 23개 발췌가 원본과 일치하더라도 일부는 버튼이나 입력 단계만 보여 주므로 기능 전체의 구현과 동작은 추가 확인이 필요합니다."
+  },
+  "analysis": {
+    "provider": "Codex",
+    "at": 1798261647623,
+    "scan": {
+      "files": 181,
+      "screens": 4,
+      "links": 113,
+      "skipped": 0,
+      "truncated": false,
+      "imports": 91
+    },
+    "available": 37,
+    "used": 37,
+    "summary": "제공된 소스 발췌와 문서를 바탕으로 프로젝트 연결, AI 분석, 화면 작업, 구현 검토, 진척 관리 기능을 정리했습니다. 앱을 실행하지 않았으며 발췌에서 확인되지 않는 동작은 별도 검증이 필요합니다.",
+    "preexisting": 17,
+    "proposed": 24,
+    "quoted": 23,
+    "matched": 16,
+    "unconfirmed": 24,
+    "measurements": {
+      "rows": [
+        {
+          "id": "49364572-c42f-4754-bd16-0eb8bf0a3bab",
+          "scope": "6b0c7223903c662a76bb",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "8941b7b8-9b25-4d25-ae31-503aa5868d64",
+          "scope": "52a906998bb34a088ce1",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "b1755532-45ba-459a-a434-f8452cbb0801",
+          "scope": "dfabeedb022422d4b91a",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "f4140c00-8887-4c7d-801e-ed110327278b",
+          "scope": "fc077e93198644deaf6f",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/analyze.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/image-tools.mjs",
+            "desktop/references.mjs",
+            "scripts/image-tools.cjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "136447b2-f4d6-447e-a5fb-6df5dfc65785",
+          "scope": "529f8da97961d2c66d43",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/image-tools.mjs",
+            "desktop/references.mjs",
+            "scripts/image-tools.cjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "7ad0a34e-e8a9-438d-9150-9113c11929c4",
+          "scope": "84f539f3c9efc687eeb8",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "ae3104da-4f5b-4e60-86a9-470c654132a1",
+          "scope": "968b1156d70ba0f011f3",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "fc2999e6-9737-4767-bc1d-6eb5bfe1bb75",
+          "scope": "c9074c211b70c2eb087a",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "4ce176e9-793c-4e49-ad5d-44260e00a505",
+          "scope": "f2ce5dbebe68f769e60d",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "526c275d-0391-4741-8587-4272ab1a8f17",
+          "scope": "ec2d17eb6acc39a12ba8",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "4a9acb8e-bb27-4f1f-9e5b-07471c55a81f",
+          "scope": "e79c6216bd42efb7d963",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "ffae18e5-2bee-4d3d-9fab-338d78cd3929",
+          "scope": "cfe3c500645f383cd71a",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "32063e4c-a6d6-464d-942f-3ac899cbc5be",
+          "scope": "b0f45fb13a6a40c8cb86",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "a8088594-756a-4e92-a1a0-7da645368f15",
+          "scope": "f10c44f70ac09e7493a3",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "de88f684-2a9d-47e2-b339-d904bceb49a3",
+          "scope": "373215dd7687f806d220",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "09dba47c-7cc6-4ded-b41e-861a26d82644",
+          "scope": "b9e2580a3d4b9f3f3945",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/analyze.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/image-tools.mjs",
+            "desktop/references.mjs",
+            "scripts/image-tools.cjs",
+            "src/Discovery.jsx"
+          ]
+        },
+        {
+          "id": "02a109dd-cb8c-41e6-8c8e-7eb28c1dc5f4",
+          "scope": "a782ad33af22bc7c916b",
+          "state": "unknown",
+          "weight": 1,
+          "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요.",
+          "implemented": false,
+          "verified": false,
+          "unknown": true,
+          "activePin": false,
+          "tested": false,
+          "changes": [
+            "desktop/agent.mjs",
+            "desktop/analyze.mjs",
+            "desktop/projects.mjs",
+            "src/Evidence.jsx",
+            "src/Pages.jsx",
+            "src/main.jsx",
+            "desktop/discovery.mjs",
+            "desktop/references.mjs",
+            "src/Discovery.jsx"
+          ]
+        }
+      ],
+      "total": 17,
+      "done": 0,
+      "weight": 17,
+      "implemented": {
+        "sum": 0,
+        "count": 0,
+        "value": 0
+      },
+      "verified": {
+        "sum": 0,
+        "count": 0,
+        "value": 0
+      },
+      "unknown": {
+        "sum": 17,
+        "count": 17,
+        "value": 100
+      }
+    },
+    "items": [
+      {
+        "n": 1,
+        "title": "폴더 연결과 복원",
+        "condition": "프로젝트 폴더를 선택해 분석하고 앱을 다시 열면 같은 프로젝트와 저장된 기록이 나타난다.",
+        "check": "웹 프로젝트 폴더를 연결하고 조건을 등록한 뒤 앱을 재시작한다. 기존 프로젝트와 조건이 다시 표시되는지 확인한다.",
+        "reason": "폴더 선택 대화상자에서 선택한 경로를 프로젝트 요청에 전달한다. 재시작 시 마지막 프로젝트를 복원하는 과정은 추가 확인이 필요하다.",
+        "previous": "폴더 연결과 복원",
+        "candidate": {
+          "file": "desktop/main.mjs",
+          "start": 191,
+          "end": 200,
+          "digest": "e5c4341e743346aefe90",
+          "method": "Codex",
+          "note": "폴더 선택 대화상자에서 선택한 경로를 프로젝트 요청에 전달한다. 재시작 시 마지막 프로젝트를 복원하는 과정은 추가 확인이 필요하다."
+        },
+        "actualLines": [
+          "          const picked = await dialog.showOpenDialog(host, {",
+          "            title: '프로젝트 폴더 추가',",
+          "            buttonLabel: '프로젝트 연결',",
+          "            properties: ['openDirectory'],",
+          "          })",
+          "          if (picked.canceled) return { cancelled: true }",
+          "          params.root = picked.filePaths[0]",
+          "        }",
+          "        return await projects.request(op, params, controller.signal)",
+          "      } catch (err) {"
+        ],
+        "review": "폴더 선택과 경로 전달을 확인했습니다. 재시작 복원은 별도로 프로젝트 ID와 기록을 대조했습니다."
+      },
+      {
+        "n": 2,
+        "title": "Git 저장소 연결",
+        "condition": "원격 저장소를 원하는 위치에 받고 같은 저장소와 브랜치를 다시 연결하면 기존 로컬 수정을 유지한다.",
+        "check": "공개 저장소를 연결하고 파일을 수정한 뒤 동일한 위치와 브랜치로 재연결한다. 수정 내용이 유지되고 다른 저장소와 이름이 충돌하면 안내가 나타나는지 확인한다.",
+        "reason": "저장 위치에 같은 저장소와 브랜치가 있으면 기존 경로를 반환한다. 최초 다운로드와 실제 수정 보존을 함께 확인해야 한다.",
+        "previous": "Git 저장소 연결",
+        "candidate": {
+          "file": "desktop/git.mjs",
+          "start": 160,
+          "end": 169,
+          "digest": "f564b7ec4d84ccb5d8e4",
+          "method": "Codex",
+          "note": "저장 위치에 같은 저장소와 브랜치가 있으면 기존 경로를 반환한다. 최초 다운로드와 실제 수정 보존을 함께 확인해야 한다."
+        },
+        "actualLines": [
+          "  if (!path.isAbsolute(parent)) throw Error('저장 위치를 다시 선택하세요.')",
+          "  fs.mkdirSync(parent, { recursive: true })",
+          "  const base = fs.realpathSync(parent)",
+          "  const root = path.join(base, repo.name)",
+          "  const occupied = () => fs.lstatSync(root, { throwIfNoEntry: false })",
+          "  const conflict = () =>",
+          "    Error('같은 이름의 폴더가 있어요. 다른 위치를 선택하거나 폴더 추가로 열어 주세요.')",
+          "  const current = occupied()",
+          "  if (current) {",
+          "    if (current.isDirectory() && matchesRepo(await gitInfo(root), repo, ref)) return root"
+        ],
+        "review": "대상 경로의 저장소와 브랜치가 일치할 때 재사용합니다. 실제 공개 Git 재연결 후 로컬 변경도 유지됐습니다."
+      },
+      {
+        "n": 3,
+        "title": "Codex·Claude 연결",
+        "condition": "설정에서 두 AI의 로그인 상태를 확인하고 사용할 AI를 선택하면 재시작 후에도 선택이 유지된다.",
+        "check": "각 AI의 연결 상태를 조회하고 필요한 로그인을 진행한다. 사용할 AI를 변경한 뒤 재시작하여 선택 상태를 확인한다.",
+        "reason": "계정 상태와 CLI 설치 여부를 검사하고 제공자별 로그인 명령을 실행한다. 선택값의 재시작 후 유지 여부는 별도 확인이 필요하다.",
+        "previous": "Codex·Claude 연결",
+        "candidate": {
+          "file": "desktop/providers.mjs",
+          "start": 101,
+          "end": 110,
+          "digest": "1d32dd55c55d17482b07",
+          "method": "Codex",
+          "note": "계정 상태와 CLI 설치 여부를 검사하고 제공자별 로그인 명령을 실행한다. 선택값의 재시작 후 유지 여부는 별도 확인이 필요하다."
+        },
+        "actualLines": [
+          "    return { ...status, provider: key }",
+          "  }",
+          "  async login(key, signal) {",
+          "    const title = label(key)",
+          "    const state = await account(key)",
+          "    if (state.kind === 'CLI 설치 필요') throw Error(title + ' CLI를 먼저 설치하세요.')",
+          "    if (!state.ready) {",
+          "      if (signal.aborted) throw Error('로그인을 취소했어요.')",
+          "      try {",
+          "        await run(executable(key), key === 'claude' ? ['auth', 'login'] : ['login'], {"
+        ],
+        "review": "CLI 상태 확인과 로그인 분기가 있습니다. 선택 복원 여부는 앱을 다시 열어 확인했습니다."
+      },
+      {
+        "n": 4,
+        "title": "연결 시 AI 기능 분석 설정",
+        "condition": "프로젝트 연결 전 자동 분석 여부를 선택할 수 있고 다음 연결에도 설정이 유지된다.",
+        "check": "연결 후 AI로 기능 분석을 끄고 프로젝트를 연결한다. 자동 분석 요청이 발생하지 않는지 확인한 뒤 연결 화면을 다시 열어 설정을 확인한다.",
+        "reason": "체크 상태를 변경하고 선택값을 로컬 저장소에 기록한다. 저장값 복원과 실제 분석 요청 제어를 확인해야 한다.",
+        "candidate": {
+          "file": "src/Pages.jsx",
+          "start": 292,
+          "end": 301,
+          "digest": "3fad4b2b6e5609e211e2",
+          "method": "Codex",
+          "note": "체크 상태를 변경하고 선택값을 로컬 저장소에 기록한다. 저장값 복원과 실제 분석 요청 제어를 확인해야 한다."
+        },
+        "actualLines": [
+          "                auto(e.target.checked)",
+          "                localStorage.setItem('discovery', e.target.checked ? 'on' : 'off')",
+          "              }}",
+          "            />",
+          "            <span>",
+          "              <b>연결 후 AI로 기능 분석</b>",
+          "              <small>",
+          "                {automatic",
+          "                  ? auth.name +",
+          "                    '에 파일 경로, 코드·기획 발췌와 기존 조건을 보냅니다. 구독 사용량이 발생할 수 있어요.'"
+        ],
+        "review": "체크를 바꾸면 로컬 설정에 on 또는 off가 저장됩니다. 자동 분석을 끈 경우와 기본 경로를 각각 검사했습니다."
+      },
+      {
+        "n": 5,
+        "title": "프로젝트 기능 자동 분석",
+        "condition": "연결된 AI로 프로젝트를 분석하면 기능별 완료 조건과 확인 방법, 구현 코드 후보를 검토할 수 있다.",
+        "check": "AI를 연결하고 소스와 기획 문서가 있는 프로젝트에서 분석을 시작한다. 기능별 제안이 나타나고 분석 대상이 없으면 안내가 표시되는지 확인한다.",
+        "reason": "AI 연결 상태를 검사하고 프로젝트에서 분석 요청 자료와 코드 범위를 수집하며 분석할 자료가 없으면 중단한다. 최종 제안 생성 결과는 실행 확인이 필요하다.",
+        "candidate": {
+          "file": "desktop/discovery.mjs",
+          "start": 139,
+          "end": 148,
+          "digest": "43ce106543ee0ebe816b",
+          "method": "Codex",
+          "note": "AI 연결 상태를 검사하고 프로젝트에서 분석 요청 자료와 코드 범위를 수집하며 분석할 자료가 없으면 중단한다. 최종 제안 생성 결과는 실행 확인이 필요하다."
+        },
+        "actualLines": [
+          "const stale = '소스 또는 완료 조건이 바뀌었어요. 다시 분석하고 검토하세요.'",
+          "export async function discover(p, { provider, progress, signal }) {",
+          "  if (!provider || !(await account(provider)).ready)",
+          "    throw Error('설정에서 사용할 AI를 연결한 뒤 다시 분석하세요.')",
+          "  if (signal.aborted) throw Error('요청을 중지했어요.')",
+          "  progress('기능별 코드 근거를 모으고 있어요')",
+          "  const { request, ranges, available, used } = inventory(p)",
+          "  if (!request.snippets.length && !request.docs.length)",
+          "    throw Error('분석할 소스나 기획 문서가 없어요. 직접 조건을 추가하거나 파일을 확인하세요.')",
+          "  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-inventory-'))"
+        ],
+        "review": "AI 계정 확인과 자료 수집, 빈 입력 처리에 해당합니다. 이 원본의 제안 24건으로 최종 생성까지 확인했습니다."
+      },
+      {
+        "n": 6,
+        "title": "분석 제안 선택과 중복 방지",
+        "condition": "분석 결과에서 채택하거나 제외할 기능을 선택하고 필수 정보 누락이나 중복 조건을 확정 전에 확인할 수 있다.",
+        "check": "새 기능의 확인 방법을 비우거나 기존 조건과 같은 이름을 입력해 확정한다. 오류를 확인하고 수정한 뒤 일부 항목만 채택하여 결과를 확인한다.",
+        "reason": "기능명, 완료 조건, 확인 방법과 화면의 유효성을 검사하고 기존 조건 및 이번에 추가할 조건과의 중복을 차단한다.",
+        "candidate": {
+          "file": "desktop/discovery.mjs",
+          "start": 219,
+          "end": 228,
+          "digest": "43ce106543ee0ebe816b",
+          "method": "Codex",
+          "note": "기능명, 완료 조건, 확인 방법과 화면의 유효성을 검사하고 기존 조건 및 이번에 추가할 조건과의 중복을 차단한다."
+        },
+        "actualLines": [
+          "    if (choice.match && !old) throw Error(stale)",
+          "    const title = clean(choice.title, 90),",
+          "      condition = clean(choice.condition, 800),",
+          "      check = clean(choice.check, 380)",
+          "    const screen = p.screens.find((s) => s.url === choice.route)",
+          "    if (!old && (!key(title) || !key(condition) || !check || !screen))",
+          "      throw Error('기능 이름과 완료 조건, 화면, 확인 방법을 입력하세요.')",
+          "    if (!old && duplicate([...p.features, ...newFeatures], title, condition))",
+          "      throw Error('같은 이름이나 완료 조건이 있어요. 기존 조건에 연결하거나 내용을 구분하세요.')",
+          "    if (old) {"
+        ],
+        "review": "필수값과 기존·신규 중복을 확정 전에 검사합니다. 이 항목을 임시 프로필에서 확정했습니다."
+      },
+      {
+        "n": 7,
+        "title": "기존 조건에 분석 근거 연결",
+        "condition": "유효한 판정이 없는 기존 조건에만 검토한 코드 후보를 연결할 수 있고 기존 판정은 유지된다.",
+        "check": "검증이 끝난 조건과 근거가 없는 조건에 각각 코드 후보를 연결해 본다. 기존 판정은 유지되고 원문이 일치하는 미판정 조건만 연결되는지 확인한다.",
+        "reason": "기존 검증 기록과 활성 근거를 검사하고 같은 조건에 대한 중복 연결 및 코드 원문 식별값 불일치를 차단한다.",
+        "candidate": {
+          "file": "desktop/discovery.mjs",
+          "start": 229,
+          "end": 238,
+          "digest": "43ce106543ee0ebe816b",
+          "method": "Codex",
+          "note": "기존 검증 기록과 활성 근거를 검사하고 같은 조건에 대한 중복 연결 및 코드 원문 식별값 불일치를 차단한다."
+        },
+        "actualLines": [
+          "      const status = judgment(p, old)",
+          "      if (targets.has(old.id) || status.tested || status.activePin || choice.code !== true)",
+          "        throw Error('기존 판정을 유지합니다. 근거가 필요한 조건 하나에만 코드를 연결하세요.')",
+          "      targets.add(old.id)",
+          "    } else newFeatures.push({ title, condition })",
+          "    let pin = null",
+          "    if (choice.code === true) {",
+          "      if (!q.candidate || q.candidate.digest !== choice.digest)",
+          "        throw Error('코드 원문을 확인하고 연결하세요.')",
+          "      const { file, start, end, digest, valid } = sourceRange(p, q.candidate)"
+        ],
+        "review": "이미 판정한 조건을 보호하고 중복 연결과 코드 버전 불일치를 차단합니다."
+      },
+      {
+        "n": 8,
+        "title": "웹 화면 실행과 캡처",
+        "condition": "프로젝트 실행 화면을 열어 조작하고 현재 상태를 캡처해 캔버스에서 확인할 수 있다.",
+        "check": "로컬 웹앱을 연결하고 화면을 조작한 뒤 캡처한다. 조작 결과가 캔버스에 나타나고 캡처 실패 시 재시도 안내가 표시되는지 확인한다.",
+        "reason": "실행 화면의 요소 정보를 조사하고 화면 이미지를 캡처하며 특정 초기 캡처 오류는 재시도한다. 조작 상태가 캔버스까지 전달되는 과정은 확인이 필요하다.",
+        "previous": "웹 화면 실행과 캡처",
+        "candidate": {
+          "file": "desktop/preview.mjs",
+          "start": 205,
+          "end": 214,
+          "digest": "f9d070202ad587bc0aa8",
+          "method": "Codex",
+          "note": "실행 화면의 요소 정보를 조사하고 화면 이미지를 캡처하며 특정 초기 캡처 오류는 재시도한다. 조작 상태가 캔버스까지 전달되는 과정은 확인이 필요하다."
+        },
+        "actualLines": [
+          "  async snap(wc) {",
+          "    const meta = await deadline(wc.executeJavaScriptInIsolatedWorld(347, [{ code: inspect }]))",
+          "    const capture = () => deadline(wc.capturePage(undefined, { stayHidden: true, stayAwake: true }))",
+          "    const image = await capture().catch(async (error) => {",
+          "      // Chromium can lose the first frame of a newly created hidden window.",
+          "      if (wc.isDestroyed() || !error.message?.includes('UnknownVizError')) throw error",
+          "      await wait(120)",
+          "      return capture()",
+          "    })",
+          "    if (image.isEmpty()) throw Error('화면 캡처에 실패했어요. 다시 시도해 주세요.')"
+        ],
+        "review": "요소 정보와 화면 이미지를 함께 수집하고 첫 캡처 오류를 재시도합니다. 화면 전환은 미리보기 시험에서 확인했습니다."
+      },
+      {
+        "n": 9,
+        "title": "캡처 갱신과 연결 복구",
+        "condition": "코드 변경 시 캡처를 갱신할 수 있고 실행 화면 연결에 실패하면 이전 캡처를 유지한 채 연결을 다시 설정할 수 있다.",
+        "check": "캡처를 만든 뒤 소스를 변경하여 갱신 버튼을 누른다. 이어서 서버를 중지하고 이전 캡처와 연결 확인 버튼이 표시되는지 확인한다.",
+        "reason": "오래된 캡처에는 갱신 요청 버튼을 제공하고 오류가 있는 기존 캡처에는 미리보기 설정을 여는 버튼을 표시한다.",
+        "candidate": {
+          "file": "src/Board.jsx",
+          "start": 382,
+          "end": 391,
+          "digest": "c90e0bc4728f065bea37",
+          "method": "Codex",
+          "note": "오래된 캡처에는 갱신 요청 버튼을 제공하고 오류가 있는 기존 캡처에는 미리보기 설정을 여는 버튼을 표시한다."
+        },
+        "actualLines": [
+          "        {s.outdated && !s.error && s.pic && (",
+          "          <button className=\"errbar\" onClick={() => run('capture', {}, '화면 갱신 중')}>",
+          "            코드 변경됨 · 캡처 갱신",
+          "          </button>",
+          "        )}",
+          "        {s.error && s.pic && (",
+          "          <button className=\"errbar\" onClick={() => modalOpen('preview')}>",
+          "            이전 캡처 표시 중 · 연결 확인",
+          "          </button>",
+          "        )}"
+        ],
+        "review": "오래된 캡처의 갱신과 연결 오류의 복구 버튼을 구분합니다."
+      },
+      {
+        "n": 10,
+        "title": "캔버스 확대와 축소",
+        "condition": "캔버스를 확대하거나 축소하고 화면에 맞는 크기로 되돌릴 수 있다.",
+        "check": "확대와 축소 버튼을 차례로 눌러 배율 변화를 확인하고 화면에 맞추기를 눌러 표시 범위가 초기화되는지 확인한다.",
+        "reason": "확대와 축소 버튼에 배율 변경 함수를 연결하고 현재 배율 표시와 화면 맞춤 버튼에서 초기화 함수를 호출한다.",
+        "candidate": {
+          "file": "src/Board.jsx",
+          "start": 432,
+          "end": 441,
+          "digest": "c90e0bc4728f065bea37",
+          "method": "Codex",
+          "note": "확대와 축소 버튼에 배율 변경 함수를 연결하고 현재 배율 표시와 화면 맞춤 버튼에서 초기화 함수를 호출한다."
+        },
+        "actualLines": [
+          "          <IconBtn icon={Minus} label=\"축소\" onClick={() => inc(1 / 1.15)} />",
+          "          <button className=\"percent\" onClick={reset} title=\"화면에 맞추기\">",
+          "            {Math.round(z * 100)}%",
+          "          </button>",
+          "          <IconBtn icon={Plus} label=\"확대\" onClick={() => inc(1.15)} />",
+          "          <i />",
+          "          <IconBtn icon={Maximize} label=\"화면에 맞추기\" onClick={reset} />",
+          "        </div>",
+          "      </div>",
+          "    </div>"
+        ],
+        "review": "배율을 1.15배 또는 역수로 바꿉니다. 화면 맞춤은 초기화 동작에 연결됩니다."
+      },
+      {
+        "n": 11,
+        "title": "캔버스 선택과 채팅",
+        "condition": "캔버스에서 선택한 요소의 이름과 위치가 AI 질문에 연결된다.",
+        "check": "서로 다른 요소를 선택해 같은 질문을 보낸다. 각 질문이 선택한 요소의 이름과 위치를 기준으로 처리되는지 확인한다.",
+        "reason": "선택 정보를 화면 및 프로젝트 정보와 함께 AI 요청 문맥에 포함한다. 클릭한 요소의 이름과 좌표를 수집하는 과정은 별도 확인이 필요하다.",
+        "previous": "캔버스 선택과 채팅",
+        "candidate": {
+          "file": "desktop/agent.mjs",
+          "start": 101,
+          "end": 110,
+          "digest": "c6c6c46df487225a814c",
+          "method": "Codex",
+          "note": "선택 정보를 화면 및 프로젝트 정보와 함께 AI 요청 문맥에 포함한다. 클릭한 요소의 이름과 좌표를 수집하는 과정은 별도 확인이 필요하다."
+        },
+        "actualLines": [
+          "      'evidence는 해당 동작을 직접 구현하는 snippets 항목의 id 하나입니다. 인터페이스 이름, 단순 import, 주석, 문서와 다른 기능은 근거가 아닙니다. 실제 구현이 없거나 모호하면 빈 문자열을 쓰세요. reason은 해당 발췌가 보여주는 동작과 확인할 점을 구체적으로 설명합니다. evidence를 제외한 문장에는 S1 같은 내부 식별자를 표시하지 마세요.',",
+          "      '기존 조건(existing)과 같은 동작이면 existing에 해당 번호를 넣고 같은 title을 사용하세요. 새 기능은 0입니다. 같은 기능을 중복 제안하지 마세요. route는 pages에 존재하는 관련 경로를 쓰고 불분명하면 / 입니다. 근거가 전혀 없으면 빈 배열을 반환하세요.',",
+          "      query,",
+          "    ].join('\\n')",
+          "  const s = p.screens.find((x) => x.id === p.selected)",
+          "  const context = {",
+          "    project: p.name,",
+          "    goal: p.goal,",
+          "    screen: s && { name: s.title, url: s.url, file: s.file },",
+          "    selection,"
+        ],
+        "review": "선택값을 질문 문맥에 넣습니다. 이름과 좌표를 수집하는 부분은 src/Board.jsx 98~110행에 있습니다."
+      },
+      {
+        "n": 12,
+        "title": "AI 완료 조건 제안",
+        "condition": "목표를 입력하면 AI가 완료 조건과 관련 화면, 확인 방법 및 시안을 제안하고 원하는 항목을 목표에 추가할 수 있다.",
+        "check": "새 목표를 입력해 제안을 요청한다. 기존 조건과의 중복 여부를 살피고 시안이 있는 항목에서 추가하고 시안 열기를 선택한다.",
+        "reason": "제안을 목표에 추가하거나 시안이 있을 때 추가와 함께 시안을 열도록 처리한다. AI가 목표와 실제 코드를 반영하는지는 결과 검토가 필요하다.",
+        "previous": "AI 완료 조건 제안",
+        "candidate": {
+          "file": "src/Layout.jsx",
+          "start": 151,
+          "end": 160,
+          "digest": "fb8757ec2c47d1df09c9",
+          "method": "Codex",
+          "note": "제안을 목표에 추가하거나 시안이 있을 때 추가와 함께 시안을 열도록 처리한다. AI가 목표와 실제 코드를 반영하는지는 결과 검토가 필요하다."
+        },
+        "actualLines": [
+          "        </button>",
+          "        <button className=\"secondary\" disabled={!!busy} onClick={() => accept()}>",
+          "          목표에 추가",
+          "        </button>",
+          "        {q.layout && (",
+          "          <button className=\"primary\" disabled={!!busy} onClick={() => accept(true)}>",
+          "            추가하고 시안 열기",
+          "          </button>",
+          "        )}",
+          "      </div>"
+        ],
+        "review": "목표 추가와 시안 열기 버튼입니다. 조건 생성·배치는 desktop/projects.mjs 321~344행을 함께 봐야 합니다."
+      },
+      {
+        "n": 13,
+        "title": "미구현 영역과 시안",
+        "condition": "화면에서 구현이 필요한 영역을 시안으로 구분하고 위치와 크기를 조정할 수 있다.",
+        "check": "화면 미구현 조건의 시안을 열고 영역을 드래그한 뒤 크기를 변경한다. 표시 영역과 좌표가 변경되고 다른 시안과의 배치가 적절한지 확인한다.",
+        "reason": "시안 영역에 위치 조정 핸들을 배치하고 포인터 입력 시 화면 크기를 구한다. 이동과 크기 변경의 최종 반영은 확인해야 한다.",
+        "previous": "미구현 영역과 시안",
+        "candidate": {
+          "file": "src/Layout.jsx",
+          "start": 71,
+          "end": 80,
+          "digest": "fb8757ec2c47d1df09c9",
+          "method": "Codex",
+          "note": "시안 영역에 위치 조정 핸들을 배치하고 포인터 입력 시 화면 크기를 구한다. 이동과 크기 변경의 최종 반영은 확인해야 한다."
+        },
+        "actualLines": [
+          "            </span>",
+          "          ))}",
+          "        <button",
+          "          type=\"button\"",
+          "          className=\"positionHandle\"",
+          "          aria-label=\"시안 위치 조정\"",
+          "          aria-description=\"화살표로 이동하고 Shift와 화살표로 크기를 바꿉니다.\"",
+          "          style={pos(box)}",
+          "          onPointerDown={(e) => {",
+          "            const { width, height } = e.currentTarget.parentElement.getBoundingClientRect()"
+        ],
+        "review": "조정 핸들과 입력 시작 부분입니다. 수정한 크기와 위치가 다시 열 때 유지되는지 앱에서 따로 검사했습니다."
+      },
+      {
+        "n": 14,
+        "title": "진행 표시와 중지",
+        "condition": "진행 중인 작업의 단계와 경과 시간을 확인하고 요청을 중지할 수 있다.",
+        "check": "AI 분석이나 이미지 생성을 시작해 단계와 경과 시간을 확인한다. 중지를 요청하고 작업이 종료되어 새 요청을 시작할 수 있는지 확인한다.",
+        "reason": "진행 중인 작업의 시작 시각을 기준으로 경과 시간을 매초 갱신한다. 중지 버튼과 실제 요청 취소의 연결은 별도 확인이 필요하다.",
+        "previous": "진행 표시와 중지",
+        "candidate": {
+          "file": "src/Work.jsx",
+          "start": 1,
+          "end": 10,
+          "digest": "0a87889cc8b2f1d10e8e",
+          "method": "Codex",
+          "note": "진행 중인 작업의 시작 시각을 기준으로 경과 시간을 매초 갱신한다. 중지 버튼과 실제 요청 취소의 연결은 별도 확인이 필요하다."
+        },
+        "actualLines": [
+          "import React, { useState, useEffect, useRef } from 'react'",
+          "import { ScanLine, Sparkles, Check } from 'lucide-react'",
+          "import { useDesk, Spin, pos } from './ui'",
+          "",
+          "export function WorkStatus({ compact = false }) {",
+          "  const { job, busy, progress } = useDesk(),",
+          "    [elapsed, tick] = useState(0)",
+          "  useEffect(() => {",
+          "    if (!job) return",
+          "    const t = setInterval(() => tick(Math.floor((Date.now() - job.started) / 1000)), 1000)"
+        ],
+        "review": "경과 시간의 초 단위 갱신입니다. 요청 중지와 입력 복귀는 별도 동작 시험에서 확인했습니다."
+      },
+      {
+        "n": 15,
+        "title": "변경안 검토와 적용",
+        "condition": "AI 변경안을 검토하고 적용을 선택한 후에만 파일과 실행 화면이 갱신된다.",
+        "check": "변경안을 생성한 뒤 적용 전 파일을 비교한다. 취소 시 원본이 유지되고 적용 시 파일과 화면이 갱신되며 원본이 달라졌을 때 적용이 중단되는지 확인한다.",
+        "reason": "변경안 검토 화면과 적용 후 안내는 확인되지만 일반 코드 변경을 승인 전까지 보류하고 원본을 검증하는 핵심 처리 과정은 발췌에 없다.",
+        "previous": "변경안 검토와 적용",
+        "candidate": null,
+        "review": "자동 분석에 승인 전 보류와 적용 코드가 포함되지 않았습니다. desktop/projects.mjs 754~760행의 변경안 일치 확인과 승인 후 저장을 직접 대조했습니다."
+      },
+      {
+        "n": 16,
+        "title": "이미지 생성과 부분 수정",
+        "condition": "Codex로 이미지를 생성하고 기존 이미지에서 선택한 영역을 수정한 뒤 결과를 적용할 수 있다.",
+        "check": "새 이미지를 요청하고 결과를 확인한다. 일부 영역을 선택해 수정 요청을 보낸 뒤 선택 영역 밖의 이미지 보존과 적용 결과를 확인한다.",
+        "reason": "이미지 요청에 참조 이미지 여부, 비율과 선택 영역을 전달하고 생성 결과 파일을 가져온다. 선택 영역 밖의 픽셀 보존은 별도 확인이 필요하다.",
+        "previous": "이미지 생성과 부분 수정",
+        "candidate": {
+          "file": "desktop/image-cli.mjs",
+          "start": 150,
+          "end": 159,
+          "digest": "263141bea39dd54e32b6",
+          "method": "Codex",
+          "note": "이미지 요청에 참조 이미지 여부, 비율과 선택 영역을 전달하고 생성 결과 파일을 가져온다. 선택 영역 밖의 픽셀 보존은 별도 확인이 필요하다."
+        },
+        "actualLines": [
+          "          return reject(Error('Codex 이미지 사용 한도에 도달했어요. 잠시 후 다시 시도하세요.'))",
+          "        if (code !== 0 || failed)",
+          "          return reject(Error('Codex가 이미지를 생성하지 못했어요. 로그인 및 CLI 버전을 확인하세요.'))",
+          "        resolve(session)",
+          "      })",
+          "      child.stdin.end(codexImagePrompt(text, !!reference, ratio, region))",
+          "    })",
+          "    if (signal.aborted) throw Error('이미지 생성을 중지했어요.')",
+          "    return resultFile(cliEnv.CODEX_HOME || path.join(cliEnv.HOME, '.codex'), thread, started)",
+          "  } finally {"
+        ],
+        "review": "참조 이미지와 선택 범위를 전달합니다. 영역 바깥 보존은 실제 결과 이미지의 모든 픽셀을 대조했습니다."
+      },
+      {
+        "n": 17,
+        "title": "이미지 적용 위치 재선택",
+        "condition": "이미지의 원본이나 삽입 위치가 달라지면 기존 위치 적용을 차단하고 새 위치를 선택하거나 파일로만 저장할 수 있다.",
+        "check": "이미지 미리보기를 만든 뒤 대상 소스를 변경한다. 기존 위치 적용이 거부되는지 확인하고 새 위치 선택과 PNG 파일 저장을 각각 시도한다.",
+        "reason": "이미지 위치 재지정 요청을 처리하고 기존 위치를 사용할 수 없으면 파일 저장용 대상으로 전환해 안내한다.",
+        "candidate": {
+          "file": "src/main.jsx",
+          "start": 421,
+          "end": 430,
+          "digest": "3c0b82f48111e40edf59",
+          "method": "Codex",
+          "note": "이미지 위치 재지정 요청을 처리하고 기존 위치를 사용할 수 없으면 파일 저장용 대상으로 전환해 안내한다."
+        },
+        "actualLines": [
+          "      ? await run('imageRetarget', { anchor, id: moving.id })",
+          "      : await run('imageTarget', { anchor })",
+          "    if (!response && item) {",
+          "      response = await run('imageTarget', { anchor: { screen: screen.id, onlyFile: true } })",
+          "      if (response) notify('처음 위치가 바뀌어 파일로만 저장할 수 있어요. 새 위치를 선택해 주세요.')",
+          "    }",
+          "    if (!response) return",
+          "    if (moving) {",
+          "      setTool('pointer')",
+          "      setStudio((prev) => ({ ...prev, target: response.image.target, preview: true }))"
+        ],
+        "review": "기존 위치를 쓰지 못할 때 파일 저장으로 전환하고 다른 위치를 선택하도록 안내합니다."
+      },
+      {
+        "n": 18,
+        "title": "기획과 버전 기록",
+        "condition": "선택한 완료 조건에서 기획 내용, 확인 방법, 연결 화면과 이전 검증 기록을 다시 볼 수 있다.",
+        "check": "조건별 기획과 확인 방법을 기록하고 동작 검증 후 내용을 변경한다. 해당 조건을 다시 열어 현재 기획과 이전 검증 기록을 확인한다.",
+        "reason": "선택한 조건의 기획 내용과 확인 방법을 표시하고 기본 화면 및 추가 연결 화면을 찾아 나열한다. 이전 버전 기록 조회는 추가 확인이 필요하다.",
+        "previous": "기획과 버전 기록",
+        "candidate": {
+          "file": "src/Inspector.jsx",
+          "start": 401,
+          "end": 410,
+          "digest": "80dd6e605141777d7106",
+          "method": "Codex",
+          "note": "선택한 조건의 기획 내용과 확인 방법을 표시하고 기본 화면 및 추가 연결 화면을 찾아 나열한다. 이전 버전 기록 조회는 추가 확인이 필요하다."
+        },
+        "actualLines": [
+          "      )}",
+          "      <h4>기획과 결정</h4>",
+          "      <p>{f.plan || '아직 정한 내용이 없어요. 대화의 기록 모드로 결정을 남기세요.'}</p>",
+          "      <h4>확인 방법</h4>",
+          "      <p>{f.check || '확인할 동작과 예상 결과를 정해 주세요.'}</p>",
+          "      <h4>연결한 화면</h4>",
+          "      {p.screens",
+          "        .filter((x) => x.id === f.screen || f.links?.some((a) => a.screen === x.id))",
+          "        .map((x) => (",
+          "          <div className=\"linked\" key={x.id}>"
+        ],
+        "review": "기획과 확인 방법, 연결 화면을 표시합니다. 버전별 기록은 src/Inspector.jsx 500~513행에서 확인됩니다."
+      },
+      {
+        "n": 19,
+        "title": "아키텍처 참조 관계",
+        "condition": "파일 경로를 검색하고 기준 파일에서 직접 참조하는 파일과 해당 파일을 참조하는 파일을 구분해 이동할 수 있다.",
+        "check": "로컬 import 관계가 알려진 프로젝트에서 기준 파일을 선택한다. 양방향 참조 목록을 실제 소스와 비교하고 연결된 파일을 눌러 기준이 변경되는지 확인한다.",
+        "reason": "기준 파일과 연결된 참조를 방향별로 표시하고 상대 파일을 선택할 수 있게 한다. 실제 로컬 import의 누락 여부는 소스와 대조해야 한다.",
+        "previous": "아키텍처 참조 관계",
+        "candidate": {
+          "file": "src/Graphs.jsx",
+          "start": 111,
+          "end": 120,
+          "digest": "cf622d778f569fdb7343",
+          "method": "Codex",
+          "note": "기준 파일과 연결된 참조를 방향별로 표시하고 상대 파일을 선택할 수 있게 한다. 실제 로컬 import의 누락 여부는 소스와 대조해야 한다."
+        },
+        "actualLines": [
+          "        <div className=\"lines\">",
+          "          {links.map(([a, b]) => (",
+          "            <button key={a + '|' + b} className=\"node\" onClick={() => select(a === key ? b : a)}>",
+          "              <strong>{a === key ? b : a}</strong>",
+          "              <small>{a === key ? '참조함 ↗' : '참조됨 ↙'}</small>",
+          "            </button>",
+          "          ))}",
+          "          {!links.length && <p className=\"hint\">파일 간 직접 참조를 찾지 못했어요.</p>}",
+          "        </div>",
+          "      </div>"
+        ],
+        "review": "참조 방향과 파일 선택을 보여 주는 코드입니다. 참조 추출은 desktop/references.mjs에서 확인했고 별도로 91건을 대조했습니다."
+      },
+      {
+        "n": 20,
+        "title": "마일스톤",
+        "condition": "완료 조건을 진행 단계별로 확인하고 확인 완료 수와 각 조건의 상세 화면에 접근할 수 있다.",
+        "check": "기획, 구현, 검증 필요, 확인 완료 상태의 조건을 준비한다. 마일스톤에서 단계별 배치와 완료 수를 확인하고 조건을 선택해 이동한다.",
+        "reason": "조건 상태를 먼저 정할 것, 구현과 연동, 실행 확인, 확인 완료의 네 단계로 분류한다. 단계별 수치와 이동 동작은 추가 확인이 필요하다.",
+        "previous": "마일스톤",
+        "candidate": {
+          "file": "src/Graphs.jsx",
+          "start": 121,
+          "end": 130,
+          "digest": "cf622d778f569fdb7343",
+          "method": "Codex",
+          "note": "조건 상태를 먼저 정할 것, 구현과 연동, 실행 확인, 확인 완료의 네 단계로 분류한다. 단계별 수치와 이동 동작은 추가 확인이 필요하다."
+        },
+        "actualLines": [
+          "    </div>",
+          "  )",
+          "}",
+          "function Tree() {",
+          "  const { p, f, total, done, pick, modalOpen, report } = useDesk()",
+          "  const stages = [",
+          "    ['먼저 정할 것', ['plan', 'design', 'unknown']],",
+          "    ['구현과 연동', ['build', 'backend', 'connect']],",
+          "    ['실행 확인', ['check', 'stale', 'failed']],",
+          "    ['확인 완료', ['verified']],"
+        ],
+        "review": "단계 4개를 정의합니다. 각 수치와 항목 이동은 화면에서 점검했습니다."
+      },
+      {
+        "n": 21,
+        "title": "AI 진척 분석과 인용",
+        "condition": "AI가 제안한 구현 코드 원문과 판단 이유를 확인하고 검토한 근거만 진척에 반영할 수 있다.",
+        "check": "코드 후보가 있는 기능과 없는 기능을 비교한다. 원문과 판단 이유를 확인한 뒤 일부 근거만 채택하여 미채택 제안이 집계에서 제외되는지 확인한다.",
+        "reason": "구현 코드 후보 유무를 구분하고 판단 이유와 해당 코드 발췌를 표시한다. 검토 확정 이후 집계 반영은 별도 확인이 필요하다.",
+        "previous": "AI 진척 분석과 인용",
+        "candidate": {
+          "file": "src/Discovery.jsx",
+          "start": 111,
+          "end": 120,
+          "digest": "d6cd6f9904fb4e7533cd",
+          "method": "Codex",
+          "note": "구현 코드 후보 유무를 구분하고 판단 이유와 해당 코드 발췌를 표시한다. 검토 확정 이후 집계 반영은 별도 확인이 필요하다."
+        },
+        "actualLines": [
+          "              </label>",
+          "            </>",
+          "          )}",
+          "          <section className=\"reviewSource\">",
+          "            <b>",
+          "              <Code2 size={16} /> {q.candidate ? '구현 코드 후보' : '코드 근거 미확인'}",
+          "            </b>",
+          "            <p>{q.reason || '원문과 연결되지 않았어요. 조건을 추가한 뒤 직접 확인하세요.'}</p>",
+          "            {q.candidate && <Excerpt range={range} />}",
+          "            {!disabled && q.candidate && ("
+        ],
+        "review": "제안 화면의 코드 표시만 뒷받침합니다. 기존 진척 분석의 인용 처리는 desktop/projects.mjs 309~318행을 함께 확인해야 합니다."
+      },
+      {
+        "n": 22,
+        "title": "진척률과 판단 근거",
+        "condition": "구현률, 검증률, 확인 필요 수치에서 산식과 조건별 코드 및 실행 근거를 확인할 수 있다.",
+        "check": "서로 다른 판정의 조건을 준비하고 각 진척 수치를 누른다. 해당 지표의 근거 목록과 계산 결과를 조건별 판정과 대조한다.",
+        "reason": "지표별 백분율을 표시하고 선택한 지표를 전달해 판단 근거 창을 연다. 전체 산식과 조건별 집계의 정확성은 확인해야 한다.",
+        "previous": "진척률과 판단 근거",
+        "candidate": {
+          "file": "src/ui.jsx",
+          "start": 131,
+          "end": 140,
+          "digest": "c3e93e9ca6b5fa2418e6",
+          "method": "Codex",
+          "note": "지표별 백분율을 표시하고 선택한 지표를 전달해 판단 근거 창을 연다. 전체 산식과 조건별 집계의 정확성은 확인해야 한다."
+        },
+        "actualLines": [
+          "export function Meter({ metric }) {",
+          "  const { report, modalOpen } = useDesk()",
+          "  const { value } = report[metric]",
+          "  const caption = metrics[metric]",
+          "  return (",
+          "    <button",
+          "      className={'sfMeter ' + metric}",
+          "      aria-label={caption + ' ' + value + '% 판단 근거'}",
+          "      title={caption + ' 판단 근거 보기'}",
+          "      onClick={() => modalOpen('ledger', { metric })}"
+        ],
+        "review": "지표를 누르면 해당 근거 창을 엽니다. 계산은 desktop/evidence.mjs 214~225행에서 따로 확인했습니다."
+      },
+      {
+        "n": 23,
+        "title": "변경 후 재확인",
+        "condition": "연결 파일이나 완료 조건이 변경되면 기존 근거가 만료되고 이전 판정이 진척 집계에서 제외된다.",
+        "check": "검증된 조건의 연결 파일을 수정하고 다시 분석한다. 재확인 상태와 변경 기록을 확인하고 다시 검증하기 전까지 이전 판정이 집계에 포함되지 않는지 확인한다.",
+        "reason": "유효하지 않은 구현 근거를 만료시키고 검증 기록이 무효화된 조건을 재확인 상태로 전환하며 변경 사유를 기록한다.",
+        "previous": "변경 후 재확인",
+        "candidate": {
+          "file": "desktop/analyze.mjs",
+          "start": 331,
+          "end": 340,
+          "digest": "184d6689f624aba8d0d7",
+          "method": "Codex",
+          "note": "유효하지 않은 구현 근거를 만료시키고 검증 기록이 무효화된 조건을 재확인 상태로 전환하며 변경 사유를 기록한다."
+        },
+        "actualLines": [
+          "    if (invalidPin) {",
+          "      pin.expired = true",
+          "      if (f.status === 'check') f.status = 'stale'",
+          "    }",
+          "    if (invalidProof) f.status = 'stale'",
+          "    if (invalidProof || invalidPin) record(p, f, '연결한 파일이나 조건이 변경되어 다시 확인이 필요해요.')",
+          "    if (tested && !invalidProof && !f.proof.scope) f.proof.scope = scope",
+          "  }",
+          "}",
+          "export function projectFrom(root, scan) {"
+        ],
+        "review": "무효화된 코드와 동작 근거를 재확인 상태로 전환합니다. 실제로 이전 17건에서 변경을 감지했습니다."
+      },
+      {
+        "n": 24,
+        "title": "동작 확인 결과 기록",
+        "condition": "조건별 실제 동작의 통과 또는 실패와 확인 내용을 기록할 수 있고 연결 파일이 없으면 통과 처리할 수 없다.",
+        "check": "조건의 동작 확인에서 실패와 통과 결과를 차례로 기록한다. 연결 파일을 제거한 뒤 통과를 시도해 기록이 차단되는지 확인한다.",
+        "reason": "직접 확인한 통과 여부와 메모를 검증 기록으로 전달하고 연결 파일이 누락된 조건의 통과 처리를 차단한다.",
+        "candidate": {
+          "file": "desktop/projects.mjs",
+          "start": 721,
+          "end": 730,
+          "digest": "41a7b6b44ce65f5a84f7",
+          "method": "Codex",
+          "note": "직접 확인한 통과 여부와 메모를 검증 기록으로 전달하고 연결 파일이 누락된 조건의 통과 처리를 차단한다."
+        },
+        "actualLines": [
+          "        )",
+          "          throw Error('확인하는 동안 연결 파일이 변경됐어요. 다시 분석한 뒤 동작을 확인하세요.')",
+          "        if (a.pass && f.files.some((file) => !p.scan.files[file]))",
+          "          throw Error('연결한 파일을 찾을 수 없어요. 기획 탭에서 파일 연결을 먼저 수정하세요.')",
+          "        proof(p, f, !!a.pass, trim(a.note), '직접 확인')",
+          "        break",
+          "      case 'decide':",
+          "        decide(p, f, a.kind)",
+          "        break",
+          "      case 'demoEdit':"
+        ],
+        "review": "연결된 파일이 사라진 경우 통과 저장을 거부하고 결과와 메모를 기록합니다."
+      }
+    ]
+  },
+  "trial": {
+    "at": "2026-12-26T05:07:49.775Z",
+    "type": "isolated",
+    "title": "분석 제안 선택과 중복 방지",
+    "source": {
+      "file": "desktop/discovery.mjs",
+      "start": 219,
+      "end": 228,
+      "digest": "43ce106543ee0ebe816b",
+      "method": "Codex",
+      "note": "기능명, 완료 조건, 확인 방법과 화면의 유효성을 검사하고 기존 조건 및 이번에 추가할 조건과의 중복을 차단한다."
+    },
+    "rank": 6,
+    "added": 1,
+    "meters": [
+      "6%",
+      "0%",
+      "94%"
+    ],
+    "implemented": 1,
+    "verified": 0,
+    "remaining": 23,
+    "restart": true,
+    "originalUntouched": true
+  },
+  "restored": {
+    "at": "2026-12-26T05:07:46.874Z",
+    "restored": true,
+    "kept": 17,
+    "remaining": 24,
+    "goal": "Sideflow 1.4 · 프로젝트를 연결하고 AI와 작업하며 진척 근거를 확인한다",
+    "decisions": 0,
+    "meters": [
+      "0%",
+      "0%",
+      "100%"
+    ],
+    "conditions": [
+      {
+        "title": "폴더 연결과 복원",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "Git 저장소 연결",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "Codex·Claude 연결",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "웹 화면 실행과 캡처",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/analyze.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/image-tools.mjs",
+          "desktop/references.mjs",
+          "scripts/image-tools.cjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "캔버스 선택과 채팅",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/image-tools.mjs",
+          "desktop/references.mjs",
+          "scripts/image-tools.cjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "AI 완료 조건 제안",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "미구현 영역과 시안",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "진행 표시와 중지",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "변경안 검토와 적용",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "이미지 생성과 부분 수정",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "기획과 버전 기록",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "기능 맵",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "아키텍처 참조 관계",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "마일스톤",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "AI 진척 분석과 인용",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "진척률과 판단 근거",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/analyze.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/image-tools.mjs",
+          "desktop/references.mjs",
+          "scripts/image-tools.cjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      },
+      {
+        "title": "변경 후 재확인",
+        "status": "unknown",
+        "weight": 1,
+        "changed": [
+          "desktop/agent.mjs",
+          "desktop/analyze.mjs",
+          "desktop/projects.mjs",
+          "src/Evidence.jsx",
+          "src/Pages.jsx",
+          "src/main.jsx",
+          "desktop/discovery.mjs",
+          "desktop/references.mjs",
+          "src/Discovery.jsx"
+        ],
+        "reason": "이전 근거가 현재 조건·파일 또는 실행 화면과 일치하지 않아요. 다시 확인하세요."
+      }
+    ]
+  },
+  "rerun": {
+    "at": "2026-12-26T05:08:32.124Z",
+    "profile": "isolated QA",
+    "goal": "Sideflow 1.4 · 프로젝트를 연결하고 AI와 작업하며 진척 근거를 확인한다",
+    "before": [
+      0,
+      0,
+      100
+    ],
+    "reviewedCode": [
+      100,
+      0,
+      0
+    ],
+    "verified": [
+      100,
+      100,
+      0
+    ],
+    "restored": [
+      100,
+      100,
+      0
+    ],
+    "items": [
+      {
+        "title": "폴더 연결과 복원",
+        "condition": "폴더를 분석하고 앱을 다시 열면 같은 프로젝트로 돌아온다.",
+        "check": "실제 Sideflow 폴더와 재실행 시의 프로젝트 식별자를 대조한다.",
+        "file": "desktop/projects.mjs",
+        "start": 385,
+        "end": 391,
+        "note": "같은 경로는 다시 열고 새 경로는 스캔해 등록합니다.",
+        "result": "원본 Sideflow 폴더를 연결했습니다. 앱을 종료하고 다시 실행한 뒤 프로젝트 식별자와 이전 조건 17건, 보류한 제안이 유지됐습니다.",
+        "files": [
+          "원본",
+          "C32",
+          "P28",
+          "C107",
+          "P15",
+          "C117",
+          "P23",
+          "복원"
+        ],
+        "digest": "41a7b6b44ce65f5a84f7",
+        "lines": [
+          "    if (op === 'connect') {",
+          "      const root = fs.realpathSync(a.root)",
+          "      const match = this.all.list.find((m) => m.root === root)",
+          "      if (match) return this.open(match.id)",
+          "      this.progress('소스와 화면을 찾고 있어요')",
+          "      const fresh = projectFrom(root, await analyze(root))",
+          "      fresh.git = await gitInfo(root)"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 원본 Sideflow 폴더를 연결했습니다. 앱을 종료하고 다시 실행한 뒤 프로젝트 식별자와 이전 조건 17건, 보류한 제안이 유지됐습니다.\n전체 테스트 2회 및 원본 점검 · 원본, C32, P28, C107, P15, C117, P23, 복원"
+      },
+      {
+        "title": "Git 저장소 연결",
+        "condition": "공개 원격 저장소를 받고 재연결해도 로컬 수정을 유지한다.",
+        "check": "없는 브랜치 오류 후 master를 받아 수정하고 같은 저장소를 다시 연다.",
+        "file": "desktop/main.mjs",
+        "start": 170,
+        "end": 180,
+        "note": "기존 폴더의 원격 주소와 브랜치가 일치할 때 그 프로젝트를 다시 엽니다.",
+        "result": "실제 공개 저장소 octocat/Hello-World에서 잘못된 브랜치를 거절했습니다. 재연결 후 같은 폴더의 README 변경이 남았습니다.",
+        "files": [
+          "C78",
+          "C79",
+          "E3",
+          "C80",
+          "P36",
+          "P39"
+        ],
+        "digest": "e5c4341e743346aefe90",
+        "lines": [
+          "        if (op === 'clone') {",
+          "          if (params.project !== projects.p?.id) throw Error('현재 프로젝트가 변경됐어요.')",
+          "          const repo = repository(params.url),",
+          "            branch = branchName(params.branch)",
+          "          const known = projects.all.list.find((m) => matchesRepo(m.git, repo, branch))",
+          "          if (known && matchesRepo(await gitInfo(known.root), repo, branch))",
+          "            return await projects.request(",
+          "              'switch',",
+          "              { project: params.project, id: known.id },",
+          "              controller.signal,",
+          "            )"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 실제 공개 저장소 octocat/Hello-World에서 잘못된 브랜치를 거절했습니다. 재연결 후 같은 폴더의 README 변경이 남았습니다.\n전체 테스트 2회 및 원본 점검 · C78, C79, E3, C80, P36, P39"
+      },
+      {
+        "title": "Codex·Claude 연결",
+        "condition": "설정에서 두 계정을 확인하고 재시작해도 선택을 유지한다.",
+        "check": "로그인된 계정으로 전환하고 앱을 매번 다시 연다.",
+        "file": "src/Pages.jsx",
+        "start": 43,
+        "end": 51,
+        "note": "각 CLI의 로그인 상태에 따라 연결과 계정 선택을 구분합니다.",
+        "result": "두 CLI에서 ChatGPT와 Claude.ai 로그인을 확인했습니다. 별도 프로필에서 앱을 재실행하며 Codex → Claude → Codex 순서로 선택이 복원됐습니다.",
+        "files": [
+          "P33",
+          "P37",
+          "E2",
+          "P35"
+        ],
+        "digest": "3fad4b2b6e5609e211e2",
+        "lines": [
+          "  const { connections, run, busy, fileChanges } = useDesk()",
+          "  const state = connections.accounts[id]",
+          "  const selected = connections.provider === id",
+          "  const enabled = selected && state?.ready",
+          "  const missing = state?.kind === 'CLI 설치 필요'",
+          "  const action = missing ? 'installGuide' : state?.ready ? 'selectProvider' : 'login'",
+          "  const choose = () =>",
+          "    run(",
+          "      action,"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 두 CLI에서 ChatGPT와 Claude.ai 로그인을 확인했습니다. 별도 프로필에서 앱을 재실행하며 Codex → Claude → Codex 순서로 선택이 복원됐습니다.\n전체 테스트 2회 및 원본 점검 · P33, P37, E2, P35"
+      },
+      {
+        "title": "웹 화면 실행과 캡처",
+        "condition": "웹 화면을 조작하고 캔버스로 가져온다.",
+        "check": "HTML 화면과 로컬 웹 서버에서 이동과 캡처 결과를 확인한다.",
+        "file": "desktop/preview.mjs",
+        "start": 271,
+        "end": 279,
+        "note": "실행 중인 웹 화면에서 주소와 로딩 상태를 확인한 뒤 캡처를 만듭니다.",
+        "result": "HTML 예제에서 390·768·1280px 화면을 확인했고 로컬 서버의 다른 경로로 이동한 뒤 화면을 가져왔습니다.",
+        "files": [
+          "P40",
+          "P42",
+          "P41",
+          "P43",
+          "P45"
+        ],
+        "digest": "f9d070202ad587bc0aa8",
+        "lines": [
+          "  async keep(p) {",
+          "    if (!this.view || this.view.failed || this.view.webContents.isLoadingMainFrame())",
+          "      throw Error('프로젝트의 실행 화면을 다시 열어 주세요.')",
+          "    const wc = this.view.webContents",
+          "    const url = new URL(wc.getURL())",
+          "    if (p.origin ? url.origin !== p.origin : url.protocol !== 'sf-local:' || url.hostname !== 'project')",
+          "      throw Error('프로젝트의 실행 화면을 다시 열어 주세요.')",
+          "    const pic = await this.snap(wc)",
+          "    const file = p.origin ? '' : decodeURIComponent(url.pathname.slice(1)) || 'index.html'"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · HTML 예제에서 390·768·1280px 화면을 확인했고 로컬 서버의 다른 경로로 이동한 뒤 화면을 가져왔습니다.\n전체 테스트 2회 및 원본 점검 · P40, P42, P41, P43, P45"
+      },
+      {
+        "title": "캔버스 선택과 채팅",
+        "condition": "클릭한 요소의 위치와 이름이 질문에 연결된다.",
+        "check": "버튼을 선택하고 전송한 질문의 대상과 식별자를 대조한다.",
+        "file": "src/Board.jsx",
+        "start": 98,
+        "end": 110,
+        "note": "선택한 요소의 좌표, 이름과 식별자를 대화 선택 상태에 전달합니다.",
+        "result": "예제에서 Buy 버튼을 선택하자 테스트용 CLI가 받은 질문에 #buy Buy가 포함됐습니다.",
+        "files": [
+          "P1",
+          "C3",
+          "P34",
+          "P4",
+          "C2",
+          "P2"
+        ],
+        "digest": "c90e0bc4728f065bea37",
+        "lines": [
+          "  function click(node) {",
+          "    const box = normalized(node, pic)",
+          "    const match = feats.find((q) => q.box && q.box.every((x, i) => Math.abs(x - box[i]) < 0.025))",
+          "    const area = {",
+          "      label: node.label,",
+          "      key: node.key,",
+          "      box,",
+          "      index: pic.nodes.indexOf(node),",
+          "      pic: pic.src,",
+          "      tag: node.tag,",
+          "    }",
+          "    pick(page.id, match?.id, false, area)",
+          "  }"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 예제에서 Buy 버튼을 선택하자 테스트용 CLI가 받은 질문에 #buy Buy가 포함됐습니다.\n전체 테스트 2회 및 원본 점검 · P1, C3, P34, P4, C2, P2"
+      },
+      {
+        "title": "AI 완료 조건 제안",
+        "condition": "연결한 AI가 목표와 코드를 읽고 완료 조건과 시안을 제안한다.",
+        "check": "실제 계정으로 제안을 받아 원본과 대조하고 조건을 채택한다.",
+        "file": "desktop/projects.mjs",
+        "start": 321,
+        "end": 344,
+        "note": "AI 응답에서 조건과 화면을 구분하고 기존 요소의 위치를 반영해 시안을 배치합니다.",
+        "result": "Codex와 Claude로 각각 결제 시안과 버튼 조건을 제안받아 확인했습니다. 채택 후 시안에서 구현 요청과 실행 검증까지 수행했습니다.",
+        "files": [
+          "A1",
+          "A2",
+          "P2",
+          "C4",
+          "P4",
+          "P5"
+        ],
+        "digest": "41a7b6b44ce65f5a84f7",
+        "lines": [
+          "    if (mode === 'plan') {",
+          "      const placed = []",
+          "      p.proposals = out.features",
+          "        .slice(0, 8)",
+          "        .filter((v) => v.title && v.condition)",
+          "        .map((v) => {",
+          "          const { completion, layout, citation, ...content } = v",
+          "          const route = /^\\/(?!\\/)[^\\\\?#]*$/.test(v.route) ? v.route : '/'",
+          "          const page = p.screens.find((s) => s.url === route)",
+          "          const occupied = occupiedFor(p, page).concat(",
+          "            placed.filter((q) => q.route === route).map((q) => q.box),",
+          "          )",
+          "          const preset = layoutFor(v, page, occupied)",
+          "          const q = {",
+          "            ...content,",
+          "            id: id(),",
+          "            route,",
+          "            files: v.files.filter((k) => Object.hasOwn(p.scan.files, k)),",
+          "            ...preset,",
+          "            values: estimates(completion, v.status),",
+          "            suggestion: citationFor(p, citation, name),",
+          "          }",
+          "          if (q.box) placed.push(q)",
+          "          return q"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · Codex와 Claude로 각각 결제 시안과 버튼 조건을 제안받아 확인했습니다. 채택 후 시안에서 구현 요청과 실행 검증까지 수행했습니다.\n전체 테스트 2회 및 원본 점검 · A1, A2, P2, C4, P4, P5"
+      },
+      {
+        "title": "미구현 영역과 시안",
+        "condition": "목표 시안에서 빈 영역을 구분하고 위치와 크기를 바꾼다.",
+        "check": "현재와 목표를 나란히 놓고 이동·크기 조절 후 다시 연다.",
+        "file": "src/Board.jsx",
+        "start": 164,
+        "end": 178,
+        "note": "실행 화면에서 찾지 못한 요소를 목표 시안의 별도 영역으로 표시합니다.",
+        "result": "예제 화면에서 목표에만 시안이 나타났고 드래그와 크기 조절 후 다시 열어 배치를 확인했습니다.",
+        "files": [
+          "P4",
+          "P5",
+          "P34",
+          "P46"
+        ],
+        "digest": "c90e0bc4728f065bea37",
+        "lines": [
+          "        {goal &&",
+          "          feats.map((q) => {",
+          "            if (!q.box) return null",
+          "            const blank = !pic || (visual(q) && !renderedBox(q, pic))",
+          "            return (",
+          "              <button",
+          "                key={q.id}",
+          "                title={q.title}",
+          "                className={",
+          "                  'hot ' +",
+          "                  (blank ? (q.layout ? 'blank planned ' : 'blank ') : '') +",
+          "                  (q.id === f?.id && !selection ? 'on' : '')",
+          "                }",
+          "                aria-label={q.title + ' 선택'}",
+          "                style={pos(q.box)}"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 예제 화면에서 목표에만 시안이 나타났고 드래그와 크기 조절 후 다시 열어 배치를 확인했습니다.\n전체 테스트 2회 및 원본 점검 · P4, P5, P34, P46"
+      },
+      {
+        "title": "진행 표시와 중지",
+        "condition": "작업 위치에 진행 상태가 나타나고 요청을 중지할 수 있다.",
+        "check": "요청 중 표시, 경과 시간, 중지 후 입력 복구를 확인한다.",
+        "file": "src/Work.jsx",
+        "start": 86,
+        "end": 96,
+        "note": "작업 종류와 선택한 영역에 따라 진행 표시를 배치합니다.",
+        "result": "지연시킨 테스트 응답으로 확대 시 작업 영역과 경과 시간을 확인했습니다. 중지 후 입력을 그대로 다시 사용할 수 있었습니다.",
+        "files": [
+          "P4",
+          "P6",
+          "P1"
+        ],
+        "digest": "0a87889cc8b2f1d10e8e",
+        "lines": [
+          "export function WorkArea({ feature, goal, compare }) {",
+          "  const { job, selection, studio, progress, busy } = useDesk()",
+          "  if (",
+          "    !job ||",
+          "    (compare && !goal) ||",
+          "    !['ai', 'imageCreate', 'imageApply', 'apply', 'demoEdit', 'demoCheck'].includes(job.op)",
+          "  )",
+          "    return null",
+          "  const image = job.op.startsWith('image')",
+          "  let area = image ? studio?.target?.box : job.mode === 'plan' ? null : selection?.box || feature?.box",
+          "  if (image && area && job.region) {"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 지연시킨 테스트 응답으로 확대 시 작업 영역과 경과 시간을 확인했습니다. 중지 후 입력을 그대로 다시 사용할 수 있었습니다.\n전체 테스트 2회 및 원본 점검 · P4, P6, P1"
+      },
+      {
+        "title": "변경안 검토와 적용",
+        "condition": "변경안을 검토한 다음에만 파일과 실행 화면을 갱신한다.",
+        "check": "보류·폐기·충돌 처리와 승인 후 파일 및 캡처를 대조한다.",
+        "file": "desktop/projects.mjs",
+        "start": 754,
+        "end": 760,
+        "note": "현재 검토한 변경안과 일치해야 소스를 저장하고 다시 분석합니다.",
+        "result": "테스트 제안으로 보류·폐기 후 원본 보존과 충돌 차단을 확인했습니다. 승인한 변경만 임시 프로젝트와 실행 화면에 반영됐습니다.",
+        "files": [
+          "P3",
+          "C11",
+          "C46",
+          "A1",
+          "A2"
+        ],
+        "digest": "41a7b6b44ce65f5a84f7",
+        "lines": [
+          "      case 'apply': {",
+          "        const changes = this.proposals.get(f.id)",
+          "        if (!changes || a.diffKey !== this.review(f.id).diffKey) throw Error('변경안을 다시 요청하세요.')",
+          "        this.progress('검토한 코드를 저장하고 있어요')",
+          "        applyChanges(p.root, changes)",
+          "        this.proposals.delete(f.id)",
+          "        await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용')"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 테스트 제안으로 보류·폐기 후 원본 보존과 충돌 차단을 확인했습니다. 승인한 변경만 임시 프로젝트와 실행 화면에 반영됐습니다.\n전체 테스트 2회 및 원본 점검 · P3, C11, C46, A1, A2"
+      },
+      {
+        "title": "이미지 생성과 부분 수정",
+        "condition": "Codex로 이미지를 생성·적용하고 선택한 부분만 다시 수정한다.",
+        "check": "실제 생성 결과를 적용한 뒤 선택 범위 안팎의 픽셀을 대조한다.",
+        "file": "desktop/images.mjs",
+        "start": 37,
+        "end": 48,
+        "note": "선택 영역과 참고 이미지를 생성 요청에 전달하고 결과를 해당 영역에만 합성합니다.",
+        "result": "두 차례 실제 Codex 이미지 생성 및 부분 편집을 실행했습니다. 지정한 영역 안에서만 픽셀이 달라졌고, 원본과 재선택한 새 파일을 확인했습니다.",
+        "files": [
+          "I1",
+          "P29",
+          "E1",
+          "C89"
+        ],
+        "digest": "6e02747bb9126539e733",
+        "lines": [
+          "  const generated = await generatePNG({",
+          "    text,",
+          "    ratio,",
+          "    reference: input,",
+          "    region,",
+          "    signal,",
+          "    progress: repo.progress,",
+          "  })",
+          "  if (signal.aborted) throw Error('이미지 생성을 중지했어요.')",
+          "  repo.progress('결과를 확인하고 있어요')",
+          "  const data = region ? combine(input, generated, region) : generated",
+          "  const image = remember(repo.folder, data)"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 두 차례 실제 Codex 이미지 생성 및 부분 편집을 실행했습니다. 지정한 영역 안에서만 픽셀이 달라졌고, 원본과 재선택한 새 파일을 확인했습니다.\n전체 테스트 2회 및 원본 점검 · I1, P29, E1, C89"
+      },
+      {
+        "title": "기획과 버전 기록",
+        "condition": "선택한 조건에서 기획 변경과 이전 검증 결과를 다시 본다.",
+        "check": "기획을 수정하고 실패와 재검증 결과가 함께 남는지 확인한다.",
+        "file": "src/Inspector.jsx",
+        "start": 500,
+        "end": 513,
+        "note": "변경 이력을 버전과 시각 순으로 보여주고 실행 결과를 함께 표시합니다.",
+        "result": "예제 조건에 기획과 확인 방법을 저장하고, 실패 후 재검증하자 두 결과를 포함한 버전 기록 5개가 보였습니다.",
+        "files": [
+          "P8",
+          "C112",
+          "C114",
+          "P46"
+        ],
+        "digest": "80dd6e605141777d7106",
+        "lines": [
+          "function Versions() {",
+          "  const { f, modalOpen } = useDesk()",
+          "  return (",
+          "    <div className=\"pad overflow\">",
+          "      {f.history.map((h) => (",
+          "        <div className=\"version\" key={h.id}>",
+          "          <small>",
+          "            v{h.version} · {stamp(h.at)}",
+          "          </small>",
+          "          <strong>{h.label}</strong>",
+          "          {(h.note || h.result) && <p>{h.note || h.result.note}</p>}",
+          "          {h.files && <p>{h.files.join(', ')}</p>}",
+          "          {h.before && h.after && (",
+          "            <button className=\"quick\" onClick={() => modalOpen('version', { h })}>"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 예제 조건에 기획과 확인 방법을 저장하고, 실패 후 재검증하자 두 결과를 포함한 버전 기록 5개가 보였습니다.\n전체 테스트 2회 및 원본 점검 · P8, C112, C114, P46"
+      },
+      {
+        "title": "기능 맵",
+        "condition": "화면과 연결된 조건을 선택하고 근거를 확인한다.",
+        "check": "맵에서 조건을 선택한 뒤 해당 조건의 판단 창을 열어 본다.",
+        "file": "src/Graphs.jsx",
+        "start": 27,
+        "end": 35,
+        "note": "화면별 조건 노드에서 선택 동작과 판단 근거 열기를 제공합니다.",
+        "result": "배포 앱에서 화면 노드를 통해 연결 조건으로 이동했고 맵의 상태 표시를 눌러 해당 조건의 근거를 확인했습니다.",
+        "files": [
+          "P26",
+          "P9",
+          "P24",
+          "P20"
+        ],
+        "digest": "cf622d778f569fdb7343",
+        "lines": [
+          "            <div className=\"lines\">",
+          "              {list.map((q) => (",
+          "                <div key={q.id} className={'node conditionNode ' + (q.id === f?.id ? 'sel' : '')}>",
+          "                  <button onClick={() => pick(s.id, q.id)}>",
+          "                    <b>{q.title}</b>",
+          "                    <State status={q.status} />",
+          "                  </button>",
+          "                  <EvidenceLink item={q} />",
+          "                </div>"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 배포 앱에서 화면 노드를 통해 연결 조건으로 이동했고 맵의 상태 표시를 눌러 해당 조건의 근거를 확인했습니다.\n전체 테스트 2회 및 원본 점검 · P26, P9, P24, P20"
+      },
+      {
+        "title": "아키텍처 참조 관계",
+        "condition": "소스 파일의 로컬 import를 그래프에서 빠짐없이 찾을 수 있다.",
+        "check": "src와 desktop의 정적 상대 경로 import를 구문 분석 결과와 대조한다.",
+        "file": "desktop/references.mjs",
+        "start": 27,
+        "end": 39,
+        "note": "구문 트리에서 모듈을 가져오거나 다시 내보내는 구문을 추적합니다. 여러 줄로 작성한 import도 같은 방식으로 추출합니다.",
+        "result": "원본 src와 desktop의 상대 경로 정적 import 91건이 모두 그래프에 있습니다. 이전 누락 4건을 각각 확인하고 코드까지 열었습니다.",
+        "files": [
+          "C125",
+          "P19",
+          "그래프",
+          "C126",
+          "C127",
+          "P26",
+          "원본"
+        ],
+        "digest": "626203333ca9944da5df",
+        "lines": [
+          "  const stack = [tree.program]",
+          "  while (stack.length) {",
+          "    const node = stack.pop()",
+          "    if (",
+          "      [",
+          "        'ImportDeclaration',",
+          "        'ExportNamedDeclaration',",
+          "        'ExportAllDeclaration',",
+          "        'ImportExpression',",
+          "      ].includes(node.type)",
+          "    )",
+          "      collect(literal(node.source))",
+          "    if (node.type === 'TSExternalModuleReference') collect(literal(node.expression))"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 원본 src와 desktop의 상대 경로 정적 import 91건이 모두 그래프에 있습니다. 이전 누락 4건을 각각 확인하고 코드까지 열었습니다.\n전체 테스트 2회 및 원본 점검 · C125, P19, 그래프, C126, C127, P26, 원본"
+      },
+      {
+        "title": "마일스톤",
+        "condition": "진행 단계별 조건과 확인한 수를 보고 해당 항목으로 이동한다.",
+        "check": "단계별 건수와 조건 선택, 세 수치의 근거 열기를 대조한다.",
+        "file": "src/Graphs.jsx",
+        "start": 124,
+        "end": 131,
+        "note": "조건을 결정 대기, 구현과 연동, 실행 확인, 확인 완료로 분류합니다.",
+        "result": "배포 앱에서 단계별 건수와 조건 선택을 확인했고 마일스톤에서도 진척 근거를 열었습니다.",
+        "files": [
+          "P26",
+          "C111",
+          "P20",
+          "P25"
+        ],
+        "digest": "cf622d778f569fdb7343",
+        "lines": [
+          "function Tree() {",
+          "  const { p, f, total, done, pick, modalOpen, report } = useDesk()",
+          "  const stages = [",
+          "    ['먼저 정할 것', ['plan', 'design', 'unknown']],",
+          "    ['구현과 연동', ['build', 'backend', 'connect']],",
+          "    ['실행 확인', ['check', 'stale', 'failed']],",
+          "    ['확인 완료', ['verified']],",
+          "  ]"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 배포 앱에서 단계별 건수와 조건 선택을 확인했고 마일스톤에서도 진척 근거를 열었습니다.\n전체 테스트 2회 및 원본 점검 · P26, C111, P20, P25"
+      },
+      {
+        "title": "AI 진척 분석과 인용",
+        "condition": "AI가 실제 구현 코드를 인용하고 검토한 근거만 반영한다.",
+        "check": "실제 계정의 인용과 원본을 대조하고 검토 전후 집계를 확인한다.",
+        "file": "desktop/projects.mjs",
+        "start": 309,
+        "end": 318,
+        "note": "진척 분석 결과에서 인용을 추출해 실제 파일과 대조한 뒤 후보로 제공합니다.",
+        "result": "실제 Codex와 Claude가 coupon.js의 계산식을 인용했습니다. 코드 검토 후에만 구현 근거로 집계됐고 파일 수정 후 이전 근거가 만료됐습니다.",
+        "files": [
+          "Q1",
+          "Q2",
+          "C67",
+          "P21"
+        ],
+        "digest": "41a7b6b44ce65f5a84f7",
+        "lines": [
+          "      return {",
+          "        assessment: {",
+          "          id: f.id,",
+          "          version: f.version,",
+          "          values,",
+          "          excluded: out.excluded,",
+          "          citation: citationFor(p, out.citation, name),",
+          "          reason: trim(out.reply, 1400),",
+          "          ...suggestion,",
+          "        },"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 실제 Codex와 Claude가 coupon.js의 계산식을 인용했습니다. 코드 검토 후에만 구현 근거로 집계됐고 파일 수정 후 이전 근거가 만료됐습니다.\n전체 테스트 2회 및 원본 점검 · Q1, Q2, C67, P21"
+      },
+      {
+        "title": "진척률과 판단 근거",
+        "condition": "세 수치에서 산식과 조건별 코드·실행 근거를 확인한다.",
+        "check": "규모를 조정하고 각 수치의 분자·분모와 포함 조건을 대조한다.",
+        "file": "desktop/evidence.mjs",
+        "start": 214,
+        "end": 225,
+        "note": "같은 조건은 한 번만 세고 지표별로 포함된 작업 규모를 전체 규모로 나눕니다.",
+        "result": "결제 예제에서 세 수치를 열었습니다. 기본 60·40·20%가 배점 조정 후 71·29·14%로 바뀌고 코드와 결과를 확인할 수 있었습니다.",
+        "files": [
+          "C62",
+          "C64",
+          "P21",
+          "P20",
+          "P22",
+          "C65",
+          "P8"
+        ],
+        "digest": "2779a690c3a336eb0ae7",
+        "lines": [
+          "export function reportFor(p) {",
+          "  const rows = [...new Map(p.features.map((f) => [f.id, f])).values()].map((f) => judgment(p, f))",
+          "  const total = rows.length,",
+          "    done = rows.filter((r) => r.verified).length",
+          "  const weight = rows.reduce((n, r) => n + r.weight, 0)",
+          "  const result = { rows, total, done, weight }",
+          "  for (const key of ['implemented', 'verified', 'unknown']) {",
+          "    const set = rows.filter((r) => r[key]),",
+          "      sum = set.reduce((n, r) => n + r.weight, 0)",
+          "    result[key] = { sum, count: set.length, value: weight ? percent((sum * 100) / weight) : null }",
+          "  }",
+          "  return result"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 결제 예제에서 세 수치를 열었습니다. 기본 60·40·20%가 배점 조정 후 71·29·14%로 바뀌고 코드와 결과를 확인할 수 있었습니다.\n전체 테스트 2회 및 원본 점검 · C62, C64, P21, P20, P22, C65, P8"
+      },
+      {
+        "title": "변경 후 재확인",
+        "condition": "근거에 연결된 파일이 바뀌면 기존 판정을 집계에서 뺀다.",
+        "check": "검증한 파일과 연결된 다른 파일을 수정한 뒤 이전 기록을 대조한다.",
+        "file": "desktop/analyze.mjs",
+        "start": 319,
+        "end": 337,
+        "note": "현재 파일 범위와 저장 당시의 범위를 비교해 이전 근거를 만료시킵니다.",
+        "result": "임시 프로젝트에서 연결 파일을 수정하자 해당 근거가 집계에서 빠졌습니다. 파일을 되돌려도 예전 검증 통과가 자동 복구되지 않았습니다.",
+        "files": [
+          "C68",
+          "P22",
+          "C66",
+          "C128",
+          "C76",
+          "P8",
+          "C58",
+          "P16"
+        ],
+        "digest": "184d6689f624aba8d0d7",
+        "lines": [
+          "export function expireEvidence(p) {",
+          "  for (const f of p.features) {",
+          "    const tested = f.status === 'verified' || f.status === 'failed'",
+          "    const pin = f.implementation",
+          "    if (!tested && (!pin || pin.expired)) continue",
+          "    const scope = scopeOf(p, f)",
+          "    const invalidProof =",
+          "      tested &&",
+          "      (!proofIsCurrent(p, f, scope) ||",
+          "        f.proof.pass !== (f.status === 'verified') ||",
+          "        (f.status === 'verified' && f.files.some((k) => !p.scan.files[k])))",
+          "    const invalidPin = pin && !pin.expired && pin.scope?.key !== scope.key",
+          "    if (invalidPin) {",
+          "      pin.expired = true",
+          "      if (f.status === 'check') f.status = 'stale'",
+          "    }",
+          "    if (invalidProof) f.status = 'stale'",
+          "    if (invalidProof || invalidPin) record(p, f, '연결한 파일이나 조건이 변경되어 다시 확인이 필요해요.')",
+          "    if (tested && !invalidProof && !f.proof.scope) f.proof.scope = scope"
+        ],
+        "evidence": "1.5.0 격리된 QA 프로필 · 임시 프로젝트에서 연결 파일을 수정하자 해당 근거가 집계에서 빠졌습니다. 파일을 되돌려도 예전 검증 통과가 자동 복구되지 않았습니다.\n전체 테스트 2회 및 원본 점검 · C68, P22, C66, C128, C76, P8, C58, P16"
+      }
+    ],
+    "originalUntouched": true
+  },
+  "criteria": [
+    {
+      "area": "폴더 연결",
+      "score": 5,
+      "checks": [
+        {
+          "code": "1.1",
+          "target": "실제 원본 선택",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "원본",
+              "observation": "실제 앱에서 Sideflow 원본 폴더 연결, 현재 작업 공간 대조 및 AI 분석"
+            }
+          ]
+        },
+        {
+          "code": "1.2",
+          "target": "파일 및 화면 탐색",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C32",
+              "group": "core",
+              "number": 32,
+              "name": "extracts page conventions, route declarations, titles and API references without non-pages"
+            },
+            {
+              "id": "P28",
+              "group": "packaged",
+              "number": 28,
+              "name": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder"
+            }
+          ]
+        },
+        {
+          "code": "1.3",
+          "target": "같은 경로 재사용",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C107",
+              "group": "core",
+              "number": 107,
+              "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project"
+            },
+            {
+              "id": "P15",
+              "group": "packaged",
+              "number": 15,
+              "name": "discover · Git repository defaults to Claude after a switch, works in compact window, reconnect and restart reuse review"
+            }
+          ]
+        },
+        {
+          "code": "1.4",
+          "target": "오프라인 복구",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C117",
+              "group": "core",
+              "number": 117,
+              "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity"
+            },
+            {
+              "id": "P28",
+              "group": "packaged",
+              "number": 28,
+              "name": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder"
+            }
+          ]
+        },
+        {
+          "code": "1.5",
+          "target": "재실행 복원",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C107",
+              "group": "core",
+              "number": 107,
+              "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project"
+            },
+            {
+              "id": "P23",
+              "group": "packaged",
+              "number": 23,
+              "name": "end to end · both demo choices, verification, reset, project switch, restart and recovery"
+            },
+            {
+              "id": "복원",
+              "observation": "배포 앱의 원래 프로필과 임시 프로필에서 재실행 및 보류 제안 유지 확인"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "Git 연결",
+      "score": 5,
+      "checks": [
+        {
+          "code": "2.1",
+          "target": "HTTPS·SSH 검증",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C78",
+              "group": "core",
+              "number": 78,
+              "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups"
+            },
+            {
+              "id": "C79",
+              "group": "core",
+              "number": 79,
+              "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal"
+            }
+          ]
+        },
+        {
+          "code": "2.2",
+          "target": "실제 공개 저장소",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "E3",
+              "group": "extra",
+              "number": 3,
+              "name": "remote · public Git clone, branch error recovery and reopening without touching the working copy"
+            }
+          ]
+        },
+        {
+          "code": "2.3",
+          "target": "브랜치 오류 복구",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "E3",
+              "group": "extra",
+              "number": 3,
+              "name": "remote · public Git clone, branch error recovery and reopening without touching the working copy"
+            }
+          ]
+        },
+        {
+          "code": "2.4",
+          "target": "재연결 시 로컬 변경 보존",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "E3",
+              "group": "extra",
+              "number": 3,
+              "name": "remote · public Git clone, branch error recovery and reopening without touching the working copy"
+            },
+            {
+              "id": "C80",
+              "group": "core",
+              "number": 80,
+              "name": "Git connection · known destination reused, branch and remote conflicts preserve local work"
+            },
+            {
+              "id": "P36",
+              "group": "packaged",
+              "number": 36,
+              "name": "project page · default Git form, validation, path picker, existing origin, deduplication and local changes"
+            }
+          ]
+        },
+        {
+          "code": "2.5",
+          "target": "전송 취소",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P39",
+              "group": "packaged",
+              "number": 39,
+              "name": "Git connection · stop interrupts a live transfer and removes only the temporary download"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "AI 설정",
+      "score": 5,
+      "checks": [
+        {
+          "code": "3.1",
+          "target": "설정 페이지",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P33",
+              "group": "packaged",
+              "number": 33,
+              "name": "navigation · panels, grouped sidebar, screen picker, global search and settings"
+            },
+            {
+              "id": "P37",
+              "group": "packaged",
+              "number": 37,
+              "name": "navigation · native menu and compact layout keep settings, Git and folder pages accessible"
+            }
+          ]
+        },
+        {
+          "code": "3.2",
+          "target": "두 CLI 상태 확인",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "E2",
+              "group": "extra",
+              "number": 2,
+              "name": "live accounts · restart restores Claude, switching back restores Codex"
+            }
+          ]
+        },
+        {
+          "code": "3.3",
+          "target": "로그인 실패 복구",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P35",
+              "group": "packaged",
+              "number": 35,
+              "name": "settings · signed out, login failure and retry, switch provider, persist and retain message authors"
+            }
+          ]
+        },
+        {
+          "code": "3.4",
+          "target": "공급자 전환",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P35",
+              "group": "packaged",
+              "number": 35,
+              "name": "settings · signed out, login failure and retry, switch provider, persist and retain message authors"
+            },
+            {
+              "id": "E2",
+              "group": "extra",
+              "number": 2,
+              "name": "live accounts · restart restores Claude, switching back restores Codex"
+            }
+          ]
+        },
+        {
+          "code": "3.5",
+          "target": "선택 복원",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "E2",
+              "group": "extra",
+              "number": 2,
+              "name": "live accounts · restart restores Claude, switching back restores Codex"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "웹 미리보기",
+      "score": 5,
+      "checks": [
+        {
+          "code": "4.1",
+          "target": "HTML 캡처",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P40",
+              "group": "packaged",
+              "number": 40,
+              "name": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize"
+            }
+          ]
+        },
+        {
+          "code": "4.2",
+          "target": "화면 크기 변경",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P40",
+              "group": "packaged",
+              "number": 40,
+              "name": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize"
+            }
+          ]
+        },
+        {
+          "code": "4.3",
+          "target": "로컬 서버",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P42",
+              "group": "packaged",
+              "number": 42,
+              "name": "server · connect once, block a second origin, capture a new SPA route and disconnect"
+            }
+          ]
+        },
+        {
+          "code": "4.4",
+          "target": "경로 이동",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P41",
+              "group": "packaged",
+              "number": 41,
+              "name": "preview · live navigation to a Korean filename reuses its existing screen"
+            },
+            {
+              "id": "P42",
+              "group": "packaged",
+              "number": 42,
+              "name": "server · connect once, block a second origin, capture a new SPA route and disconnect"
+            }
+          ]
+        },
+        {
+          "code": "4.5",
+          "target": "오류 복구",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P43",
+              "group": "packaged",
+              "number": 43,
+              "name": "server · errors are visible, stale captures do not impersonate a new one and recovery works"
+            },
+            {
+              "id": "P45",
+              "group": "packaged",
+              "number": 45,
+              "name": "preview · navigating to a missing page cannot replace a valid screenshot with an error"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "캔버스와 채팅",
+      "score": 5,
+      "checks": [
+        {
+          "code": "5.1",
+          "target": "요소 이름",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P1",
+              "group": "packaged",
+              "number": 1,
+              "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry"
+            },
+            {
+              "id": "C3",
+              "group": "core",
+              "number": 3,
+              "name": "read-only CLI call passes the selected element and isolates screen conversations"
+            }
+          ]
+        },
+        {
+          "code": "5.2",
+          "target": "선택 좌표",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C3",
+              "group": "core",
+              "number": 3,
+              "name": "read-only CLI call passes the selected element and isolates screen conversations"
+            },
+            {
+              "id": "P34",
+              "group": "packaged",
+              "number": 34,
+              "name": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal"
+            }
+          ]
+        },
+        {
+          "code": "5.3",
+          "target": "질문 대상 전달",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P1",
+              "group": "packaged",
+              "number": 1,
+              "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry"
+            },
+            {
+              "id": "P4",
+              "group": "packaged",
+              "number": 4,
+              "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action"
+            }
+          ]
+        },
+        {
+          "code": "5.4",
+          "target": "조건별 대화 분리",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C2",
+              "group": "core",
+              "number": 2,
+              "name": "prompt scopes the conversation to current screen/feature and bounds prior messages"
+            },
+            {
+              "id": "P2",
+              "group": "packaged",
+              "number": 2,
+              "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts"
+            }
+          ]
+        },
+        {
+          "code": "5.5",
+          "target": "선택 해제",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P34",
+              "group": "packaged",
+              "number": 34,
+              "name": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "AI 조건 제안",
+      "score": 5,
+      "checks": [
+        {
+          "code": "6.1",
+          "target": "실제 Codex",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "A1",
+              "group": "live",
+              "number": 1,
+              "name": "codex test/workflow.mjs"
+            }
+          ]
+        },
+        {
+          "code": "6.2",
+          "target": "실제 Claude",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "A2",
+              "group": "live",
+              "number": 2,
+              "name": "claude test/workflow.mjs"
+            }
+          ]
+        },
+        {
+          "code": "6.3",
+          "target": "목표별 조건",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P2",
+              "group": "packaged",
+              "number": 2,
+              "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts"
+            },
+            {
+              "id": "C4",
+              "group": "core",
+              "number": 4,
+              "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes"
+            }
+          ]
+        },
+        {
+          "code": "6.4",
+          "target": "화면 배치",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P4",
+              "group": "packaged",
+              "number": 4,
+              "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action"
+            },
+            {
+              "id": "P5",
+              "group": "packaged",
+              "number": 5,
+              "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout"
+            }
+          ]
+        },
+        {
+          "code": "6.5",
+          "target": "수락 전 미집계",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C4",
+              "group": "core",
+              "number": 4,
+              "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes"
+            },
+            {
+              "id": "P2",
+              "group": "packaged",
+              "number": 2,
+              "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "시안",
+      "score": 5,
+      "checks": [
+        {
+          "code": "7.1",
+          "target": "빈 영역 표시",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P4",
+              "group": "packaged",
+              "number": 4,
+              "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action"
+            },
+            {
+              "id": "P5",
+              "group": "packaged",
+              "number": 5,
+              "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout"
+            }
+          ]
+        },
+        {
+          "code": "7.2",
+          "target": "나란히 비교",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P34",
+              "group": "packaged",
+              "number": 34,
+              "name": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal"
+            }
+          ]
+        },
+        {
+          "code": "7.3",
+          "target": "위치 이동",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P5",
+              "group": "packaged",
+              "number": 5,
+              "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout"
+            }
+          ]
+        },
+        {
+          "code": "7.4",
+          "target": "크기 수정",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P5",
+              "group": "packaged",
+              "number": 5,
+              "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout"
+            }
+          ]
+        },
+        {
+          "code": "7.5",
+          "target": "재열기",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P5",
+              "group": "packaged",
+              "number": 5,
+              "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout"
+            },
+            {
+              "id": "P46",
+              "group": "packaged",
+              "number": 46,
+              "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "진행 표시",
+      "score": 5,
+      "checks": [
+        {
+          "code": "8.1",
+          "target": "작업 위치",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P4",
+              "group": "packaged",
+              "number": 4,
+              "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action"
+            },
+            {
+              "id": "P6",
+              "group": "packaged",
+              "number": 6,
+              "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom"
+            }
+          ]
+        },
+        {
+          "code": "8.2",
+          "target": "경과 표시",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P6",
+              "group": "packaged",
+              "number": 6,
+              "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom"
+            }
+          ]
+        },
+        {
+          "code": "8.3",
+          "target": "동작 줄이기",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P6",
+              "group": "packaged",
+              "number": 6,
+              "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom"
+            }
+          ]
+        },
+        {
+          "code": "8.4",
+          "target": "중지",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P6",
+              "group": "packaged",
+              "number": 6,
+              "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom"
+            }
+          ]
+        },
+        {
+          "code": "8.5",
+          "target": "입력 복원",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P1",
+              "group": "packaged",
+              "number": 1,
+              "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry"
+            },
+            {
+              "id": "P6",
+              "group": "packaged",
+              "number": 6,
+              "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "변경 적용",
+      "score": 5,
+      "checks": [
+        {
+          "code": "9.1",
+          "target": "차이 표시",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P3",
+              "group": "packaged",
+              "number": 3,
+              "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply"
+            }
+          ]
+        },
+        {
+          "code": "9.2",
+          "target": "원본 보호",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P3",
+              "group": "packaged",
+              "number": 3,
+              "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply"
+            },
+            {
+              "id": "C11",
+              "group": "core",
+              "number": 11,
+              "name": "empty edits, malformed suggestions and rejected replacements do not modify project files"
+            }
+          ]
+        },
+        {
+          "code": "9.3",
+          "target": "변경 충돌",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P3",
+              "group": "packaged",
+              "number": 3,
+              "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply"
+            },
+            {
+              "id": "C46",
+              "group": "core",
+              "number": 46,
+              "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes"
+            }
+          ]
+        },
+        {
+          "code": "9.4",
+          "target": "실제 적용",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P3",
+              "group": "packaged",
+              "number": 3,
+              "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply"
+            },
+            {
+              "id": "A1",
+              "group": "live",
+              "number": 1,
+              "name": "codex test/workflow.mjs"
+            },
+            {
+              "id": "A2",
+              "group": "live",
+              "number": 2,
+              "name": "claude test/workflow.mjs"
+            }
+          ]
+        },
+        {
+          "code": "9.5",
+          "target": "화면 갱신",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P3",
+              "group": "packaged",
+              "number": 3,
+              "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply"
+            },
+            {
+              "id": "A1",
+              "group": "live",
+              "number": 1,
+              "name": "codex test/workflow.mjs"
+            },
+            {
+              "id": "A2",
+              "group": "live",
+              "number": 2,
+              "name": "claude test/workflow.mjs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "이미지",
+      "score": 5,
+      "checks": [
+        {
+          "code": "10.1",
+          "target": "실제 생성",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "I1",
+              "group": "images",
+              "number": 1,
+              "name": "images · generate, review, apply, reselect, edit a region and preserve the original"
+            }
+          ]
+        },
+        {
+          "code": "10.2",
+          "target": "적용 전 확인",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P29",
+              "group": "packaged",
+              "number": 29,
+              "name": "images · generate, review, apply, reselect, edit a region and preserve the original"
+            },
+            {
+              "id": "I1",
+              "group": "images",
+              "number": 1,
+              "name": "images · generate, review, apply, reselect, edit a region and preserve the original"
+            }
+          ]
+        },
+        {
+          "code": "10.3",
+          "target": "재선택",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P29",
+              "group": "packaged",
+              "number": 29,
+              "name": "images · generate, review, apply, reselect, edit a region and preserve the original"
+            },
+            {
+              "id": "E1",
+              "group": "extra",
+              "number": 1,
+              "name": "image storage · restart with pending draft, apply to sample SVG slot, restart and reselect the PNG"
+            }
+          ]
+        },
+        {
+          "code": "10.4",
+          "target": "부분 수정",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "I1",
+              "group": "images",
+              "number": 1,
+              "name": "images · generate, review, apply, reselect, edit a region and preserve the original"
+            },
+            {
+              "id": "P29",
+              "group": "packaged",
+              "number": 29,
+              "name": "images · generate, review, apply, reselect, edit a region and preserve the original"
+            }
+          ]
+        },
+        {
+          "code": "10.5",
+          "target": "영역 밖 픽셀 보존",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C89",
+              "group": "core",
+              "number": 89,
+              "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions"
+            },
+            {
+              "id": "I1",
+              "group": "images",
+              "number": 1,
+              "name": "images · generate, review, apply, reselect, edit a region and preserve the original"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "기획·이력",
+      "score": 5,
+      "checks": [
+        {
+          "code": "11.1",
+          "target": "결정 저장",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P8",
+              "group": "packaged",
+              "number": 8,
+              "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck"
+            },
+            {
+              "id": "C112",
+              "group": "core",
+              "number": 112,
+              "name": "planning notes, failed checks, passes, edits and stale checks retain their history"
+            }
+          ]
+        },
+        {
+          "code": "11.2",
+          "target": "조건 편집",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P8",
+              "group": "packaged",
+              "number": 8,
+              "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck"
+            }
+          ]
+        },
+        {
+          "code": "11.3",
+          "target": "실패·통과 이력",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C112",
+              "group": "core",
+              "number": 112,
+              "name": "planning notes, failed checks, passes, edits and stale checks retain their history"
+            },
+            {
+              "id": "P8",
+              "group": "packaged",
+              "number": 8,
+              "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck"
+            }
+          ]
+        },
+        {
+          "code": "11.4",
+          "target": "제외·복원",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C114",
+              "group": "core",
+              "number": 114,
+              "name": "archive and restore preserve decisions and verification evidence but require rechecking"
+            },
+            {
+              "id": "P8",
+              "group": "packaged",
+              "number": 8,
+              "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck"
+            }
+          ]
+        },
+        {
+          "code": "11.5",
+          "target": "이전 기록 유지",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P46",
+              "group": "packaged",
+              "number": 46,
+              "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart"
+            },
+            {
+              "id": "C114",
+              "group": "core",
+              "number": 114,
+              "name": "archive and restore preserve decisions and verification evidence but require rechecking"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "기능 맵",
+      "score": 5,
+      "checks": [
+        {
+          "code": "12.1",
+          "target": "화면별 목록",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P26",
+              "group": "packaged",
+              "number": 26,
+              "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones"
+            }
+          ]
+        },
+        {
+          "code": "12.2",
+          "target": "조건 이동",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P26",
+              "group": "packaged",
+              "number": 26,
+              "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones"
+            }
+          ]
+        },
+        {
+          "code": "12.3",
+          "target": "조건 추가",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P26",
+              "group": "packaged",
+              "number": 26,
+              "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones"
+            }
+          ]
+        },
+        {
+          "code": "12.4",
+          "target": "다중 화면 연결",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P9",
+              "group": "packaged",
+              "number": 9,
+              "name": "multi-screen · associate, jump, unlink and retain proof across both screen views"
+            },
+            {
+              "id": "P24",
+              "group": "packaged",
+              "number": 24,
+              "name": "end to end · multiple gaps and one shared condition across two screens"
+            }
+          ]
+        },
+        {
+          "code": "12.5",
+          "target": "근거 열기",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P20",
+              "group": "packaged",
+              "number": 20,
+              "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "아키텍처",
+      "score": 5,
+      "checks": [
+        {
+          "code": "13.1",
+          "target": "기존 누락 4건 복구",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C125",
+              "group": "core",
+              "number": 125,
+              "name": "graph · full static import inventory includes the four previously missing Sideflow links"
+            },
+            {
+              "id": "P19",
+              "group": "packaged",
+              "number": 19,
+              "name": "architecture · connect original Sideflow sources, inspect all four recovered edges and follow to real code"
+            },
+            {
+              "id": "그래프",
+              "observation": "src 및 desktop의 상대 경로 import 전수 대조, 누락됐던 4건과 원문 이동 확인"
+            }
+          ]
+        },
+        {
+          "code": "13.2",
+          "target": "전체 정적 import 대조",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C125",
+              "group": "core",
+              "number": 125,
+              "name": "graph · full static import inventory includes the four previously missing Sideflow links"
+            },
+            {
+              "id": "그래프",
+              "observation": "src 및 desktop의 상대 경로 import 전수 대조, 누락됐던 4건과 원문 이동 확인"
+            }
+          ]
+        },
+        {
+          "code": "13.3",
+          "target": "문자열·주석 제외",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C126",
+              "group": "core",
+              "number": 126,
+              "name": "graph · multiline imports, type imports, re-exports, CJS and lazy modules omit comment and string traps"
+            }
+          ]
+        },
+        {
+          "code": "13.4",
+          "target": "TS 및 재내보내기",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C126",
+              "group": "core",
+              "number": 126,
+              "name": "graph · multiline imports, type imports, re-exports, CJS and lazy modules omit comment and string traps"
+            },
+            {
+              "id": "C127",
+              "group": "core",
+              "number": 127,
+              "name": "graph · TS without JSX, JSX assets, server imports, API routes, fallback and dynamic paths"
+            }
+          ]
+        },
+        {
+          "code": "13.5",
+          "target": "그래프에서 원문 열기",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P19",
+              "group": "packaged",
+              "number": 19,
+              "name": "architecture · connect original Sideflow sources, inspect all four recovered edges and follow to real code"
+            },
+            {
+              "id": "P26",
+              "group": "packaged",
+              "number": 26,
+              "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones"
+            },
+            {
+              "id": "원본",
+              "observation": "실제 앱에서 Sideflow 원본 폴더 연결, 현재 작업 공간 대조 및 AI 분석"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "마일스톤",
+      "score": 5,
+      "checks": [
+        {
+          "code": "14.1",
+          "target": "단계별 집계",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P26",
+              "group": "packaged",
+              "number": 26,
+              "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones"
+            }
+          ]
+        },
+        {
+          "code": "14.2",
+          "target": "조건 선택",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P26",
+              "group": "packaged",
+              "number": 26,
+              "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones"
+            }
+          ]
+        },
+        {
+          "code": "14.3",
+          "target": "추가",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P26",
+              "group": "packaged",
+              "number": 26,
+              "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones"
+            },
+            {
+              "id": "C111",
+              "group": "core",
+              "number": 111,
+              "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify"
+            }
+          ]
+        },
+        {
+          "code": "14.4",
+          "target": "수치 클릭",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P20",
+              "group": "packaged",
+              "number": 20,
+              "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution"
+            }
+          ]
+        },
+        {
+          "code": "14.5",
+          "target": "좁은 창",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P20",
+              "group": "packaged",
+              "number": 20,
+              "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution"
+            },
+            {
+              "id": "P25",
+              "group": "packaged",
+              "number": 25,
+              "name": "layout · captures, toolbar bounds, graphs, verification and keyboard shortcuts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "AI 근거 분석",
+      "score": 5,
+      "checks": [
+        {
+          "code": "15.1",
+          "target": "실제 Codex 인용",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "Q1",
+              "group": "citations",
+              "number": 1,
+              "name": "evidence · Codex locates a real implementation, quoted lines require review and a source edit expires them"
+            }
+          ]
+        },
+        {
+          "code": "15.2",
+          "target": "실제 Claude 인용",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "Q2",
+              "group": "citations",
+              "number": 2,
+              "name": "evidence · Claude locates a real implementation, quoted lines require review and a source edit expires them"
+            }
+          ]
+        },
+        {
+          "code": "15.3",
+          "target": "중복·허위 거절",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C67",
+              "group": "core",
+              "number": 67,
+              "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records"
+            }
+          ]
+        },
+        {
+          "code": "15.4",
+          "target": "승인 전 미집계",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P21",
+              "group": "packaged",
+              "number": 21,
+              "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency"
+            },
+            {
+              "id": "Q1",
+              "group": "citations",
+              "number": 1,
+              "name": "evidence · Codex locates a real implementation, quoted lines require review and a source edit expires them"
+            },
+            {
+              "id": "Q2",
+              "group": "citations",
+              "number": 2,
+              "name": "evidence · Claude locates a real implementation, quoted lines require review and a source edit expires them"
+            }
+          ]
+        },
+        {
+          "code": "15.5",
+          "target": "변경 감지",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "Q1",
+              "group": "citations",
+              "number": 1,
+              "name": "evidence · Codex locates a real implementation, quoted lines require review and a source edit expires them"
+            },
+            {
+              "id": "Q2",
+              "group": "citations",
+              "number": 2,
+              "name": "evidence · Claude locates a real implementation, quoted lines require review and a source edit expires them"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "진척 지표",
+      "score": 5,
+      "checks": [
+        {
+          "code": "16.1",
+          "target": "분모·중복",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C62",
+              "group": "core",
+              "number": 62,
+              "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator"
+            }
+          ]
+        },
+        {
+          "code": "16.2",
+          "target": "가중치 계산",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C64",
+              "group": "core",
+              "number": 64,
+              "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions"
+            },
+            {
+              "id": "P21",
+              "group": "packaged",
+              "number": 21,
+              "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency"
+            }
+          ]
+        },
+        {
+          "code": "16.3",
+          "target": "상세 코드",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P20",
+              "group": "packaged",
+              "number": 20,
+              "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution"
+            },
+            {
+              "id": "P22",
+              "group": "packaged",
+              "number": 22,
+              "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation"
+            }
+          ]
+        },
+        {
+          "code": "16.4",
+          "target": "실패 우선",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C65",
+              "group": "core",
+              "number": 65,
+              "name": "evidence · unverified code is not a pass and the latest failed check wins"
+            },
+            {
+              "id": "P8",
+              "group": "packaged",
+              "number": 8,
+              "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck"
+            }
+          ]
+        },
+        {
+          "code": "16.5",
+          "target": "빈 목표 처리",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C62",
+              "group": "core",
+              "number": 62,
+              "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "근거 만료",
+      "score": 5,
+      "checks": [
+        {
+          "code": "17.1",
+          "target": "직접 파일 변경",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C68",
+              "group": "core",
+              "number": 68,
+              "name": "evidence · file edits between viewing and saving block both code and manual proof"
+            },
+            {
+              "id": "P22",
+              "group": "packaged",
+              "number": 22,
+              "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation"
+            }
+          ]
+        },
+        {
+          "code": "17.2",
+          "target": "간접 의존 변경",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C66",
+              "group": "core",
+              "number": 66,
+              "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert"
+            },
+            {
+              "id": "C128",
+              "group": "core",
+              "number": 128,
+              "name": "graph · changing only a dependency reached through multiline imports expires proof"
+            }
+          ]
+        },
+        {
+          "code": "17.3",
+          "target": "범위 교체",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C76",
+              "group": "core",
+              "number": 76,
+              "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review"
+            },
+            {
+              "id": "P8",
+              "group": "packaged",
+              "number": 8,
+              "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck"
+            }
+          ]
+        },
+        {
+          "code": "17.4",
+          "target": "복원 후 재확인",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C66",
+              "group": "core",
+              "number": 66,
+              "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert"
+            },
+            {
+              "id": "C76",
+              "group": "core",
+              "number": 76,
+              "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review"
+            }
+          ]
+        },
+        {
+          "code": "17.5",
+          "target": "검토 중 변경 차단",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C58",
+              "group": "core",
+              "number": 58,
+              "name": "discovery · changed disk invalidates confirmation, reanalysis uses fresh lines, stale provider cannot run"
+            },
+            {
+              "id": "P16",
+              "group": "packaged",
+              "number": 16,
+              "name": "discover · cancellation, quota retry, file edit during review and fresh approval"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "연결 자동 분석",
+      "score": 4,
+      "checks": [
+        {
+          "code": "18.1",
+          "target": "폴더 기본 실행",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P14",
+              "group": "packaged",
+              "number": 14,
+              "name": "discover · folder automatically analyzes, edits, selects evidence, defers, excludes, and counts only reviewed code"
+            },
+            {
+              "id": "D1",
+              "group": "discovery",
+              "number": 1,
+              "name": "discover · real Codex finds the coupon feature automatically and only a reviewed excerpt gets credit"
+            },
+            {
+              "id": "D2",
+              "group": "discovery",
+              "number": 2,
+              "name": "discover · real Claude finds the coupon feature automatically and only a reviewed excerpt gets credit"
+            },
+            {
+              "id": "원본",
+              "observation": "실제 앱에서 Sideflow 원본 폴더 연결, 현재 작업 공간 대조 및 AI 분석"
+            }
+          ]
+        },
+        {
+          "code": "18.2",
+          "target": "Git 기본 실행",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P15",
+              "group": "packaged",
+              "number": 15,
+              "name": "discover · Git repository defaults to Claude after a switch, works in compact window, reconnect and restart reuse review"
+            }
+          ]
+        },
+        {
+          "code": "18.3",
+          "target": "로그인 및 재시도",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P16",
+              "group": "packaged",
+              "number": 16,
+              "name": "discover · cancellation, quota retry, file edit during review and fresh approval"
+            },
+            {
+              "id": "P17",
+              "group": "packaged",
+              "number": 17,
+              "name": "discover · logged out connection enables setup or manual entry without a fabricated result"
+            }
+          ]
+        },
+        {
+          "code": "18.4",
+          "target": "전송 제한·끄기",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C52",
+              "group": "core",
+              "number": 52,
+              "name": "inventory · excerpts omit test, example, configuration, hidden and sensitive lines; Korean plans and scope are retained"
+            },
+            {
+              "id": "C53",
+              "group": "core",
+              "number": 53,
+              "name": "inventory · bounded input does not read the entire repository into the model context"
+            },
+            {
+              "id": "P19",
+              "group": "packaged",
+              "number": 19,
+              "name": "architecture · connect original Sideflow sources, inspect all four recovered edges and follow to real code"
+            }
+          ]
+        },
+        {
+          "code": "18.5",
+          "target": "실제 프로젝트에서 의미 있는 기능 포착",
+          "score": 0,
+          "reason": "실제 프로젝트에서 핵심 기능이 모두 포착되는지 보수적으로 평가했습니다. 기존 17개 중 기능 맵이 자동 제안에서 빠졌고 변경안 검토와 적용은 코드 후보가 없었습니다. 23개 발췌가 원본과 일치하더라도 일부는 버튼이나 입력 단계만 보여 주므로 기능 전체의 구현과 동작은 추가 확인이 필요합니다.",
+          "evidence": [
+            {
+              "id": "원본",
+              "observation": "실제 앱에서 Sideflow 원본 폴더 연결, 현재 작업 공간 대조 및 AI 분석"
+            },
+            {
+              "id": "검토",
+              "observation": "제안별 기능과 완료 조건, 코드 일치 및 의미 검토"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "제안 검토·확정",
+      "score": 5,
+      "checks": [
+        {
+          "code": "19.1",
+          "target": "코드 원문·행",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P14",
+              "group": "packaged",
+              "number": 14,
+              "name": "discover · folder automatically analyzes, edits, selects evidence, defers, excludes, and counts only reviewed code"
+            },
+            {
+              "id": "원본",
+              "observation": "실제 앱에서 Sideflow 원본 폴더 연결, 현재 작업 공간 대조 및 AI 분석"
+            }
+          ]
+        },
+        {
+          "code": "19.2",
+          "target": "내용 편집",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P14",
+              "group": "packaged",
+              "number": 14,
+              "name": "discover · folder automatically analyzes, edits, selects evidence, defers, excludes, and counts only reviewed code"
+            }
+          ]
+        },
+        {
+          "code": "19.3",
+          "target": "선택·제외",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P14",
+              "group": "packaged",
+              "number": 14,
+              "name": "discover · folder automatically analyzes, edits, selects evidence, defers, excludes, and counts only reviewed code"
+            }
+          ]
+        },
+        {
+          "code": "19.4",
+          "target": "검토한 코드만 집계",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P14",
+              "group": "packaged",
+              "number": 14,
+              "name": "discover · folder automatically analyzes, edits, selects evidence, defers, excludes, and counts only reviewed code"
+            },
+            {
+              "id": "분리",
+              "observation": "임시 프로필에서 실제 제안 1건 확정 후 집계, 재실행 및 기본 프로필 보존 확인"
+            }
+          ]
+        },
+        {
+          "code": "19.5",
+          "target": "원자적 확정·충돌 거절",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C57",
+              "group": "core",
+              "number": 57,
+              "name": "discovery · batch with malformed, duplicate, forged or mismatched selections leaves every selection uncommitted"
+            },
+            {
+              "id": "C58",
+              "group": "core",
+              "number": 58,
+              "name": "discovery · changed disk invalidates confirmation, reanalysis uses fresh lines, stale provider cannot run"
+            },
+            {
+              "id": "P16",
+              "group": "packaged",
+              "number": 16,
+              "name": "discover · cancellation, quota retry, file edit during review and fresh approval"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "area": "재연결·복원",
+      "score": 5,
+      "checks": [
+        {
+          "code": "20.1",
+          "target": "기존 목표 보존",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C59",
+              "group": "core",
+              "number": 59,
+              "name": "discovery · reconnect preserves a verified feature, custom size, goal and version, no duplicate credit"
+            },
+            {
+              "id": "원본",
+              "observation": "실제 앱에서 Sideflow 원본 폴더 연결, 현재 작업 공간 대조 및 AI 분석"
+            }
+          ]
+        },
+        {
+          "code": "20.2",
+          "target": "중복 방지",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C59",
+              "group": "core",
+              "number": 59,
+              "name": "discovery · reconnect preserves a verified feature, custom size, goal and version, no duplicate credit"
+            },
+            {
+              "id": "P18",
+              "group": "packaged",
+              "number": 18,
+              "name": "discover · existing match is preserved, explicit code confirmation after manual condition, no duplicate credit"
+            }
+          ]
+        },
+        {
+          "code": "20.3",
+          "target": "미확정 제안 복원",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "P15",
+              "group": "packaged",
+              "number": 15,
+              "name": "discover · Git repository defaults to Claude after a switch, works in compact window, reconnect and restart reuse review"
+            },
+            {
+              "id": "복원",
+              "observation": "배포 앱의 원래 프로필과 임시 프로필에서 재실행 및 보류 제안 유지 확인"
+            }
+          ]
+        },
+        {
+          "code": "20.4",
+          "target": "재분석·중지",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "C61",
+              "group": "core",
+              "number": 61,
+              "name": "discovery · cancellation, no account, malformed response, empty project never record work"
+            },
+            {
+              "id": "P16",
+              "group": "packaged",
+              "number": 16,
+              "name": "discover · cancellation, quota retry, file edit during review and fresh approval"
+            }
+          ]
+        },
+        {
+          "code": "20.5",
+          "target": "배포본 재실행 및 데이터 무결성",
+          "score": 1,
+          "evidence": [
+            {
+              "id": "E2",
+              "group": "extra",
+              "number": 2,
+              "name": "live accounts · restart restores Claude, switching back restores Codex"
+            },
+            {
+              "id": "복원",
+              "observation": "배포 앱의 원래 프로필과 임시 프로필에서 재실행 및 보류 제안 유지 확인"
+            },
+            {
+              "id": "분리",
+              "observation": "임시 프로필에서 실제 제안 1건 확정 후 집계, 재실행 및 기본 프로필 보존 확인"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "graph": [
+    {
+      "file": "src/Board.jsx",
+      "line": 20,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Board.jsx",
+      "line": 22,
+      "target": "src/Layout.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Board.jsx",
+      "line": 23,
+      "target": "src/Work.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Board.jsx",
+      "line": 24,
+      "target": "desktop/layout.mjs",
+      "found": true
+    },
+    {
+      "file": "src/Discovery.jsx",
+      "line": 14,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Discovery.jsx",
+      "line": 15,
+      "target": "src/Evidence.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Discovery.jsx",
+      "line": 16,
+      "target": "src/discovery.css",
+      "found": true
+    },
+    {
+      "file": "src/Evidence.jsx",
+      "line": 16,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Evidence.jsx",
+      "line": 17,
+      "target": "desktop/progress.mjs",
+      "found": true
+    },
+    {
+      "file": "src/Graphs.jsx",
+      "line": 13,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Graphs.jsx",
+      "line": 14,
+      "target": "desktop/progress.mjs",
+      "found": true
+    },
+    {
+      "file": "src/ImagePanel.jsx",
+      "line": 21,
+      "target": "src/Work.jsx",
+      "found": true
+    },
+    {
+      "file": "src/ImagePanel.jsx",
+      "line": 22,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Inspector.jsx",
+      "line": 24,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Inspector.jsx",
+      "line": 25,
+      "target": "src/ImagePanel.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Inspector.jsx",
+      "line": 26,
+      "target": "src/Evidence.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Inspector.jsx",
+      "line": 27,
+      "target": "src/Progress.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Inspector.jsx",
+      "line": 28,
+      "target": "src/Work.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Inspector.jsx",
+      "line": 29,
+      "target": "desktop/layout.mjs",
+      "found": true
+    },
+    {
+      "file": "src/Layout.jsx",
+      "line": 3,
+      "target": "desktop/layout.mjs",
+      "found": true
+    },
+    {
+      "file": "src/Layout.jsx",
+      "line": 5,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Modals.jsx",
+      "line": 15,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Modals.jsx",
+      "line": 17,
+      "target": "src/Evidence.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Modals.jsx",
+      "line": 18,
+      "target": "src/Layout.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Pages.jsx",
+      "line": 24,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Pages.jsx",
+      "line": 25,
+      "target": "src/Discovery.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Pages.jsx",
+      "line": 26,
+      "target": "src/Modals.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Progress.jsx",
+      "line": 3,
+      "target": "desktop/progress.mjs",
+      "found": true
+    },
+    {
+      "file": "src/Progress.jsx",
+      "line": 13,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Progress.jsx",
+      "line": 14,
+      "target": "src/Layout.jsx",
+      "found": true
+    },
+    {
+      "file": "src/Work.jsx",
+      "line": 3,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 26,
+      "target": "src/ui.jsx",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 27,
+      "target": "src/Board.jsx",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 28,
+      "target": "src/Graphs.jsx",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 29,
+      "target": "src/Inspector.jsx",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 30,
+      "target": "src/Modals.jsx",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 32,
+      "target": "src/Pages.jsx",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 33,
+      "target": "src/app.css",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 34,
+      "target": "src/pages.css",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 35,
+      "target": "src/images.css",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 36,
+      "target": "src/progress.css",
+      "found": true
+    },
+    {
+      "file": "src/main.jsx",
+      "line": 37,
+      "target": "src/evidence.css",
+      "found": true
+    },
+    {
+      "file": "src/ui.jsx",
+      "line": 13,
+      "target": "desktop/progress.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/agent.mjs",
+      "line": 4,
+      "target": "desktop/providers.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/agent.mjs",
+      "line": 6,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/agent.mjs",
+      "line": 8,
+      "target": "desktop/layout.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/agent.mjs",
+      "line": 9,
+      "target": "desktop/progress.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/analyze.mjs",
+      "line": 1,
+      "target": "desktop/references.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/analyze.mjs",
+      "line": 2,
+      "target": "desktop/progress.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/demo.mjs",
+      "line": 3,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/demo.mjs",
+      "line": 4,
+      "target": "desktop/evidence.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/demo.mjs",
+      "line": 5,
+      "target": "desktop/agent.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/discovery.mjs",
+      "line": 4,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/discovery.mjs",
+      "line": 5,
+      "target": "desktop/evidence.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/discovery.mjs",
+      "line": 6,
+      "target": "desktop/providers.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/discovery.mjs",
+      "line": 7,
+      "target": "desktop/agent.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/evidence.mjs",
+      "line": 1,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/evidence.mjs",
+      "line": 2,
+      "target": "desktop/layout.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/evidence.mjs",
+      "line": 3,
+      "target": "desktop/progress.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/image-cli.mjs",
+      "line": 5,
+      "target": "desktop/providers.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/image-pixels.mjs",
+      "line": 3,
+      "target": "desktop/image-tools.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/image-pixels.mjs",
+      "line": 4,
+      "target": "desktop/image-cli.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/image-pixels.mjs",
+      "line": 5,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/image-pixels.mjs",
+      "line": 6,
+      "target": "desktop/image-target.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/image-target.mjs",
+      "line": 2,
+      "target": "desktop/image-tools.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/image-target.mjs",
+      "line": 3,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/images.mjs",
+      "line": 3,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/images.mjs",
+      "line": 4,
+      "target": "desktop/agent.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/images.mjs",
+      "line": 5,
+      "target": "desktop/image-target.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/images.mjs",
+      "line": 6,
+      "target": "desktop/image-pixels.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/images.mjs",
+      "line": 7,
+      "target": "desktop/image-cli.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/main.mjs",
+      "line": 5,
+      "target": "desktop/preview.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/main.mjs",
+      "line": 6,
+      "target": "desktop/projects.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/main.mjs",
+      "line": 7,
+      "target": "desktop/providers.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/main.mjs",
+      "line": 8,
+      "target": "desktop/git.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/preview.mjs",
+      "line": 3,
+      "target": "desktop/locations.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/preview.mjs",
+      "line": 6,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 3,
+      "target": "desktop/analyze.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 18,
+      "target": "desktop/discovery.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 19,
+      "target": "desktop/demo.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 20,
+      "target": "desktop/agent.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 21,
+      "target": "desktop/locations.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 22,
+      "target": "desktop/git.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 23,
+      "target": "desktop/providers.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 24,
+      "target": "desktop/images.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 26,
+      "target": "desktop/progress.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 38,
+      "target": "desktop/evidence.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 46,
+      "target": "desktop/layout.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/projects.mjs",
+      "line": 47,
+      "target": "desktop/store.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/providers.mjs",
+      "line": 5,
+      "target": "desktop/store.mjs",
+      "found": true
+    },
+    {
+      "file": "desktop/references.mjs",
+      "line": 2,
+      "target": "desktop/image-tools.mjs",
+      "found": true
+    }
+  ]
+}

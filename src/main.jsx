@@ -1,0 +1,817 @@
+import { SidebarContent } from './Threads'
+import { ReviewQueue } from './Review'
+import AgentStatus from './AgentStatus'
+import React, { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react'
+import { CanvasCache } from './canvasCache.mjs'
+import { createRoot } from 'react-dom/client'
+import {
+  PanelLeft,
+  PanelRight,
+  LayoutGrid,
+  Workflow,
+  Network,
+  Milestone,
+  BookOpen,
+  Search,
+  Plus,
+  ChevronsUpDown,
+  ChevronDown,
+  ChevronRight,
+  PanelTop,
+  Camera,
+  RefreshCw,
+  Target,
+  CircleCheck,
+  Sparkles,
+  FolderPlus,
+  TriangleAlert,
+  FileCode2,
+  Settings,
+  CloudOff,
+} from 'lucide-react'
+import { Desk, State, useDesk, Mark, Jelly, IconBtn, Summary, Spin, forScreen, EvidenceLink } from './ui'
+import { Board } from './Board'
+import { Graphs } from './Graphs'
+import { Inspector } from './Inspector'
+import { Modals } from './Modals'
+import '@fontsource-variable/inter'
+import { Pages } from './Pages'
+import { providerNames } from '../desktop/provider-names.mjs'
+import './app.css'
+import './pages.css'
+import './images.css'
+import './progress.css'
+import './evidence.css'
+import './graphs.css'
+
+const api = window.aide
+const nav = [
+  ['board', '캔버스', LayoutGrid],
+  ['map', '기능 맵', Workflow],
+  ['arch', '아키텍처', Network],
+  ['tree', '마일스톤', Milestone],
+  ['planning', '기획·정책', BookOpen],
+  ['projects', '프로젝트', FolderPlus],
+  ['settings', '설정', Settings],
+]
+function Header() {
+  const { view, setView, modalOpen, toggleLeft, toggleRight, auth, page, navigate, busy } = useDesk()
+  const pageTab = { settings: 'settings', preview: 'settings', planning: 'planning' }
+  const current = page ? pageTab[page] || 'projects' : view
+  return (
+    <header className="titlebar">
+      <div className="brand">
+        {!page && <IconBtn icon={PanelLeft} label="사이드바 전환" onClick={toggleLeft} />}
+        <Mark />
+        <b>Aide</b>
+      </div>
+      <nav>
+        {nav.map(([key, title, Icon]) => (
+          <button
+            aria-pressed={current === key}
+            className={current === key ? 'active' : ''}
+            key={key}
+            disabled={!!busy}
+            onClick={() => {
+              if (['planning', 'projects', 'settings'].includes(key)) navigate(key)
+              else {
+                navigate(null)
+                setView(key)
+              }
+            }}
+          >
+            <Icon size={15} />
+            {title}
+          </button>
+        ))}
+      </nav>
+      <div className="actions">
+        <button className="account" onClick={() => navigate('settings')} title="AI 연결 설정">
+          <i className={auth.ready ? 'online' : ''} />
+          {auth.readOnly ? '읽기 전용' : auth.name}
+        </button>
+        {!page && (
+          <>
+            <IconBtn icon={Search} label="검색 (⌘K)" onClick={() => modalOpen('search')} />
+            <IconBtn icon={PanelRight} label="오른쪽 패널 전환" onClick={toggleRight} />
+          </>
+        )}
+      </div>
+    </header>
+  )
+}
+function Group({ name, children, add, action }) {
+  const [open, toggle] = useState(true)
+  return (
+    <section className="group">
+      <div className="ghead">
+        <button onClick={() => toggle(!open)}>
+          {open ? <ChevronDown /> : <ChevronRight />}
+          {name}
+        </button>
+        <IconBtn label={add} icon={Plus} onClick={action} />
+      </div>
+      {open && children}
+    </section>
+  )
+}
+function Sidebar() {
+  const {
+    p,
+    f,
+    s,
+    modalOpen,
+    pick,
+    connect,
+    refresh,
+    busy,
+    total,
+    reviewDiscovery,
+    discoveryStale,
+    startSetup,
+    view,
+    report,
+  } = useDesk()
+  return (
+    <aside className="sidebar">
+      <button className="project" onClick={connect}>
+        <b className="logo">{p.name.slice(0, 1).toUpperCase()}</b>
+        <strong className="ell">{p.name}</strong>
+        {p.demo && <span className="demo">예제</span>}
+        <ChevronsUpDown size={15} />
+      </button>
+      <SidebarContent key={p.id}>
+        <div className="overflow">
+          <div className="goalCard">
+            <div className="goalHeading">
+              <button className="goal" onClick={() => modalOpen('goals')}>
+                <span className="kicker">
+                  <Target size={14} />
+                  이번 목표
+                  <ChevronRight size={14} />
+                </span>
+                <strong>{p.goal || '이번 목표를 정해 보세요'}</strong>
+              </button>
+              <Jelly progress={report.verified.value} />
+            </div>
+            <Summary />
+          </div>
+          {!p.demo && <AgentStatus />}
+          {p.pendingSetup && !p.features.length && (
+            <button className="reviewNav" disabled={!!busy || p.offline} onClick={startSetup}>
+              <Sparkles size={15} />
+              AI 자동 설정 시작
+            </button>
+          )}
+          {p.automation && (
+            <button
+              className="autoSummary"
+              title="저장된 조작으로 다시 검증하기"
+              disabled={!!busy || p.offline}
+              onClick={() => refresh(false)}
+            >
+              <RefreshCw size={13} />
+              {busy && p.automation ? '작업 중' : '변경 감지 중'} · 자동 검사 {p.automation.passed} /{' '}
+              {p.automation.tests}
+            </button>
+          )}
+          {!p.demo && (
+            <button className="reviewNav" onClick={reviewDiscovery} disabled={!!busy || p.offline}>
+              <Sparkles size={15} />
+              {discoveryStale
+                ? 'AI 기능 다시 분석'
+                : p.discovery?.items.length
+                  ? 'AI 제안 검토'
+                  : 'AI 기능 분석'}
+              {!!p.discovery?.items.length && !discoveryStale && <b>{p.discovery.items.length}</b>}
+            </button>
+          )}
+          <ReviewQueue />
+          <Group name="화면 흐름" add="화면 추가" action={() => modalOpen('screen')}>
+            {p.screens.map((x) => (
+              <button
+                key={x.id}
+                title={x.url}
+                className={'navrow ' + (view === 'board' && s.id === x.id ? 'selected' : '')}
+                onClick={() => pick(x.id, x.chatDraft ? null : forScreen(p, x)[0]?.id, true)}
+              >
+                {x.scene && !x.auto ? <Camera size={16} /> : <PanelTop size={16} />}
+                <span className="ell">{x.title}</span>
+                {!x.pic && <CircleDashedIcon />}
+              </button>
+            ))}
+          </Group>
+          <Group name="완료 조건" add="완료 조건 추가" action={() => modalOpen('feature')}>
+            {p.features.map((q) => (
+              <div className={'navrow featureRow ' + (f === q ? 'chosen' : '')} key={q.id}>
+                <button
+                  aria-label={q.title}
+                  title={q.condition}
+                  onClick={() => pick(q.screen, q.id, true)}
+                >
+                  <State status={q.status} mini />
+                  <span className="ell">{q.title}</span>
+                </button>
+                <EvidenceLink item={q} compact />
+              </div>
+            ))}
+            {!!p.proposals.length && (
+              <button className="navrow" onClick={() => modalOpen('goals')}>
+                <Sparkles size={15} />
+                AI 제안 {p.proposals.length}개 검토
+              </button>
+            )}
+            {!total && !p.proposals.length && (
+              <button className="navrow" onClick={() => modalOpen('goals')}>
+                <Sparkles size={15} />
+                AI로 조건 제안받기
+              </button>
+            )}
+          </Group>
+          <button className="scanLink" onClick={() => modalOpen('analysis')}>
+            <FileCode2 size={15} />
+            분석 결과<small>{Object.keys(p.scan.files).length}개 파일</small>
+          </button>
+        </div>
+        <footer>
+          <button className="navrow" onClick={() => refresh(true)} disabled={!!busy}>
+            <RefreshCw size={15} />
+            변경 사항 분석
+          </button>
+          <button className="navrow connect" onClick={connect}>
+            <FolderPlus size={16} />
+            프로젝트 연결
+          </button>
+        </footer>
+      </SidebarContent>
+    </aside>
+  )
+}
+function CircleDashedIcon() {
+  return <span className="emptyDot" title="실행 화면 미확인" />
+}
+function initialMode(p) {
+  if (!p.focus && p.screens.find((s) => s.id === p.selected)?.chatDraft) return 'goal'
+  if (
+    p.features.some(
+      (f) => f.screen === p.selected && f.planSources && f.layout?.anchor && f.status === 'build',
+    )
+  )
+    return 'goal'
+  return p.automation && p.screens.length > 1 ? 'flow' : 'goal'
+}
+function App() {
+  const [data, update] = useState({}),
+    [connections, setConnections] = useState({ provider: 'codex', accounts: {} }),
+    [page, setPage] = useState(null),
+    [view, setView] = useState('board')
+  const [left, setLeft] = useState(true),
+    [right, setRight] = useState(true),
+    [tab, setTab] = useState('chat')
+  const [modal, setModal] = useState(null),
+    [job, setJob] = useState(null),
+    [busy, setBusy] = useState(''),
+    [tip, toast] = useState(''),
+    [error, fail] = useState('')
+  const [drafts, setDrafts] = useState({})
+  const [selection, setSelection] = useState(null),
+    [progress, report] = useState('')
+  const [tool, setTool] = useState('pointer'),
+    [mode, setMode] = useState('goal')
+  const [studio, setStudio] = useState(null)
+  const active = connections.provider
+  const auth = {
+    ...connections.accounts[active],
+    model: connections.models?.[active] || '',
+    fast: connections.fast === true,
+    provider: active,
+    name: providerNames[active] || 'AI',
+  }
+  const blocker = useRef(false),
+    authRequest = useRef(0),
+    current = useRef(),
+    timer = useRef()
+  const p = data.p,
+    s = p?.screens.find((t) => t.id === p.selected),
+    f = p?.features.find((q) => q.id === p.focus)
+  // Views are unmounted on navigation. Their snapshots belong to the open project.
+  const canvasCache = useMemo(
+    () => new CanvasCache(),
+    [p?.id, p?.origin, !!p?.offline, data.renderRevision],
+  )
+  useLayoutEffect(() => () => canvasCache.clear(), [canvasCache])
+  function notify(message) {
+    clearTimeout(timer.current)
+    toast(message)
+    timer.current = setTimeout(() => toast(''), 3700)
+  }
+  const run = useCallback(
+    async (op, args = {}, msg = '') => {
+      if (blocker.current) return null
+      blocker.current = true
+      report('')
+      fail('')
+      if (msg) {
+        setBusy(msg)
+        setJob({
+          op,
+          mode: args.mode,
+          text: args.text,
+          area: args.area,
+          region: args.region,
+          started: Date.now(),
+        })
+      }
+      try {
+        const r = await api.request(op, { ...args, project: current.current })
+        if (r.error) throw Error(r.error)
+        if (r.accounts) {
+          authRequest.current++
+          setConnections(r)
+          if (active !== r.provider)
+            update((prev) => ({ ...prev, fileChanges: undefined, diffKey: null }))
+        } else if (r.destination)
+          setConnections((prev) => ({
+            ...prev,
+            destination: r.destination,
+            ...(op === 'boot' ? { provider: r.provider } : {}),
+          }))
+        if (r.p) {
+          if (['add', 'switch', 'reset'].includes(op)) setPage(null)
+          if (r.p.recovered && current.current !== r.p.id) notify('이전 저장본에서 기록을 복원했어요.')
+          if (
+            ![
+              'agents',
+              'thread',
+              'select',
+              'saveScene',
+              'scan',
+              'source',
+              'ai',
+              'proof',
+              'record',
+              'undoPrototype',
+              'imageCreate',
+              'imageDiscard',
+              'imageRetarget',
+            ].includes(op)
+          )
+            setSelection(null)
+          if (
+            current.current !== r.p.id ||
+            [
+              'add',
+              'approve',
+              'link',
+              'screen',
+              'switch',
+              'connect',
+              'clone',
+              'resolveDiscovery',
+            ].includes(op)
+          ) {
+            setStudio(null)
+            setTab('chat')
+            setSelection(null)
+            setView('board')
+            if (op === 'approve') setRight(true)
+            setTool('pointer')
+            setMode(initialMode(r.p))
+          }
+          current.current = r.p.id
+          update(r)
+        }
+        return r
+      } catch (e) {
+        fail(e.message)
+        return null
+      } finally {
+        blocker.current = false
+        setJob(null)
+        setBusy('')
+        report('')
+      }
+    },
+    [active],
+  )
+  const refreshAuth = async () => {
+    const seq = ++authRequest.current
+    try {
+      const status = await api.request('status')
+      if (seq === authRequest.current && status.accounts) setConnections(status)
+    } catch {
+      if (seq === authRequest.current) fail('AI 연결을 확인하지 못했어요. 설정에서 다시 확인하세요.')
+    }
+  }
+  const navigate = useCallback((next) => {
+    if (blocker.current) return
+    fail('')
+    toast('')
+    setModal(null)
+    setPage(next)
+  }, [])
+  useEffect(() => {
+    const off = api.onProgress(report)
+    refreshAuth()
+    run('boot', {}, '작업 공간 여는 중')
+    const offNav = api.onNavigate((next) => {
+      if (next !== 'saveScene' && !document.querySelector('dialog[open],.live')) navigate(next)
+    })
+    return () => {
+      off()
+      offNav()
+    }
+  }, [])
+  const modalOpen = async (name, params = {}) => {
+    if (['settings', 'preview'].includes(name)) return navigate(name)
+    fail('')
+    if (name === 'ledger' && !p.offline) {
+      if (blocker.current) return
+      // Compare against disk again before disclosing the score's supporting records.
+      await run('scan', {}, '판단 근거 확인 중')
+    }
+    setModal({ name, ...params })
+  }
+  const close = () => {
+    setModal(null)
+    fail('')
+  }
+  useEffect(() => {
+    const key = (e) => {
+      if (modal || studio?.review || document.querySelector('dialog[open]')) return
+      if (page) {
+        if (e.key === 'Escape') navigate(null)
+        return
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        modalOpen('search')
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
+        e.preventDefault()
+        setLeft((x) => !x)
+      }
+      if (e.key === 'Escape') {
+        setSelection(null)
+        if (tab === 'image' && !blocker.current) setTab('chat')
+        setTool('pointer')
+        fail('')
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [modal, page, navigate, tab, studio?.review])
+  useEffect(() => {
+    if (!p || p.demo || p.offline || modal || busy || page) return
+    const watching = p.automation || !!data.observations?.entries.length
+    const auto = async () => {
+      if (document.hidden || blocker.current) return
+      if (watching && !(await api.request('dirty')).pending) return
+      const res = await run('scan', {}, watching ? '코드 변경 확인 및 재검증 중' : '')
+      if (res?.changed) {
+        setSelection(null)
+        notify(
+          p.automation
+            ? '코드 화면과 진척률을 갱신했어요.'
+            : '파일 ' + res.changed + '개 변경 · 확인 상태를 갱신했어요.',
+        )
+      }
+    }
+    const timer = setInterval(auto, watching ? 1100 : 60000)
+    window.addEventListener('focus', auto)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', auto)
+    }
+  }, [p?.id, p?.offline, !!p?.automation, !!data.observations?.entries.length, !!modal, !!busy, page])
+  useEffect(() => {
+    if (!p?.agents || p.offline) return
+    let stopped = false
+    const timer = setInterval(async () => {
+      if (blocker.current || document.hidden) return
+      const r = await api.request('agentUpdates', { project: p.id, revision: p.agents.revision })
+      if (!stopped && !blocker.current && r.p?.id === current.current)
+        update((prev) => (prev.p === p ? { ...prev, ...r } : prev))
+    }, 650)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
+  }, [p])
+  const refresh = async (capture) => {
+    const r = await run('scan', { capture, manual: true }, '변경 사항 분석 중')
+    if (r) notify(r.changed ? '파일 ' + r.changed + '개의 변경 사항을 반영했어요.' : '최신 상태예요.')
+  }
+  const openImage = async (area = selection, item = null, seed = '', screen = s) => {
+    if (blocker.current) return
+    if (selection?.prototype) setSelection(null)
+    const matches =
+      item?.appliedAt &&
+      screen.pic?.nodes?.findIndex((n) => n.imagePath?.endsWith(item.asset.split('/').at(-1)))
+    const anchor = item
+      ? item.appliedAt
+        ? {
+            screen: screen.id,
+            pic: screen.pic?.src,
+            index: matches >= 0 ? matches : null,
+            onlyFile: !(matches >= 0),
+          }
+        : item.target.anchor
+      : { screen: screen.id, pic: area?.pic || screen.pic?.src, index: area?.index, rect: area?.rect }
+    const moving =
+      tab === 'image' && area && !item && screen.images?.find((i) => i.id === studio?.id && !i.appliedAt)
+    let response = moving
+      ? await run('imageRetarget', { anchor, id: moving.id })
+      : await run('imageTarget', { anchor })
+    if (!response && item) {
+      response = await run('imageTarget', { anchor: { screen: screen.id, onlyFile: true } })
+      if (response) notify('처음 위치가 바뀌어 파일로만 저장할 수 있어요. 새 위치를 선택해 주세요.')
+    }
+    if (!response) return
+    if (moving) {
+      setTool('pointer')
+      setStudio((prev) => ({ ...prev, target: response.image.target, preview: true }))
+      return
+    }
+    setRight(true)
+    setTab('image')
+    setTool('pointer')
+    setStudio({
+      target: response.target,
+      id: item?.id,
+      draft: seed,
+      preview: !response.target.anchor.onlyFile,
+    })
+  }
+  const draftKey = (project) =>
+    [project.id, project.activeThread, project.focus || project.selected].join('/')
+  const focusMessage = () =>
+    requestAnimationFrame(() => document.querySelector('.composer textarea')?.focus())
+  async function changeThread(action, id, title) {
+    const r = await run('thread', { action, id, title })
+    if (!r) return
+    if (action === 'remove')
+      setDrafts((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).filter(([key]) => !key.startsWith(p.id + '/' + id + '/')),
+        ),
+      )
+    if (action === 'switch' || p.activeThread !== r.p.activeThread) {
+      setSelection(null)
+      setRight(true)
+      setView('board')
+      setTab('chat')
+      setMode(initialMode(r.p))
+      setTool('pointer')
+      focusMessage()
+    }
+    return r
+  }
+  async function inspectArea(area, destination) {
+    if (blocker.current) return
+    const feature = area.featureId || null
+    if (tab === 'image' && !destination) return pick(s.id, feature, false, area)
+    let project = p
+    if ((destination || tab !== 'chat') && (p.focus || null) !== feature) {
+      const r = await run('select', { screen: s.id, focus: feature })
+      if (!r) return
+      project = r.p
+    }
+    setSelection(area)
+    if (!destination) return
+    setRight(true)
+    setTab(destination)
+    if (destination === 'chat') {
+      const from = draftKey(p),
+        to = draftKey(project)
+      setDrafts((prev) => {
+        const result = { ...prev }
+        const transfer = from !== to && prev[from]?.text && !prev[to]?.text
+        if (transfer) delete result[from]
+        result[to] = { text: (transfer ? prev[from] : prev[to])?.text || '', attachment: area }
+        return result
+      })
+      focusMessage()
+    }
+  }
+  const pick = async (screen, focus, board = false, area = null) => {
+    const r = await run('select', { screen, focus })
+    if (!r) return
+    setSelection(area)
+    setRight(true)
+    if (tab === 'image' && area && !area.prototype && screen === s.id) await openImage(area)
+    else setTab('chat')
+    if (board) {
+      setView('board')
+      if (mode === 'flow' || (!focus && r.p.screens.find((x) => x.id === screen)?.chatDraft))
+        setMode('goal')
+    }
+    const t = r.p.screens.find((i) => i.id === screen)
+    if (
+      !t.pic &&
+      !t.error &&
+      !t.scene &&
+      (r.p.origin ||
+        (!r.p.demo && t.kind === 'html' && (r.p.scan.framework === 'HTML' || t.file === 'index.html')))
+    )
+      await run('capture', {}, '화면 불러오는 중')
+  }
+  const connect = () => navigate('projects')
+  const analyzeProject = (force = false) =>
+    run('discover', { provider: active, force }, 'AI가 기능을 분석하는 중')
+  const reviewDiscovery = async () => {
+    if (blocker.current) return
+    if (p.discovery && !(await run('scan', {}, '소스 확인 중'))) return
+    navigate('discovery')
+    if (!p.discovery) await analyzeProject()
+  }
+  const startSetup = async (online = false) => {
+    navigate(null)
+    const result = await run(
+      'automate',
+      { provider: active, online: online === true },
+      'AI 자동 설정 중',
+    )
+    if (result?.p) {
+      setMode(initialMode(result.p))
+      notify('완료 조건 ' + result.report.total + '개 설정 · 동작 ' + result.report.done + '개 통과')
+    }
+  }
+  const attach = async (remote, automatic, setup = 'auto', fresh = false, online = false) => {
+    const automate = automatic && setup === 'auto'
+    const r = await run(
+      remote ? 'clone' : 'connect',
+      { ...remote, automate, fresh },
+      remote ? 'Git 저장소 연결 중' : '프로젝트 연결 중',
+    )
+    if (!r?.p) return
+    if (r.p.portable?.restored) {
+      notify('프로젝트 기록에서 기획과 시안을 복원했어요. 검증은 다시 진행하세요.')
+      return navigate(null)
+    }
+    if (!automatic || r.p.demo || r.p.offline) return navigate(r.p.goal ? null : 'projectGoal')
+    if (automate) {
+      if (r.p.automation || r.p.features.length) return navigate(null)
+      return startSetup(online)
+    }
+    navigate('discovery')
+    await analyzeProject()
+  }
+  if (!p)
+    return (
+      <div className="splash">
+        <Mark size={80} />
+        <h2>Aide</h2>
+        {error ? (
+          <>
+            <p>{error}</p>
+            <button className="primary" onClick={() => run('boot', {}, '다시 여는 중')}>
+              다시 열기
+            </button>
+          </>
+        ) : (
+          <Spin />
+        )}
+      </div>
+    )
+  const aiBusy = !error && busy.includes('AI')
+  const value = {
+    ...data,
+    canvasCache,
+    updateObservations: (observations) =>
+      update((prev) => (prev.p?.id === p.id ? { ...prev, observations } : prev)),
+    p,
+    f,
+    s,
+    auth,
+    connections,
+    page,
+    navigate,
+    attach,
+    startSetup,
+    reviewDiscovery,
+    analyzeProject,
+    refreshAuth,
+    studio,
+    setStudio,
+    openImage,
+    tab,
+    setTab,
+    view,
+    setView,
+    left,
+    right,
+    toggleLeft: () => setLeft(!left),
+    toggleRight: () => setRight(!right),
+    modal,
+    modalOpen,
+    close,
+    busy,
+    error,
+    fail,
+    run,
+    pick,
+    changeThread,
+    inspectArea,
+    drafts,
+    setDrafts,
+    draftKey: draftKey(p),
+    focusMessage,
+    notify,
+    refresh,
+    connect,
+    selection,
+    setSelection,
+    tool,
+    setTool,
+    mode,
+    setMode,
+    progress,
+    job,
+    total: data.report.total,
+    done: data.report.done,
+    rowsByID: new Map(data.report.rows.map((r) => [r.id, r])),
+  }
+  return (
+    <Desk.Provider value={value}>
+      <Header />
+      {page && <Pages key={page} />}
+      <div className="surface" hidden={!!page}>
+        {left && <Sidebar />}
+        <main className="workspace">
+          <div className="content">
+            {p.offline && (
+              <div className="warning">
+                <CloudOff size={15} />
+                연결한 폴더를 찾을 수 없어요. 저장된 기록을 표시합니다.
+                <button onClick={connect}>폴더 연결</button>
+              </div>
+            )}
+            {job?.op === 'automate' ? (
+              <section className="autoStage">
+                <Sparkles size={28} />
+                <h2>{p.name} 자동 설정</h2>
+                <p>{progress || busy}</p>
+                <ol>
+                  {['프로젝트 실행', '정책과 완료 조건 분석', '동작 재검증', '진척률 계산'].map(
+                    (title, i) => {
+                      const step = progress.includes('진척률')
+                        ? 3
+                        : progress.includes('재실행')
+                          ? 2
+                          : progress.includes('완료 조건') || progress.startsWith('AI가 ')
+                            ? 1
+                            : 0
+                      return (
+                        <li key={title} data-at={i === step ? 'now' : i < step ? 'past' : 'next'}>
+                          <b>{i + 1}</b>
+                          {title}
+                        </li>
+                      )
+                    },
+                  )}
+                </ol>
+                <small>원본 파일을 유지하며 격리된 환경에서 확인합니다.</small>
+              </section>
+            ) : view === 'board' ? (
+              <Board />
+            ) : (
+              <Graphs key={p.id + view} />
+            )}
+          </div>
+          {right && view === 'board' && <Inspector />}
+        </main>
+      </div>
+      {!page && !modal && (error || tip || busy) && (
+        <div className={error ? 'toast bad' : aiBusy ? 'toast aiProgress' : 'toast'} role="status">
+          {busy ? <Spin /> : error ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}
+          {error || progress || busy || tip}
+          {aiBusy && <button onClick={() => api.request('stop')}>중지</button>}
+          {error && <button onClick={() => fail('')}>닫기</button>}
+        </div>
+      )}
+      {modal && <Modals />}
+    </Desk.Provider>
+  )
+}
+// A browser has no desktop bridge or local workspace. Render the real empty
+// connection screen without mounting any IPC, account or filesystem effects.
+function ReadOnlyPreview() {
+  return (
+    <Desk.Provider
+      value={{
+        page: 'projects',
+        auth: { name: 'AI', readOnly: true },
+        connections: {},
+        list: [],
+        busy: '',
+      }}
+    >
+      <Header />
+      <Pages />
+    </Desk.Provider>
+  )
+}
+const root = document.getElementById('root')
+if (!api) root.inert = true
+createRoot(root).render(api ? <App /> : <ReadOnlyPreview />)

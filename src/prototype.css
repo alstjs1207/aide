@@ -1,0 +1,302 @@
+.protoLayer {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  color: #453619;
+  --ink: color-mix(in srgb, var(--proto-accent) 74%, #463310);
+  --mist: color-mix(in srgb, var(--proto-accent) 10%, white);
+}
+.proto-page,
+.proto-section,
+.proto-modal {
+  backdrop-filter: blur(9px);
+}
+.proto-page,
+.proto-section {
+  background: rgba(255, 235, 162, 0.14);
+}
+.proto-modal {
+  place-items: center;
+  background: rgba(54, 39, 12, 0.18);
+}
+.prototype {
+  margin: 0.65% 0.8% 0.8%;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6);
+  color: #4e4432;
+  opacity: 0.9;
+  transition: background-color 160ms ease, opacity 160ms ease;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  box-shadow: 0 1px 8px #463d2d0a;
+}
+.prototype:hover,
+.prototype:focus-within:has(:focus-visible) {
+  background-color: rgba(255, 255, 255, 0.7);
+  opacity: 0.94;
+}
+.proto-modal .prototype {
+  width: 68%;
+  max-height: 90%;
+  box-shadow: 0 12px 44px #47341129;
+}
+.protoInner {
+  padding: 3cqw 8cqw 4cqw;
+  font-size: clamp(10px, 1.48cqw, 21px);
+  letter-spacing: -0.02em;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.prototype svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+.protoTop {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: #645946;
+  font-size: 0.92em;
+}
+.protoTop button {
+  gap: 0.45em;
+}
+.protoTop button:hover {
+  color: var(--ink);
+}
+.protoTop span {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  background: var(--mist);
+  color: var(--ink);
+  border-radius: 2em;
+  padding: 0.35em 0.86em;
+  font-weight: 650;
+}
+.prototype h1 {
+  font-size: 2.05em;
+  letter-spacing: -0.045em;
+  line-height: 1.24;
+  margin: 0.45em 0 0.22em;
+  font-weight: 740;
+}
+.protoSummary,
+.protoContent p {
+  color: #615644;
+  margin: 0;
+  font-size: 1em;
+}
+.protoTabs {
+  display: flex;
+  gap: 1.85em;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: 1.45em 0 1.18em;
+  border-bottom: 1px solid #e6e0d7;
+}
+.protoTabs button {
+  white-space: nowrap;
+  gap: 0.5em;
+  font-size: 1.04em;
+  color: #786b56;
+  padding: 0.56em 0.15em 0.86em;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  font-weight: 560;
+}
+.protoTabs button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 720;
+  border-bottom-color: var(--proto-accent);
+}
+.protoTabs button:hover {
+  color: var(--ink);
+}
+.protoContent p {
+  margin-bottom: 1em;
+  font-weight: 550;
+}
+.protoRows {
+  display: grid;
+  gap: 0.6em;
+}
+.protoRows.cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9em;
+}
+.protoItem {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-rows: auto 1fr;
+  gap: 0.55em 0.7em;
+  align-items: center;
+  justify-content: start;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(190, 151, 56, 0.45);
+  color: #524837;
+  box-shadow: 0 2px 5px #573f1206;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  border-radius: 1em;
+  padding: 1.05em 1.15em;
+  line-height: 1.5;
+  font-size: inherit;
+}
+.protoIndex {
+  font-size: 0.82em;
+  font-weight: 730;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  background: var(--mist);
+  padding: 0.3em 0.52em;
+  border-radius: 0.55em;
+}
+.protoItem strong {
+  font-size: 1.1em;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+.protoDetail {
+  grid-row: 2;
+  grid-column: 1/-1;
+  color: #5c5241;
+  font-size: 0.97em;
+  align-self: start;
+}
+.protoTag {
+  font-size: 0.84em;
+  color: var(--ink);
+  font-weight: 550;
+  max-width: 10em;
+}
+.protoEdit {
+  color: #9f9076;
+  grid-column: 4;
+  grid-row: 1;
+}
+.protoItem:is(:hover, :focus-visible, .on, [aria-pressed='true']) {
+  border-color: color-mix(in srgb, var(--proto-accent) 65%, transparent);
+  background: color-mix(in srgb, var(--mist) 65%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--proto-accent) 45%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .prototype,
+  .protoItem {
+    transition: none;
+  }
+}
+.protoRows.table {
+  gap: 0;
+  border: 1px solid #f5e7c0;
+  border-radius: 0.9em;
+  overflow: hidden;
+}
+.table .protoItem {
+  border-radius: 0;
+  grid-template-columns: auto 22% 1fr auto auto;
+  grid-template-rows: auto;
+  border: 0;
+  border-bottom: 1px solid #f1eee9;
+}
+.table .protoDetail {
+  grid-row: 1;
+  grid-column: 3;
+}
+.table .protoEdit {
+  grid-column: 5;
+}
+.table .protoItem:last-child {
+  border-bottom: 0;
+}
+.protoForm {
+  display: grid;
+  gap: 0.8em;
+}
+.protoForm label {
+  display: grid;
+  gap: 0.25em;
+  font-weight: 600;
+}
+.protoForm input {
+  min-width: 0;
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid #f6e9c4;
+  border-radius: 0.55em;
+  padding: 0.65em;
+}
+.protoForm button,
+.protoReceipt button {
+  padding: 0.55em 1em;
+  background: var(--ink);
+  color: white;
+  justify-self: start;
+}
+.protoReceipt {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  flex-wrap: wrap;
+}
+@container (max-width:540px) {
+  .protoInner {
+    padding: 4cqw;
+  }
+  .protoRows.cards {
+    grid-template-columns: 1fr;
+  }
+  .protoTabs {
+    gap: 1em;
+  }
+  .protoTag {
+    display: none;
+  }
+}
+.flowDraft {
+  margin-top: 9px;
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 10px;
+  background: #fef8e5;
+  color: var(--brand-ink);
+  border: 1px solid #fef1cf;
+  font-size: 12px;
+}
+.flowDraft:hover {
+  background: #fef4d8;
+}
+.flowDraft small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.protoHelp {
+  background: linear-gradient(120deg, #fffbf1, #fffdf6);
+  border: 1px solid #fef6e1;
+  border-radius: 13px;
+  margin: 18px 0 10px;
+  padding: 13px 15px;
+  color: #695e4a;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.protoHelp b,
+.protoHelp button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand-ink);
+}
+.protoHelp p {
+  margin: 6px 0 0;
+}
+.protoHelp button {
+  margin-top: 9px;
+}

@@ -1,0 +1,120 @@
+.agents {
+  margin: 5px 0 9px;
+  padding: 11px 13px;
+  background: #ffffff96;
+  border: 1px solid #fff9;
+  border-radius: 14px;
+  color: #75664d;
+  font-size: 12px;
+}
+.agents .agentHeader,
+.agentStage,
+.sfStored {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  font-weight: 600;
+}
+.agentHeader strong,
+.agentStage span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-strong);
+}
+.agentBar {
+  height: 4px;
+  background: #f8eed1;
+  border-radius: 6px;
+  margin: 10px 0 6px;
+}
+.agentBar i {
+  height: 100%;
+  display: block;
+  background: linear-gradient(90deg, #dcb852, #bb9322);
+  border-radius: 6px;
+  transition: width 0.28s;
+}
+.agents small,
+.sfStored,
+.storageNote {
+  font-size: 11px;
+  color: #897b62;
+  line-height: 1.45;
+}
+.storageNote {
+  margin: 8px 0;
+}
+.sfStored,
+.sfWarning {
+  padding: 6px 10px;
+}
+.sfWarning {
+  color: #805123;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.agentDetails {
+  border-top: 1px solid #f8eed1;
+  margin-top: 8px;
+  padding-top: 5px;
+}
+.agentStage {
+  margin: 6px 0;
+  font-weight: 500;
+}
+.agentStage i {
+  border-radius: 50%;
+  background: #d8d1c6;
+  width: 7px;
+  height: 7px;
+}
+.agentStage .liveDot {
+  background: #d8a928;
+  box-shadow: 0 0 0 3px #d8ab2b20;
+}
+.agentStage .doneDot {
+  background: #43af7a;
+}
+.agentActions {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 5px;
+}
+.agentActions button {
+  padding: 5px 9px;
+  color: var(--brand-strong);
+  background: #fef8e8;
+  border-radius: 7px;
+  font-weight: 600;
+}
+.agentTasks {
+  max-height: 140px;
+  overflow: auto;
+  margin: 8px 0;
+}
+.agentTasks button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  padding: 6px;
+  text-align: left;
+  border-radius: 6px;
+}
+.agentTasks button:hover {
+  background: #fff;
+}
+.agentTasks b {
+  font-size: 11px;
+  color: var(--brand-strong);
+}
+.agentTasks small {
+  grid-column: 1/-1;
+  color: #945018;
+}
+.agentFlow summary {
+  cursor: pointer;
+  margin: 10px 0;
+  font-weight: 600;
+}

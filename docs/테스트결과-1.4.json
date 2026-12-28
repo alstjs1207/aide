@@ -1,0 +1,5457 @@
+{
+  "product": "Sideflow",
+  "version": "1.4.0",
+  "platform": "darwin-arm64",
+  "node": "v25.9.0",
+  "createdAt": "2026-12-26T04:08:14.611Z",
+  "zipSha256": "ff4d694f04ad516182fdf556cddf80da72053dfe629b73eda29a4dae885a91a8",
+  "testCode": {
+    "agent.test.mjs": "c3f550f64a9204642f9a7c31762d7b44ee68cdd9ab6ceb72e5b1f5b3b650e184",
+    "analysis.test.mjs": "a68dbba6a3a3e63e9c2bae6b4099a2fd7b984357c94595f12238391a6e205814",
+    "app.mjs": "90fa2dd7c6b311904f732e89e66df5b86b82a3410b1b2729f6cb6b2bfbd37d8c",
+    "assistant.e2e.mjs": "38ab85dbf1236d205e01c237ae63128d073a2aa44a2ca94e183da23c426c986a",
+    "canvas-flow.mjs": "e901ac4bab57afedd92b5de4d9b0f5bf901680304d61091f43f3c6fd3c6fa669",
+    "canvas.e2e.mjs": "d52be6fdbb379dc1684091277952e6294917263b1a3c0eb1ba80659d31cf4e9f",
+    "conditions.e2e.mjs": "5d64746b55e9b69e249645c1f529bcd23d3b57fbdf2e83bb86ab00dcaf350c20",
+    "connection.mjs": "13998f1efeb741ce24a12851990640ac2c6fefd387a58c414722ef8d3d796f87",
+    "core.test.mjs": "8fa8491f65d8d1760bc3d2d549ad49a8be1440f85c8b7241242e9832ed497332",
+    "demo.e2e.mjs": "499590462474475385bb8320dfd641efd012332ca0ffa21b5f2f44c80e8c16dc",
+    "desktop.mjs": "5adf8eaa332116da2b3d6a4ffe75fd8b933c67ef7b3ec2488b40fcce28829979",
+    "evidence.e2e.mjs": "bedac1bedea7a36cd0a831debfea7a8967fcadcfaca4aa18e61c48f85b3368d6",
+    "evidence.test.mjs": "3dbedd25f80b070487c09ea53401af15bc7b47718d03d918dcd7c9536c9e1bf8",
+    "fixtures.mjs": "93a9b3d818681e07c698adcfbca4147b1e738095bbd3b863c026cc73d78085cb",
+    "flows.e2e.mjs": "41cb5ba47616aea6196f659be102b364756330d4e870927b26e9abe1ccf04b87",
+    "git.test.mjs": "a1f17e40c1013bf61c4c7ce935ace1ad714f66d2200dcb992951e4d3440ba50e",
+    "graphs.e2e.mjs": "0186ec17c0100d11ac0355912f3f515a6b96ca6376e204a43a127bcff596c1fc",
+    "image-flow.mjs": "f7dcb40946e56ff15aaef544a6dd57fee52ed1259a0fec359f3ee85dbcc78a70",
+    "image-restart.mjs": "d94d25c607ca9d90cefc5becb354adcc3c84af42df59fcd61c2c33685eabb416",
+    "images.e2e.mjs": "36ee7139111e524b424e46eb5c990697b3a71569da35161c1b95f80e6dac5b6b",
+    "images.test.mjs": "09d68bb5e10d8567c85e1a848735cb1cf8cf547ad94f2ab1d31bb60260f4a7e3",
+    "live-canvas.mjs": "43c906ea8ebb7923c892cbeb143229c632defae79882e9020166819e2b5d93a6",
+    "live-evidence.mjs": "42036d6235a34820fcfd7b1a7953e35f89093f959b9de2f53a6d431dbf431307",
+    "live-images.mjs": "cd8b9ca312a173e490ea3b4132e77be06b6d902b4f3ed303241b029d6c8fc705",
+    "navigation.e2e.mjs": "6ad3855e74f3172ec39630776d2d76289c0c89cabf052de186f8e84f583ff907",
+    "pages.e2e.mjs": "f0babc2244e17d9c64b89605758545f0e3de8a9faea028fcb28847cfc5c8016c",
+    "preview.e2e.mjs": "d9ec0308dd1b93d8cf923ceefd0c8334633710ff1bbec0c5bf4652fefd996b00",
+    "progress-restart.e2e.mjs": "ac0b1caa145ee481f673f86fdb53cc390ab00b718a0a444cd414b9c801415a58",
+    "progress.test.mjs": "024c8198ef8570ab78c71acfb5260b11ec89f4a00ea273a88902784c76ff5462",
+    "projects.test.mjs": "865d9d07484cbab1f79dcc8c107ebe179e5ad828961893a41d15154a278584f2",
+    "recovery.e2e.mjs": "e9dbbd3adc670b44af5f81fc56b3f33e4c6ce2ea4281bfdff6d9cf104cf14e51",
+    "relaunch.mjs": "9694d2d46dd595cf28354fdae2ffdf6e2b7ba16d6c960d0d8d23c83e50bce801",
+    "release.mjs": "a14cdeeb4729a18032ea3f06cc8e3c3b4fc3d65c26570df3256af28bd8e9010e",
+    "remote.mjs": "7cba6d1fea1d82ad54c1151a12552372bb2f980a6811921887c27218918fbf04",
+    "session.mjs": "6a7239dbee4e2c6834028ad9dcbc2ef6fbcabb66a35c270684854ab0e0870dca",
+    "visual.mjs": "12a49daa7e1cd44dbb64857f254f45ee6206a0781aa9cb8aed0808e718d122fc",
+    "workflow.mjs": "c7adb826b72bb72f2cfa9f51401740fb0e59c6ed1e4e54e1b405fefe278db3f9",
+    "fixtures/claude.cjs": "6cd5e7b67090ac7bd878e3e30ab5163e3bbab3dbcc3c7ad626dee621b6a7e9b6",
+    "fixtures/codex.cjs": "d95fe12e0599ef818ac9abd029675bacff8c69dc97e9b24c0761a028ba528f8c"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "startedAt": "2026-12-26T03:59:03.000Z",
+      "endedAt": "2026-12-26T03:59:27.000Z",
+      "environment": "development",
+      "live": null,
+      "code": [
+        {
+          "name": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+          "ms": 514.758459,
+          "status": "pass"
+        },
+        {
+          "name": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+          "ms": 24.0325,
+          "status": "pass"
+        },
+        {
+          "name": "read-only CLI call passes the selected element and isolates screen conversations",
+          "ms": 615.386833,
+          "status": "pass"
+        },
+        {
+          "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+          "ms": 258.742417,
+          "status": "pass"
+        },
+        {
+          "name": "multi-file edits need the matching preview key and apply only once with history",
+          "ms": 159.928916,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after discard",
+          "ms": 133.374042,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after record",
+          "ms": 152.783042,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after update",
+          "ms": 142.7445,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after remove",
+          "ms": 151.654166,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after switch",
+          "ms": 132.928417,
+          "status": "pass"
+        },
+        {
+          "name": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+          "ms": 188.352,
+          "status": "pass"
+        },
+        {
+          "name": "CLI parser accepts a final JSON line without a trailing newline",
+          "ms": 113.623416,
+          "status": "pass"
+        },
+        {
+          "name": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+          "ms": 699.307541,
+          "status": "pass"
+        },
+        {
+          "name": "cancellation interrupts the child and permits immediate retry",
+          "ms": 203.842417,
+          "status": "pass"
+        },
+        {
+          "name": "edit limits protect project files from ambiguous, empty or oversized changes",
+          "ms": 1.655708,
+          "status": "pass"
+        },
+        {
+          "name": "edits to the same file are ordered and preserve mode",
+          "ms": 1.597541,
+          "status": "pass"
+        },
+        {
+          "name": "an interrupted batch rolls back completed writes and removes all temporary files",
+          "ms": 3.579,
+          "status": "pass"
+        },
+        {
+          "name": "CLI that cannot be started leaves neither schema files nor partial chat records",
+          "ms": 16.020542,
+          "status": "pass"
+        },
+        {
+          "name": "AI connection · CLI login, selection, recovery and account status stay isolated",
+          "ms": 1141.744666,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+          "ms": 400.191042,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+          "ms": 457.469334,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · missing CLI directs the user to installation without changing provider",
+          "ms": 14.139709,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · read-only isolation, draft reload, refinement, relocation and file-only save",
+          "ms": 296.960584,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · no output, invalid file, quota, abort and retry leave no false history",
+          "ms": 844.012209,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · forecast tied to reviewed code, rejection, edit replay and zero unverified test credit",
+          "ms": 241.379083,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · invalid AI layouts, stage counts and credentials cannot change the current scope",
+          "ms": 336.965541,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vue and reads scripts without running them",
+          "ms": 28.469042,
+          "status": "pass"
+        },
+        {
+          "name": "detects React and reads scripts without running them",
+          "ms": 24.100375,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vite and reads scripts without running them",
+          "ms": 21.586375,
+          "status": "pass"
+        },
+        {
+          "name": "detects Next.js and reads scripts without running them",
+          "ms": 18.267583,
+          "status": "pass"
+        },
+        {
+          "name": "detects Node.js and reads scripts without running them",
+          "ms": 15.675709,
+          "status": "pass"
+        },
+        {
+          "name": "extracts page conventions, route declarations, titles and API references without non-pages",
+          "ms": 52.748625,
+          "status": "pass"
+        },
+        {
+          "name": "links direct local imports, html resources and nested index modules only once",
+          "ms": 40.30675,
+          "status": "pass"
+        },
+        {
+          "name": "reads up to five recent commits and stops at the selected project boundary",
+          "ms": 290.190792,
+          "status": "pass"
+        },
+        {
+          "name": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+          "ms": 49.148958,
+          "status": "pass"
+        },
+        {
+          "name": "the file count cap is visible and leaves projects unchanged",
+          "ms": 1337.061375,
+          "status": "pass"
+        },
+        {
+          "name": "source reading checks file type, size, encoding, aliases and root identity",
+          "ms": 6.776083,
+          "status": "pass"
+        },
+        {
+          "name": "a linked asset invalidates a capture without expiring an unrelated verification",
+          "ms": 51.060459,
+          "status": "pass"
+        },
+        {
+          "name": "versions stay monotonic while activity and history are capped independently",
+          "ms": 0.635542,
+          "status": "pass"
+        },
+        {
+          "name": "local preview accepts loopback base URLs and rejects other origins and credentials",
+          "ms": 0.469209,
+          "status": "pass"
+        },
+        {
+          "name": "store recovers only accepted payloads and preserves both unreadable originals",
+          "ms": 29.781,
+          "status": "pass"
+        },
+        {
+          "name": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+          "ms": 29.973,
+          "status": "pass"
+        },
+        {
+          "name": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+          "ms": 33.589708,
+          "status": "pass"
+        },
+        {
+          "name": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+          "ms": 76.969333,
+          "status": "pass"
+        },
+        {
+          "name": "reviewed changes cannot write via paths outside the folder or to protected files",
+          "ms": 11.006167,
+          "status": "pass"
+        },
+        {
+          "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+          "ms": 3.794125,
+          "status": "pass"
+        },
+        {
+          "name": "new and updated files retain literal dollar strings and UTF-8",
+          "ms": 2.971333,
+          "status": "pass"
+        },
+        {
+          "name": "recovers a truncated workspace file without replacing its last good copy on save",
+          "ms": 30.505583,
+          "status": "pass"
+        },
+        {
+          "name": "a second alias in one change set cannot replace the first file on a Mac",
+          "ms": 4.779791,
+          "status": "pass"
+        },
+        {
+          "name": "existing placeholder receives actual HTML associated with its route after implementation",
+          "ms": 29.368834,
+          "status": "pass"
+        },
+        {
+          "name": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+          "ms": 18.490292,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator",
+          "ms": 30.355458,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · model, manual sliders and an unbacked verified status cannot earn credit",
+          "ms": 20.195333,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions",
+          "ms": 20.754667,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unverified code is not a pass and the latest failed check wins",
+          "ms": 123.712625,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert",
+          "ms": 238.117792,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records",
+          "ms": 56.555667,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · file edits between viewing and saving block both code and manual proof",
+          "ms": 88.642666,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · stale versions, unsupported actions, blank reasons and invalid sizes do not mutate history",
+          "ms": 228.952958,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unbound conditions use full inventory and offline projects suspend all credit",
+          "ms": 49.677625,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy passes require matching file hashes, a note and an authentic result record",
+          "ms": 22.164416,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a new named control is only implementation evidence and does not survive stale, missing or duplicate targets",
+          "ms": 26.485875,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a negative finding expires when the agreed criterion changes",
+          "ms": 99.121375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · planning exclusions never receive completion credit or affect evidence",
+          "ms": 0.357917,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · non-applicable phases or a contrary estimate do not undo a test verdict",
+          "ms": 139.404208,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review",
+          "ms": 155.046083,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy record with no linked revision and new manual proof with an obsolete version are rejected",
+          "ms": 42.492541,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+          "ms": 6.002375,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+          "ms": 0.970583,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+          "ms": 229.7145,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+          "ms": 2.741,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · failed network request removes only its temporary files",
+          "ms": 66.127708,
+          "status": "pass"
+        },
+        {
+          "name": "image target · only the selected src changes, comments, markup and other images are preserved",
+          "ms": 34.673583,
+          "status": "pass"
+        },
+        {
+          "name": "image target · Vue template, including an older capture without alt or file metadata",
+          "ms": 21.377584,
+          "status": "pass"
+        },
+        {
+          "name": "image target · typed TSX and static JSX attributes map to the public image folder",
+          "ms": 38.314625,
+          "status": "pass"
+        },
+        {
+          "name": "image target · duplicate or computed sources, a base URL or an image set use file-only mode",
+          "ms": 134.289667,
+          "status": "pass"
+        },
+        {
+          "name": "image target · inserting into a container retains children, no ambiguous duplicate edits",
+          "ms": 18.828334,
+          "status": "pass"
+        },
+        {
+          "name": "image target · reject stale captures, invalid rectangles and unrelated screen IDs",
+          "ms": 19.073208,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions",
+          "ms": 6.778959,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · larger regions blend only inside edges, keeping the original exterior",
+          "ms": 61.227959,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · malformed, oversized or corrupted PNG and substituted cached files fail closed",
+          "ms": 8.469083,
+          "status": "pass"
+        },
+        {
+          "name": "image references · use the original PNG when available, otherwise only the captured image region",
+          "ms": 82.644333,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · restrict output to this new session and a unique regular PNG",
+          "ms": 11.870541,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · pre-cancelled jobs, provider mismatch and missing prompts never launch a real request",
+          "ms": 19.924875,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · preexisting file, symlink, failed source edit and rollback preserve local content",
+          "ms": 33.629083,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · reject edits after source changes and duplicate application, never delete the original",
+          "ms": 59.221292,
+          "status": "pass"
+        },
+        {
+          "name": "stages · old projects have sensible defaults without rewriting proof",
+          "ms": 3.07,
+          "status": "pass"
+        },
+        {
+          "name": "stages · fractional work, planning estimates stay out of both evidence meters",
+          "ms": 1.862458,
+          "status": "pass"
+        },
+        {
+          "name": "stages · per-feature custom weights and manual progress guardrails",
+          "ms": 0.519209,
+          "status": "pass"
+        },
+        {
+          "name": "stages · weighted results follow changes, tests, failed checks and stale evidence",
+          "ms": 1.012417,
+          "status": "pass"
+        },
+        {
+          "name": "stages · AI estimates never award tests and clamp invalid numbers",
+          "ms": 0.517625,
+          "status": "pass"
+        },
+        {
+          "name": "layout · percentage positions are bounded, legible, and inert",
+          "ms": 1.283542,
+          "status": "pass"
+        },
+        {
+          "name": "layout · repeated placements avoid each other including linked screens",
+          "ms": 3.172625,
+          "status": "pass"
+        },
+        {
+          "name": "layout · prompt identifies source and geometry while excluding page content",
+          "ms": 1.504917,
+          "status": "pass"
+        },
+        {
+          "name": "stages · persist adjustments with version checks, without writing application code",
+          "ms": 15.660959,
+          "status": "pass"
+        },
+        {
+          "name": "layout · observed control beats a partial forecast but never certifies the action",
+          "ms": 1.167,
+          "status": "pass"
+        },
+        {
+          "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+          "ms": 259.287417,
+          "status": "pass"
+        },
+        {
+          "name": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+          "ms": 59.082958,
+          "status": "pass"
+        },
+        {
+          "name": "rejecting an invalid focus does not partially change the active screen",
+          "ms": 90.984333,
+          "status": "pass"
+        },
+        {
+          "name": "goal reset clears only new suggestions, screen creation validates and renames paths",
+          "ms": 133.325458,
+          "status": "pass"
+        },
+        {
+          "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+          "ms": 170.31375,
+          "status": "pass"
+        },
+        {
+          "name": "planning notes, failed checks, passes, edits and stale checks retain their history",
+          "ms": 416.059709,
+          "status": "pass"
+        },
+        {
+          "name": "additional areas replace per screen, share proof, unlink and leave one condition",
+          "ms": 243.207167,
+          "status": "pass"
+        },
+        {
+          "name": "archive and restore preserve decisions and verification evidence but require rechecking",
+          "ms": 125.18475,
+          "status": "pass"
+        },
+        {
+          "name": "manual pass refuses edits during review and refuses files missing on later scans",
+          "ms": 240.816416,
+          "status": "pass"
+        },
+        {
+          "name": "read-only source viewer caps text, excludes assets and unindexed sources",
+          "ms": 98.584334,
+          "status": "pass"
+        },
+        {
+          "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+          "ms": 112.078208,
+          "status": "pass"
+        },
+        {
+          "name": "index and project backups restore with notices, preserving the last good backup",
+          "ms": 153.989833,
+          "status": "pass"
+        },
+        {
+          "name": "reloading a project with altered root or mismatched id refuses untrusted state",
+          "ms": 51.036125,
+          "status": "pass"
+        },
+        {
+          "name": "a failed refresh records an error and a successful one clears it",
+          "ms": 97.379208,
+          "status": "pass"
+        },
+        {
+          "name": "demo protects its initial three conditions and tracks each transition and screenshot",
+          "ms": 146.328,
+          "status": "pass"
+        },
+        {
+          "name": "keep retains focus on the same screen and clears it when navigating to a different one",
+          "ms": 97.051333,
+          "status": "pass"
+        },
+        {
+          "name": "changing preview origins does not leak captures or discard feature history",
+          "ms": 132.698417,
+          "status": "pass"
+        },
+        {
+          "name": "capture failure during first connection still permits working from a plan",
+          "ms": 85.600917,
+          "status": "pass"
+        }
+      ],
+      "app": [
+        {
+          "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 8602.989333,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout",
+          "ms": 4434.190125,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom",
+          "ms": 5208.986916,
+          "status": "pass"
+        },
+        {
+          "name": "progress · weight validation, ignored stage, AI estimate cancellation, proof, recheck and linked totals",
+          "ms": 4908.620666,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 4411.213292,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 6343.036875,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4248.747167,
+          "status": "pass"
+        },
+        {
+          "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart",
+          "ms": 4394.002583,
+          "status": "pass"
+        }
+      ],
+      "actual": [],
+      "passed": 122
+    },
+    {
+      "round": 2,
+      "startedAt": "2026-12-26T03:59:27.000Z",
+      "endedAt": "2026-12-26T03:59:42.000Z",
+      "environment": "development",
+      "live": null,
+      "code": [
+        {
+          "name": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+          "ms": 666.40425,
+          "status": "pass"
+        },
+        {
+          "name": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+          "ms": 37.409917,
+          "status": "pass"
+        },
+        {
+          "name": "read-only CLI call passes the selected element and isolates screen conversations",
+          "ms": 476.442584,
+          "status": "pass"
+        },
+        {
+          "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+          "ms": 180.23775,
+          "status": "pass"
+        },
+        {
+          "name": "multi-file edits need the matching preview key and apply only once with history",
+          "ms": 198.179167,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after discard",
+          "ms": 125.568166,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after record",
+          "ms": 117.313,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after update",
+          "ms": 144.432584,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after remove",
+          "ms": 164.1695,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after switch",
+          "ms": 189.549708,
+          "status": "pass"
+        },
+        {
+          "name": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+          "ms": 428.489334,
+          "status": "pass"
+        },
+        {
+          "name": "CLI parser accepts a final JSON line without a trailing newline",
+          "ms": 188.752833,
+          "status": "pass"
+        },
+        {
+          "name": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+          "ms": 646.2955,
+          "status": "pass"
+        },
+        {
+          "name": "cancellation interrupts the child and permits immediate retry",
+          "ms": 198.843042,
+          "status": "pass"
+        },
+        {
+          "name": "edit limits protect project files from ambiguous, empty or oversized changes",
+          "ms": 4.905041,
+          "status": "pass"
+        },
+        {
+          "name": "edits to the same file are ordered and preserve mode",
+          "ms": 1.629958,
+          "status": "pass"
+        },
+        {
+          "name": "an interrupted batch rolls back completed writes and removes all temporary files",
+          "ms": 3.769375,
+          "status": "pass"
+        },
+        {
+          "name": "CLI that cannot be started leaves neither schema files nor partial chat records",
+          "ms": 22.216417,
+          "status": "pass"
+        },
+        {
+          "name": "AI connection · CLI login, selection, recovery and account status stay isolated",
+          "ms": 1247.478291,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+          "ms": 409.19775,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+          "ms": 474.086792,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · missing CLI directs the user to installation without changing provider",
+          "ms": 16.262083,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · read-only isolation, draft reload, refinement, relocation and file-only save",
+          "ms": 316.553166,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · no output, invalid file, quota, abort and retry leave no false history",
+          "ms": 867.941917,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · forecast tied to reviewed code, rejection, edit replay and zero unverified test credit",
+          "ms": 292.541625,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · invalid AI layouts, stage counts and credentials cannot change the current scope",
+          "ms": 362.270209,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vue and reads scripts without running them",
+          "ms": 27.960583,
+          "status": "pass"
+        },
+        {
+          "name": "detects React and reads scripts without running them",
+          "ms": 22.9125,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vite and reads scripts without running them",
+          "ms": 17.956917,
+          "status": "pass"
+        },
+        {
+          "name": "detects Next.js and reads scripts without running them",
+          "ms": 18.163958,
+          "status": "pass"
+        },
+        {
+          "name": "detects Node.js and reads scripts without running them",
+          "ms": 15.049792,
+          "status": "pass"
+        },
+        {
+          "name": "extracts page conventions, route declarations, titles and API references without non-pages",
+          "ms": 42.55325,
+          "status": "pass"
+        },
+        {
+          "name": "links direct local imports, html resources and nested index modules only once",
+          "ms": 58.769542,
+          "status": "pass"
+        },
+        {
+          "name": "reads up to five recent commits and stops at the selected project boundary",
+          "ms": 485.689375,
+          "status": "pass"
+        },
+        {
+          "name": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+          "ms": 53.533584,
+          "status": "pass"
+        },
+        {
+          "name": "the file count cap is visible and leaves projects unchanged",
+          "ms": 1251.472333,
+          "status": "pass"
+        },
+        {
+          "name": "source reading checks file type, size, encoding, aliases and root identity",
+          "ms": 2.572625,
+          "status": "pass"
+        },
+        {
+          "name": "a linked asset invalidates a capture without expiring an unrelated verification",
+          "ms": 49.373875,
+          "status": "pass"
+        },
+        {
+          "name": "versions stay monotonic while activity and history are capped independently",
+          "ms": 0.676166,
+          "status": "pass"
+        },
+        {
+          "name": "local preview accepts loopback base URLs and rejects other origins and credentials",
+          "ms": 0.481542,
+          "status": "pass"
+        },
+        {
+          "name": "store recovers only accepted payloads and preserves both unreadable originals",
+          "ms": 33.740625,
+          "status": "pass"
+        },
+        {
+          "name": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+          "ms": 18.451417,
+          "status": "pass"
+        },
+        {
+          "name": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+          "ms": 31.635708,
+          "status": "pass"
+        },
+        {
+          "name": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+          "ms": 71.211083,
+          "status": "pass"
+        },
+        {
+          "name": "reviewed changes cannot write via paths outside the folder or to protected files",
+          "ms": 5.6315,
+          "status": "pass"
+        },
+        {
+          "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+          "ms": 2.811042,
+          "status": "pass"
+        },
+        {
+          "name": "new and updated files retain literal dollar strings and UTF-8",
+          "ms": 3.844584,
+          "status": "pass"
+        },
+        {
+          "name": "recovers a truncated workspace file without replacing its last good copy on save",
+          "ms": 29.6335,
+          "status": "pass"
+        },
+        {
+          "name": "a second alias in one change set cannot replace the first file on a Mac",
+          "ms": 0.895709,
+          "status": "pass"
+        },
+        {
+          "name": "existing placeholder receives actual HTML associated with its route after implementation",
+          "ms": 44.146875,
+          "status": "pass"
+        },
+        {
+          "name": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+          "ms": 19.221666,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator",
+          "ms": 34.6985,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · model, manual sliders and an unbacked verified status cannot earn credit",
+          "ms": 22.166125,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions",
+          "ms": 21.742334,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unverified code is not a pass and the latest failed check wins",
+          "ms": 220.291666,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert",
+          "ms": 343.332208,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records",
+          "ms": 70.030791,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · file edits between viewing and saving block both code and manual proof",
+          "ms": 74.4105,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · stale versions, unsupported actions, blank reasons and invalid sizes do not mutate history",
+          "ms": 136.309625,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unbound conditions use full inventory and offline projects suspend all credit",
+          "ms": 28.211458,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy passes require matching file hashes, a note and an authentic result record",
+          "ms": 25.571042,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a new named control is only implementation evidence and does not survive stale, missing or duplicate targets",
+          "ms": 34.196375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a negative finding expires when the agreed criterion changes",
+          "ms": 76.374833,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · planning exclusions never receive completion credit or affect evidence",
+          "ms": 0.363458,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · non-applicable phases or a contrary estimate do not undo a test verdict",
+          "ms": 65.268167,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review",
+          "ms": 152.719459,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy record with no linked revision and new manual proof with an obsolete version are rejected",
+          "ms": 28.274292,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+          "ms": 6.324417,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+          "ms": 1.05125,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+          "ms": 329.905167,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+          "ms": 10.213167,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · failed network request removes only its temporary files",
+          "ms": 91.623042,
+          "status": "pass"
+        },
+        {
+          "name": "image target · only the selected src changes, comments, markup and other images are preserved",
+          "ms": 38.118958,
+          "status": "pass"
+        },
+        {
+          "name": "image target · Vue template, including an older capture without alt or file metadata",
+          "ms": 22.574917,
+          "status": "pass"
+        },
+        {
+          "name": "image target · typed TSX and static JSX attributes map to the public image folder",
+          "ms": 28.47825,
+          "status": "pass"
+        },
+        {
+          "name": "image target · duplicate or computed sources, a base URL or an image set use file-only mode",
+          "ms": 216.773541,
+          "status": "pass"
+        },
+        {
+          "name": "image target · inserting into a container retains children, no ambiguous duplicate edits",
+          "ms": 29.586666,
+          "status": "pass"
+        },
+        {
+          "name": "image target · reject stale captures, invalid rectangles and unrelated screen IDs",
+          "ms": 27.532417,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions",
+          "ms": 10.423542,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · larger regions blend only inside edges, keeping the original exterior",
+          "ms": 86.732541,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · malformed, oversized or corrupted PNG and substituted cached files fail closed",
+          "ms": 2.582208,
+          "status": "pass"
+        },
+        {
+          "name": "image references · use the original PNG when available, otherwise only the captured image region",
+          "ms": 125.092833,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · restrict output to this new session and a unique regular PNG",
+          "ms": 14.691208,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · pre-cancelled jobs, provider mismatch and missing prompts never launch a real request",
+          "ms": 40.732334,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · preexisting file, symlink, failed source edit and rollback preserve local content",
+          "ms": 40.374125,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · reject edits after source changes and duplicate application, never delete the original",
+          "ms": 52.200958,
+          "status": "pass"
+        },
+        {
+          "name": "stages · old projects have sensible defaults without rewriting proof",
+          "ms": 2.759291,
+          "status": "pass"
+        },
+        {
+          "name": "stages · fractional work, planning estimates stay out of both evidence meters",
+          "ms": 1.933875,
+          "status": "pass"
+        },
+        {
+          "name": "stages · per-feature custom weights and manual progress guardrails",
+          "ms": 0.516125,
+          "status": "pass"
+        },
+        {
+          "name": "stages · weighted results follow changes, tests, failed checks and stale evidence",
+          "ms": 0.708292,
+          "status": "pass"
+        },
+        {
+          "name": "stages · AI estimates never award tests and clamp invalid numbers",
+          "ms": 0.17575,
+          "status": "pass"
+        },
+        {
+          "name": "layout · percentage positions are bounded, legible, and inert",
+          "ms": 1.001459,
+          "status": "pass"
+        },
+        {
+          "name": "layout · repeated placements avoid each other including linked screens",
+          "ms": 2.87225,
+          "status": "pass"
+        },
+        {
+          "name": "layout · prompt identifies source and geometry while excluding page content",
+          "ms": 0.959125,
+          "status": "pass"
+        },
+        {
+          "name": "stages · persist adjustments with version checks, without writing application code",
+          "ms": 16.505333,
+          "status": "pass"
+        },
+        {
+          "name": "layout · observed control beats a partial forecast but never certifies the action",
+          "ms": 1.004875,
+          "status": "pass"
+        },
+        {
+          "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+          "ms": 367.863166,
+          "status": "pass"
+        },
+        {
+          "name": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+          "ms": 99.216084,
+          "status": "pass"
+        },
+        {
+          "name": "rejecting an invalid focus does not partially change the active screen",
+          "ms": 137.339375,
+          "status": "pass"
+        },
+        {
+          "name": "goal reset clears only new suggestions, screen creation validates and renames paths",
+          "ms": 144.246333,
+          "status": "pass"
+        },
+        {
+          "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+          "ms": 110.268708,
+          "status": "pass"
+        },
+        {
+          "name": "planning notes, failed checks, passes, edits and stale checks retain their history",
+          "ms": 284.441167,
+          "status": "pass"
+        },
+        {
+          "name": "additional areas replace per screen, share proof, unlink and leave one condition",
+          "ms": 224.393583,
+          "status": "pass"
+        },
+        {
+          "name": "archive and restore preserve decisions and verification evidence but require rechecking",
+          "ms": 162.743292,
+          "status": "pass"
+        },
+        {
+          "name": "manual pass refuses edits during review and refuses files missing on later scans",
+          "ms": 198.121917,
+          "status": "pass"
+        },
+        {
+          "name": "read-only source viewer caps text, excludes assets and unindexed sources",
+          "ms": 120.027917,
+          "status": "pass"
+        },
+        {
+          "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+          "ms": 114.377792,
+          "status": "pass"
+        },
+        {
+          "name": "index and project backups restore with notices, preserving the last good backup",
+          "ms": 144.672416,
+          "status": "pass"
+        },
+        {
+          "name": "reloading a project with altered root or mismatched id refuses untrusted state",
+          "ms": 93.211667,
+          "status": "pass"
+        },
+        {
+          "name": "a failed refresh records an error and a successful one clears it",
+          "ms": 207.667167,
+          "status": "pass"
+        },
+        {
+          "name": "demo protects its initial three conditions and tracks each transition and screenshot",
+          "ms": 301.765458,
+          "status": "pass"
+        },
+        {
+          "name": "keep retains focus on the same screen and clears it when navigating to a different one",
+          "ms": 147.828084,
+          "status": "pass"
+        },
+        {
+          "name": "changing preview origins does not leak captures or discard feature history",
+          "ms": 217.518666,
+          "status": "pass"
+        },
+        {
+          "name": "capture failure during first connection still permits working from a plan",
+          "ms": 87.885917,
+          "status": "pass"
+        }
+      ],
+      "app": [
+        {
+          "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+          "ms": 4943.6205,
+          "status": "pass"
+        },
+        {
+          "name": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+          "ms": 4726.266,
+          "status": "pass"
+        },
+        {
+          "name": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+          "ms": 5293.299333,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 3871.520083,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 6504.786209,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4244.037584,
+          "status": "pass"
+        },
+        {
+          "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones",
+          "ms": 3620.239084,
+          "status": "pass"
+        },
+        {
+          "name": "analysis · docs, tests, TODO source, recent activity, rescan and empty file graph",
+          "ms": 3090.142708,
+          "status": "pass"
+        },
+        {
+          "name": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder",
+          "ms": 3186.489541,
+          "status": "pass"
+        }
+      ],
+      "actual": [],
+      "passed": 123
+    },
+    {
+      "round": 3,
+      "startedAt": "2026-12-26T03:59:42.000Z",
+      "endedAt": "2026-12-26T04:00:00.000Z",
+      "environment": "packaged",
+      "live": null,
+      "code": [
+        {
+          "name": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+          "ms": 3618.7045,
+          "status": "pass"
+        },
+        {
+          "name": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+          "ms": 52.236875,
+          "status": "pass"
+        },
+        {
+          "name": "read-only CLI call passes the selected element and isolates screen conversations",
+          "ms": 353.197333,
+          "status": "pass"
+        },
+        {
+          "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+          "ms": 139.35925,
+          "status": "pass"
+        },
+        {
+          "name": "multi-file edits need the matching preview key and apply only once with history",
+          "ms": 167.292709,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after discard",
+          "ms": 111.456542,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after record",
+          "ms": 124.457458,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after update",
+          "ms": 120.107083,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after remove",
+          "ms": 128.16625,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after switch",
+          "ms": 139.218542,
+          "status": "pass"
+        },
+        {
+          "name": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+          "ms": 193.19675,
+          "status": "pass"
+        },
+        {
+          "name": "CLI parser accepts a final JSON line without a trailing newline",
+          "ms": 129.892667,
+          "status": "pass"
+        },
+        {
+          "name": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+          "ms": 689.703541,
+          "status": "pass"
+        },
+        {
+          "name": "cancellation interrupts the child and permits immediate retry",
+          "ms": 195.907417,
+          "status": "pass"
+        },
+        {
+          "name": "edit limits protect project files from ambiguous, empty or oversized changes",
+          "ms": 1.72225,
+          "status": "pass"
+        },
+        {
+          "name": "edits to the same file are ordered and preserve mode",
+          "ms": 1.258334,
+          "status": "pass"
+        },
+        {
+          "name": "an interrupted batch rolls back completed writes and removes all temporary files",
+          "ms": 2.456917,
+          "status": "pass"
+        },
+        {
+          "name": "CLI that cannot be started leaves neither schema files nor partial chat records",
+          "ms": 15.356625,
+          "status": "pass"
+        },
+        {
+          "name": "AI connection · CLI login, selection, recovery and account status stay isolated",
+          "ms": 1118.741333,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+          "ms": 389.521667,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+          "ms": 461.278,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · missing CLI directs the user to installation without changing provider",
+          "ms": 14.764125,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · read-only isolation, draft reload, refinement, relocation and file-only save",
+          "ms": 303.065708,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · no output, invalid file, quota, abort and retry leave no false history",
+          "ms": 846.875375,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · forecast tied to reviewed code, rejection, edit replay and zero unverified test credit",
+          "ms": 242.981083,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · invalid AI layouts, stage counts and credentials cannot change the current scope",
+          "ms": 329.5775,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vue and reads scripts without running them",
+          "ms": 28.115625,
+          "status": "pass"
+        },
+        {
+          "name": "detects React and reads scripts without running them",
+          "ms": 20.032,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vite and reads scripts without running them",
+          "ms": 16.084917,
+          "status": "pass"
+        },
+        {
+          "name": "detects Next.js and reads scripts without running them",
+          "ms": 16.306458,
+          "status": "pass"
+        },
+        {
+          "name": "detects Node.js and reads scripts without running them",
+          "ms": 17.9385,
+          "status": "pass"
+        },
+        {
+          "name": "extracts page conventions, route declarations, titles and API references without non-pages",
+          "ms": 49.34475,
+          "status": "pass"
+        },
+        {
+          "name": "links direct local imports, html resources and nested index modules only once",
+          "ms": 31.794917,
+          "status": "pass"
+        },
+        {
+          "name": "reads up to five recent commits and stops at the selected project boundary",
+          "ms": 260.284167,
+          "status": "pass"
+        },
+        {
+          "name": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+          "ms": 30.150917,
+          "status": "pass"
+        },
+        {
+          "name": "the file count cap is visible and leaves projects unchanged",
+          "ms": 1074.508833,
+          "status": "pass"
+        },
+        {
+          "name": "source reading checks file type, size, encoding, aliases and root identity",
+          "ms": 2.672208,
+          "status": "pass"
+        },
+        {
+          "name": "a linked asset invalidates a capture without expiring an unrelated verification",
+          "ms": 51.047458,
+          "status": "pass"
+        },
+        {
+          "name": "versions stay monotonic while activity and history are capped independently",
+          "ms": 0.645709,
+          "status": "pass"
+        },
+        {
+          "name": "local preview accepts loopback base URLs and rejects other origins and credentials",
+          "ms": 0.441875,
+          "status": "pass"
+        },
+        {
+          "name": "store recovers only accepted payloads and preserves both unreadable originals",
+          "ms": 14.632875,
+          "status": "pass"
+        },
+        {
+          "name": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+          "ms": 18.910042,
+          "status": "pass"
+        },
+        {
+          "name": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+          "ms": 34.435875,
+          "status": "pass"
+        },
+        {
+          "name": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+          "ms": 63.814833,
+          "status": "pass"
+        },
+        {
+          "name": "reviewed changes cannot write via paths outside the folder or to protected files",
+          "ms": 3.375125,
+          "status": "pass"
+        },
+        {
+          "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+          "ms": 2.435583,
+          "status": "pass"
+        },
+        {
+          "name": "new and updated files retain literal dollar strings and UTF-8",
+          "ms": 3.378958,
+          "status": "pass"
+        },
+        {
+          "name": "recovers a truncated workspace file without replacing its last good copy on save",
+          "ms": 39.491541,
+          "status": "pass"
+        },
+        {
+          "name": "a second alias in one change set cannot replace the first file on a Mac",
+          "ms": 1.039417,
+          "status": "pass"
+        },
+        {
+          "name": "existing placeholder receives actual HTML associated with its route after implementation",
+          "ms": 30.974792,
+          "status": "pass"
+        },
+        {
+          "name": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+          "ms": 13.534542,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator",
+          "ms": 28.333458,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · model, manual sliders and an unbacked verified status cannot earn credit",
+          "ms": 22.781792,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions",
+          "ms": 20.541625,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unverified code is not a pass and the latest failed check wins",
+          "ms": 114.806334,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert",
+          "ms": 185.02175,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records",
+          "ms": 40.02475,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · file edits between viewing and saving block both code and manual proof",
+          "ms": 44.393333,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · stale versions, unsupported actions, blank reasons and invalid sizes do not mutate history",
+          "ms": 126.675416,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unbound conditions use full inventory and offline projects suspend all credit",
+          "ms": 29.880625,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy passes require matching file hashes, a note and an authentic result record",
+          "ms": 18.767209,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a new named control is only implementation evidence and does not survive stale, missing or duplicate targets",
+          "ms": 15.628584,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a negative finding expires when the agreed criterion changes",
+          "ms": 69.846291,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · planning exclusions never receive completion credit or affect evidence",
+          "ms": 0.381375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · non-applicable phases or a contrary estimate do not undo a test verdict",
+          "ms": 50.763334,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review",
+          "ms": 112.911042,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy record with no linked revision and new manual proof with an obsolete version are rejected",
+          "ms": 15.089833,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+          "ms": 11.646,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+          "ms": 1.686,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+          "ms": 194.454125,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+          "ms": 2.45375,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · failed network request removes only its temporary files",
+          "ms": 89.523833,
+          "status": "pass"
+        },
+        {
+          "name": "image target · only the selected src changes, comments, markup and other images are preserved",
+          "ms": 35.501417,
+          "status": "pass"
+        },
+        {
+          "name": "image target · Vue template, including an older capture without alt or file metadata",
+          "ms": 18.707709,
+          "status": "pass"
+        },
+        {
+          "name": "image target · typed TSX and static JSX attributes map to the public image folder",
+          "ms": 28.952667,
+          "status": "pass"
+        },
+        {
+          "name": "image target · duplicate or computed sources, a base URL or an image set use file-only mode",
+          "ms": 134.5965,
+          "status": "pass"
+        },
+        {
+          "name": "image target · inserting into a container retains children, no ambiguous duplicate edits",
+          "ms": 16.689041,
+          "status": "pass"
+        },
+        {
+          "name": "image target · reject stale captures, invalid rectangles and unrelated screen IDs",
+          "ms": 19.233,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions",
+          "ms": 7.30575,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · larger regions blend only inside edges, keeping the original exterior",
+          "ms": 54.594333,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · malformed, oversized or corrupted PNG and substituted cached files fail closed",
+          "ms": 4.420125,
+          "status": "pass"
+        },
+        {
+          "name": "image references · use the original PNG when available, otherwise only the captured image region",
+          "ms": 68.647833,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · restrict output to this new session and a unique regular PNG",
+          "ms": 4.098166,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · pre-cancelled jobs, provider mismatch and missing prompts never launch a real request",
+          "ms": 16.712667,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · preexisting file, symlink, failed source edit and rollback preserve local content",
+          "ms": 24.6595,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · reject edits after source changes and duplicate application, never delete the original",
+          "ms": 39.274625,
+          "status": "pass"
+        },
+        {
+          "name": "stages · old projects have sensible defaults without rewriting proof",
+          "ms": 2.666042,
+          "status": "pass"
+        },
+        {
+          "name": "stages · fractional work, planning estimates stay out of both evidence meters",
+          "ms": 2.162708,
+          "status": "pass"
+        },
+        {
+          "name": "stages · per-feature custom weights and manual progress guardrails",
+          "ms": 0.651667,
+          "status": "pass"
+        },
+        {
+          "name": "stages · weighted results follow changes, tests, failed checks and stale evidence",
+          "ms": 0.77525,
+          "status": "pass"
+        },
+        {
+          "name": "stages · AI estimates never award tests and clamp invalid numbers",
+          "ms": 0.186708,
+          "status": "pass"
+        },
+        {
+          "name": "layout · percentage positions are bounded, legible, and inert",
+          "ms": 1.085416,
+          "status": "pass"
+        },
+        {
+          "name": "layout · repeated placements avoid each other including linked screens",
+          "ms": 1.967666,
+          "status": "pass"
+        },
+        {
+          "name": "layout · prompt identifies source and geometry while excluding page content",
+          "ms": 0.717625,
+          "status": "pass"
+        },
+        {
+          "name": "stages · persist adjustments with version checks, without writing application code",
+          "ms": 16.411292,
+          "status": "pass"
+        },
+        {
+          "name": "layout · observed control beats a partial forecast but never certifies the action",
+          "ms": 0.618291,
+          "status": "pass"
+        },
+        {
+          "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+          "ms": 245.636,
+          "status": "pass"
+        },
+        {
+          "name": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+          "ms": 61.516083,
+          "status": "pass"
+        },
+        {
+          "name": "rejecting an invalid focus does not partially change the active screen",
+          "ms": 74.577917,
+          "status": "pass"
+        },
+        {
+          "name": "goal reset clears only new suggestions, screen creation validates and renames paths",
+          "ms": 119.872833,
+          "status": "pass"
+        },
+        {
+          "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+          "ms": 91.79125,
+          "status": "pass"
+        },
+        {
+          "name": "planning notes, failed checks, passes, edits and stale checks retain their history",
+          "ms": 251.796625,
+          "status": "pass"
+        },
+        {
+          "name": "additional areas replace per screen, share proof, unlink and leave one condition",
+          "ms": 259.300375,
+          "status": "pass"
+        },
+        {
+          "name": "archive and restore preserve decisions and verification evidence but require rechecking",
+          "ms": 107.7275,
+          "status": "pass"
+        },
+        {
+          "name": "manual pass refuses edits during review and refuses files missing on later scans",
+          "ms": 219.535166,
+          "status": "pass"
+        },
+        {
+          "name": "read-only source viewer caps text, excludes assets and unindexed sources",
+          "ms": 84.660834,
+          "status": "pass"
+        },
+        {
+          "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+          "ms": 91.893542,
+          "status": "pass"
+        },
+        {
+          "name": "index and project backups restore with notices, preserving the last good backup",
+          "ms": 112.035209,
+          "status": "pass"
+        },
+        {
+          "name": "reloading a project with altered root or mismatched id refuses untrusted state",
+          "ms": 45.272209,
+          "status": "pass"
+        },
+        {
+          "name": "a failed refresh records an error and a successful one clears it",
+          "ms": 85.77375,
+          "status": "pass"
+        },
+        {
+          "name": "demo protects its initial three conditions and tracks each transition and screenshot",
+          "ms": 132.997333,
+          "status": "pass"
+        },
+        {
+          "name": "keep retains focus on the same screen and clears it when navigating to a different one",
+          "ms": 96.741417,
+          "status": "pass"
+        },
+        {
+          "name": "changing preview origins does not leak captures or discard feature history",
+          "ms": 126.251834,
+          "status": "pass"
+        },
+        {
+          "name": "capture failure during first connection still permits working from a plan",
+          "ms": 75.008583,
+          "status": "pass"
+        }
+      ],
+      "app": [
+        {
+          "name": "demo · checking evidence before implementation cannot strand the guided exercise",
+          "ms": 5891.395292,
+          "status": "pass"
+        },
+        {
+          "name": "demo · fail a real retry, restore it and complete the next milestone",
+          "ms": 5931.415875,
+          "status": "pass"
+        },
+        {
+          "name": "demo · changes to the shared order display invalidate prior payment evidence",
+          "ms": 4078.561458,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 6793.066375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 6650.504792,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4268.476375,
+          "status": "pass"
+        },
+        {
+          "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart",
+          "ms": 6920.237083,
+          "status": "pass"
+        }
+      ],
+      "actual": [],
+      "passed": 121
+    },
+    {
+      "round": 4,
+      "startedAt": "2026-12-26T04:00:00.000Z",
+      "endedAt": "2026-12-26T04:00:24.000Z",
+      "environment": "packaged",
+      "live": "codex",
+      "code": [
+        {
+          "name": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+          "ms": 1175.540208,
+          "status": "pass"
+        },
+        {
+          "name": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+          "ms": 36.241959,
+          "status": "pass"
+        },
+        {
+          "name": "read-only CLI call passes the selected element and isolates screen conversations",
+          "ms": 693.87,
+          "status": "pass"
+        },
+        {
+          "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+          "ms": 184.994667,
+          "status": "pass"
+        },
+        {
+          "name": "multi-file edits need the matching preview key and apply only once with history",
+          "ms": 192.689833,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after discard",
+          "ms": 142.924541,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after record",
+          "ms": 254.147375,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after update",
+          "ms": 134.006833,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after remove",
+          "ms": 155.021,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after switch",
+          "ms": 515.99025,
+          "status": "pass"
+        },
+        {
+          "name": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+          "ms": 280.216791,
+          "status": "pass"
+        },
+        {
+          "name": "CLI parser accepts a final JSON line without a trailing newline",
+          "ms": 109.617958,
+          "status": "pass"
+        },
+        {
+          "name": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+          "ms": 820.59425,
+          "status": "pass"
+        },
+        {
+          "name": "cancellation interrupts the child and permits immediate retry",
+          "ms": 232.233416,
+          "status": "pass"
+        },
+        {
+          "name": "edit limits protect project files from ambiguous, empty or oversized changes",
+          "ms": 4.05825,
+          "status": "pass"
+        },
+        {
+          "name": "edits to the same file are ordered and preserve mode",
+          "ms": 4.491167,
+          "status": "pass"
+        },
+        {
+          "name": "an interrupted batch rolls back completed writes and removes all temporary files",
+          "ms": 2.936167,
+          "status": "pass"
+        },
+        {
+          "name": "CLI that cannot be started leaves neither schema files nor partial chat records",
+          "ms": 21.492458,
+          "status": "pass"
+        },
+        {
+          "name": "AI connection · CLI login, selection, recovery and account status stay isolated",
+          "ms": 1351.890709,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+          "ms": 407.404958,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+          "ms": 546.554041,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · missing CLI directs the user to installation without changing provider",
+          "ms": 15.049459,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · read-only isolation, draft reload, refinement, relocation and file-only save",
+          "ms": 325.83975,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · no output, invalid file, quota, abort and retry leave no false history",
+          "ms": 877.063417,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · forecast tied to reviewed code, rejection, edit replay and zero unverified test credit",
+          "ms": 266.556833,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · invalid AI layouts, stage counts and credentials cannot change the current scope",
+          "ms": 360.282083,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vue and reads scripts without running them",
+          "ms": 26.794709,
+          "status": "pass"
+        },
+        {
+          "name": "detects React and reads scripts without running them",
+          "ms": 23.689125,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vite and reads scripts without running them",
+          "ms": 20.643792,
+          "status": "pass"
+        },
+        {
+          "name": "detects Next.js and reads scripts without running them",
+          "ms": 23.830375,
+          "status": "pass"
+        },
+        {
+          "name": "detects Node.js and reads scripts without running them",
+          "ms": 42.380292,
+          "status": "pass"
+        },
+        {
+          "name": "extracts page conventions, route declarations, titles and API references without non-pages",
+          "ms": 81.136209,
+          "status": "pass"
+        },
+        {
+          "name": "links direct local imports, html resources and nested index modules only once",
+          "ms": 54.895833,
+          "status": "pass"
+        },
+        {
+          "name": "reads up to five recent commits and stops at the selected project boundary",
+          "ms": 744.719792,
+          "status": "pass"
+        },
+        {
+          "name": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+          "ms": 119.833834,
+          "status": "pass"
+        },
+        {
+          "name": "the file count cap is visible and leaves projects unchanged",
+          "ms": 1550.927917,
+          "status": "pass"
+        },
+        {
+          "name": "source reading checks file type, size, encoding, aliases and root identity",
+          "ms": 2.579375,
+          "status": "pass"
+        },
+        {
+          "name": "a linked asset invalidates a capture without expiring an unrelated verification",
+          "ms": 60.882583,
+          "status": "pass"
+        },
+        {
+          "name": "versions stay monotonic while activity and history are capped independently",
+          "ms": 0.695375,
+          "status": "pass"
+        },
+        {
+          "name": "local preview accepts loopback base URLs and rejects other origins and credentials",
+          "ms": 0.767458,
+          "status": "pass"
+        },
+        {
+          "name": "store recovers only accepted payloads and preserves both unreadable originals",
+          "ms": 12.659959,
+          "status": "pass"
+        },
+        {
+          "name": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+          "ms": 15.242666,
+          "status": "pass"
+        },
+        {
+          "name": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+          "ms": 40.610458,
+          "status": "pass"
+        },
+        {
+          "name": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+          "ms": 123.415583,
+          "status": "pass"
+        },
+        {
+          "name": "reviewed changes cannot write via paths outside the folder or to protected files",
+          "ms": 2.101667,
+          "status": "pass"
+        },
+        {
+          "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+          "ms": 2.689167,
+          "status": "pass"
+        },
+        {
+          "name": "new and updated files retain literal dollar strings and UTF-8",
+          "ms": 14.746166,
+          "status": "pass"
+        },
+        {
+          "name": "recovers a truncated workspace file without replacing its last good copy on save",
+          "ms": 37.734916,
+          "status": "pass"
+        },
+        {
+          "name": "a second alias in one change set cannot replace the first file on a Mac",
+          "ms": 0.956333,
+          "status": "pass"
+        },
+        {
+          "name": "existing placeholder receives actual HTML associated with its route after implementation",
+          "ms": 101.348375,
+          "status": "pass"
+        },
+        {
+          "name": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+          "ms": 64.763125,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator",
+          "ms": 35.9735,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · model, manual sliders and an unbacked verified status cannot earn credit",
+          "ms": 46.071333,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions",
+          "ms": 56.973417,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unverified code is not a pass and the latest failed check wins",
+          "ms": 421.422708,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert",
+          "ms": 616.456375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records",
+          "ms": 151.3175,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · file edits between viewing and saving block both code and manual proof",
+          "ms": 89.805042,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · stale versions, unsupported actions, blank reasons and invalid sizes do not mutate history",
+          "ms": 276.403542,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unbound conditions use full inventory and offline projects suspend all credit",
+          "ms": 77.872125,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy passes require matching file hashes, a note and an authentic result record",
+          "ms": 37.12825,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a new named control is only implementation evidence and does not survive stale, missing or duplicate targets",
+          "ms": 26.651083,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a negative finding expires when the agreed criterion changes",
+          "ms": 88.128042,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · planning exclusions never receive completion credit or affect evidence",
+          "ms": 0.795959,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · non-applicable phases or a contrary estimate do not undo a test verdict",
+          "ms": 77.5265,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review",
+          "ms": 194.922375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy record with no linked revision and new manual proof with an obsolete version are rejected",
+          "ms": 20.483167,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+          "ms": 6.086875,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+          "ms": 1.125334,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+          "ms": 453.949209,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+          "ms": 2.863875,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · failed network request removes only its temporary files",
+          "ms": 210.442792,
+          "status": "pass"
+        },
+        {
+          "name": "image target · only the selected src changes, comments, markup and other images are preserved",
+          "ms": 77.663291,
+          "status": "pass"
+        },
+        {
+          "name": "image target · Vue template, including an older capture without alt or file metadata",
+          "ms": 88.044084,
+          "status": "pass"
+        },
+        {
+          "name": "image target · typed TSX and static JSX attributes map to the public image folder",
+          "ms": 70.64875,
+          "status": "pass"
+        },
+        {
+          "name": "image target · duplicate or computed sources, a base URL or an image set use file-only mode",
+          "ms": 366.751083,
+          "status": "pass"
+        },
+        {
+          "name": "image target · inserting into a container retains children, no ambiguous duplicate edits",
+          "ms": 76.902,
+          "status": "pass"
+        },
+        {
+          "name": "image target · reject stale captures, invalid rectangles and unrelated screen IDs",
+          "ms": 108.412125,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions",
+          "ms": 14.399917,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · larger regions blend only inside edges, keeping the original exterior",
+          "ms": 135.753459,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · malformed, oversized or corrupted PNG and substituted cached files fail closed",
+          "ms": 18.985875,
+          "status": "pass"
+        },
+        {
+          "name": "image references · use the original PNG when available, otherwise only the captured image region",
+          "ms": 304.851541,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · restrict output to this new session and a unique regular PNG",
+          "ms": 17.702416,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · pre-cancelled jobs, provider mismatch and missing prompts never launch a real request",
+          "ms": 37.073083,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · preexisting file, symlink, failed source edit and rollback preserve local content",
+          "ms": 70.145625,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · reject edits after source changes and duplicate application, never delete the original",
+          "ms": 54.359458,
+          "status": "pass"
+        },
+        {
+          "name": "stages · old projects have sensible defaults without rewriting proof",
+          "ms": 2.669833,
+          "status": "pass"
+        },
+        {
+          "name": "stages · fractional work, planning estimates stay out of both evidence meters",
+          "ms": 1.87975,
+          "status": "pass"
+        },
+        {
+          "name": "stages · per-feature custom weights and manual progress guardrails",
+          "ms": 0.512791,
+          "status": "pass"
+        },
+        {
+          "name": "stages · weighted results follow changes, tests, failed checks and stale evidence",
+          "ms": 0.6965,
+          "status": "pass"
+        },
+        {
+          "name": "stages · AI estimates never award tests and clamp invalid numbers",
+          "ms": 0.166542,
+          "status": "pass"
+        },
+        {
+          "name": "layout · percentage positions are bounded, legible, and inert",
+          "ms": 3.215708,
+          "status": "pass"
+        },
+        {
+          "name": "layout · repeated placements avoid each other including linked screens",
+          "ms": 4.914292,
+          "status": "pass"
+        },
+        {
+          "name": "layout · prompt identifies source and geometry while excluding page content",
+          "ms": 2.096042,
+          "status": "pass"
+        },
+        {
+          "name": "stages · persist adjustments with version checks, without writing application code",
+          "ms": 20.896833,
+          "status": "pass"
+        },
+        {
+          "name": "layout · observed control beats a partial forecast but never certifies the action",
+          "ms": 0.658084,
+          "status": "pass"
+        },
+        {
+          "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+          "ms": 592.324167,
+          "status": "pass"
+        },
+        {
+          "name": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+          "ms": 245.521667,
+          "status": "pass"
+        },
+        {
+          "name": "rejecting an invalid focus does not partially change the active screen",
+          "ms": 198.527458,
+          "status": "pass"
+        },
+        {
+          "name": "goal reset clears only new suggestions, screen creation validates and renames paths",
+          "ms": 272.678125,
+          "status": "pass"
+        },
+        {
+          "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+          "ms": 129.296375,
+          "status": "pass"
+        },
+        {
+          "name": "planning notes, failed checks, passes, edits and stale checks retain their history",
+          "ms": 346.092084,
+          "status": "pass"
+        },
+        {
+          "name": "additional areas replace per screen, share proof, unlink and leave one condition",
+          "ms": 243.337583,
+          "status": "pass"
+        },
+        {
+          "name": "archive and restore preserve decisions and verification evidence but require rechecking",
+          "ms": 170.851958,
+          "status": "pass"
+        },
+        {
+          "name": "manual pass refuses edits during review and refuses files missing on later scans",
+          "ms": 338.174375,
+          "status": "pass"
+        },
+        {
+          "name": "read-only source viewer caps text, excludes assets and unindexed sources",
+          "ms": 113.551708,
+          "status": "pass"
+        },
+        {
+          "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+          "ms": 115.588916,
+          "status": "pass"
+        },
+        {
+          "name": "index and project backups restore with notices, preserving the last good backup",
+          "ms": 146.355125,
+          "status": "pass"
+        },
+        {
+          "name": "reloading a project with altered root or mismatched id refuses untrusted state",
+          "ms": 173.7575,
+          "status": "pass"
+        },
+        {
+          "name": "a failed refresh records an error and a successful one clears it",
+          "ms": 371.458209,
+          "status": "pass"
+        },
+        {
+          "name": "demo protects its initial three conditions and tracks each transition and screenshot",
+          "ms": 189.113667,
+          "status": "pass"
+        },
+        {
+          "name": "keep retains focus on the same screen and clears it when navigating to a different one",
+          "ms": 102.631625,
+          "status": "pass"
+        },
+        {
+          "name": "changing preview origins does not leak captures or discard feature history",
+          "ms": 147.354125,
+          "status": "pass"
+        },
+        {
+          "name": "capture failure during first connection still permits working from a plan",
+          "ms": 113.554166,
+          "status": "pass"
+        }
+      ],
+      "app": [
+        {
+          "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry",
+          "ms": 5426.636834,
+          "status": "pass"
+        },
+        {
+          "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts",
+          "ms": 4175.958625,
+          "status": "pass"
+        },
+        {
+          "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply",
+          "ms": 5269.248375,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 9016.430792,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout",
+          "ms": 4550.799208,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom",
+          "ms": 5196.963625,
+          "status": "pass"
+        },
+        {
+          "name": "progress · weight validation, ignored stage, AI estimate cancellation, proof, recheck and linked totals",
+          "ms": 4892.217459,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 4610.780458,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 7005.389125,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4348.212875,
+          "status": "pass"
+        }
+      ],
+      "actual": [
+        {
+          "name": "evidence · Codex locates a real implementation, quoted lines require review and a source edit expires them",
+          "ms": 19694.1925,
+          "status": "pass"
+        }
+      ],
+      "passed": 125
+    },
+    {
+      "round": 5,
+      "startedAt": "2026-12-26T04:00:24.000Z",
+      "endedAt": "2026-12-26T04:01:00.000Z",
+      "environment": "packaged",
+      "live": "claude",
+      "code": [
+        {
+          "name": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+          "ms": 1037.15375,
+          "status": "pass"
+        },
+        {
+          "name": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+          "ms": 27.395209,
+          "status": "pass"
+        },
+        {
+          "name": "read-only CLI call passes the selected element and isolates screen conversations",
+          "ms": 905.656708,
+          "status": "pass"
+        },
+        {
+          "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+          "ms": 242.188333,
+          "status": "pass"
+        },
+        {
+          "name": "multi-file edits need the matching preview key and apply only once with history",
+          "ms": 258.325041,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after discard",
+          "ms": 198.369959,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after record",
+          "ms": 410.789209,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after update",
+          "ms": 264.497542,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after remove",
+          "ms": 276.89775,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after switch",
+          "ms": 631.289875,
+          "status": "pass"
+        },
+        {
+          "name": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+          "ms": 850.894,
+          "status": "pass"
+        },
+        {
+          "name": "CLI parser accepts a final JSON line without a trailing newline",
+          "ms": 395.917333,
+          "status": "pass"
+        },
+        {
+          "name": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+          "ms": 1911.109875,
+          "status": "pass"
+        },
+        {
+          "name": "cancellation interrupts the child and permits immediate retry",
+          "ms": 214.344875,
+          "status": "pass"
+        },
+        {
+          "name": "edit limits protect project files from ambiguous, empty or oversized changes",
+          "ms": 1.926167,
+          "status": "pass"
+        },
+        {
+          "name": "edits to the same file are ordered and preserve mode",
+          "ms": 1.396125,
+          "status": "pass"
+        },
+        {
+          "name": "an interrupted batch rolls back completed writes and removes all temporary files",
+          "ms": 4.410625,
+          "status": "pass"
+        },
+        {
+          "name": "CLI that cannot be started leaves neither schema files nor partial chat records",
+          "ms": 19.772542,
+          "status": "pass"
+        },
+        {
+          "name": "AI connection · CLI login, selection, recovery and account status stay isolated",
+          "ms": 1562.737125,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+          "ms": 405.808916,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+          "ms": 498.858292,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · missing CLI directs the user to installation without changing provider",
+          "ms": 15.8125,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · read-only isolation, draft reload, refinement, relocation and file-only save",
+          "ms": 443.023542,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · no output, invalid file, quota, abort and retry leave no false history",
+          "ms": 979.269958,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · forecast tied to reviewed code, rejection, edit replay and zero unverified test credit",
+          "ms": 801.533541,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · invalid AI layouts, stage counts and credentials cannot change the current scope",
+          "ms": 790.810792,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vue and reads scripts without running them",
+          "ms": 39.259167,
+          "status": "pass"
+        },
+        {
+          "name": "detects React and reads scripts without running them",
+          "ms": 26.76875,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vite and reads scripts without running them",
+          "ms": 28.487708,
+          "status": "pass"
+        },
+        {
+          "name": "detects Next.js and reads scripts without running them",
+          "ms": 32.080916,
+          "status": "pass"
+        },
+        {
+          "name": "detects Node.js and reads scripts without running them",
+          "ms": 39.218,
+          "status": "pass"
+        },
+        {
+          "name": "extracts page conventions, route declarations, titles and API references without non-pages",
+          "ms": 94.539917,
+          "status": "pass"
+        },
+        {
+          "name": "links direct local imports, html resources and nested index modules only once",
+          "ms": 63.912542,
+          "status": "pass"
+        },
+        {
+          "name": "reads up to five recent commits and stops at the selected project boundary",
+          "ms": 557.88475,
+          "status": "pass"
+        },
+        {
+          "name": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+          "ms": 55.006166,
+          "status": "pass"
+        },
+        {
+          "name": "the file count cap is visible and leaves projects unchanged",
+          "ms": 1842.803292,
+          "status": "pass"
+        },
+        {
+          "name": "source reading checks file type, size, encoding, aliases and root identity",
+          "ms": 10.29225,
+          "status": "pass"
+        },
+        {
+          "name": "a linked asset invalidates a capture without expiring an unrelated verification",
+          "ms": 213.375042,
+          "status": "pass"
+        },
+        {
+          "name": "versions stay monotonic while activity and history are capped independently",
+          "ms": 0.688375,
+          "status": "pass"
+        },
+        {
+          "name": "local preview accepts loopback base URLs and rejects other origins and credentials",
+          "ms": 1.52175,
+          "status": "pass"
+        },
+        {
+          "name": "store recovers only accepted payloads and preserves both unreadable originals",
+          "ms": 26.120708,
+          "status": "pass"
+        },
+        {
+          "name": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+          "ms": 23.3605,
+          "status": "pass"
+        },
+        {
+          "name": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+          "ms": 35.09325,
+          "status": "pass"
+        },
+        {
+          "name": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+          "ms": 109.680875,
+          "status": "pass"
+        },
+        {
+          "name": "reviewed changes cannot write via paths outside the folder or to protected files",
+          "ms": 4.575,
+          "status": "pass"
+        },
+        {
+          "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+          "ms": 4.475459,
+          "status": "pass"
+        },
+        {
+          "name": "new and updated files retain literal dollar strings and UTF-8",
+          "ms": 3.565584,
+          "status": "pass"
+        },
+        {
+          "name": "recovers a truncated workspace file without replacing its last good copy on save",
+          "ms": 29.221458,
+          "status": "pass"
+        },
+        {
+          "name": "a second alias in one change set cannot replace the first file on a Mac",
+          "ms": 1.307417,
+          "status": "pass"
+        },
+        {
+          "name": "existing placeholder receives actual HTML associated with its route after implementation",
+          "ms": 94.559625,
+          "status": "pass"
+        },
+        {
+          "name": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+          "ms": 34.592375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator",
+          "ms": 32.335375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · model, manual sliders and an unbacked verified status cannot earn credit",
+          "ms": 47.863375,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions",
+          "ms": 56.89525,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unverified code is not a pass and the latest failed check wins",
+          "ms": 312.057666,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert",
+          "ms": 476.301667,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records",
+          "ms": 67.898417,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · file edits between viewing and saving block both code and manual proof",
+          "ms": 107.195792,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · stale versions, unsupported actions, blank reasons and invalid sizes do not mutate history",
+          "ms": 275.614667,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unbound conditions use full inventory and offline projects suspend all credit",
+          "ms": 75.77125,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy passes require matching file hashes, a note and an authentic result record",
+          "ms": 77.792,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a new named control is only implementation evidence and does not survive stale, missing or duplicate targets",
+          "ms": 101.103083,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a negative finding expires when the agreed criterion changes",
+          "ms": 179.952,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · planning exclusions never receive completion credit or affect evidence",
+          "ms": 0.563875,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · non-applicable phases or a contrary estimate do not undo a test verdict",
+          "ms": 87.553958,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review",
+          "ms": 166.179417,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy record with no linked revision and new manual proof with an obsolete version are rejected",
+          "ms": 68.762292,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+          "ms": 11.032083,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+          "ms": 1.411541,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+          "ms": 479.380625,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+          "ms": 3.765416,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · failed network request removes only its temporary files",
+          "ms": 176.275042,
+          "status": "pass"
+        },
+        {
+          "name": "image target · only the selected src changes, comments, markup and other images are preserved",
+          "ms": 46.189542,
+          "status": "pass"
+        },
+        {
+          "name": "image target · Vue template, including an older capture without alt or file metadata",
+          "ms": 58.642,
+          "status": "pass"
+        },
+        {
+          "name": "image target · typed TSX and static JSX attributes map to the public image folder",
+          "ms": 158.334625,
+          "status": "pass"
+        },
+        {
+          "name": "image target · duplicate or computed sources, a base URL or an image set use file-only mode",
+          "ms": 371.858375,
+          "status": "pass"
+        },
+        {
+          "name": "image target · inserting into a container retains children, no ambiguous duplicate edits",
+          "ms": 31.237709,
+          "status": "pass"
+        },
+        {
+          "name": "image target · reject stale captures, invalid rectangles and unrelated screen IDs",
+          "ms": 39.161083,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions",
+          "ms": 12.582417,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · larger regions blend only inside edges, keeping the original exterior",
+          "ms": 132.257958,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · malformed, oversized or corrupted PNG and substituted cached files fail closed",
+          "ms": 13.422417,
+          "status": "pass"
+        },
+        {
+          "name": "image references · use the original PNG when available, otherwise only the captured image region",
+          "ms": 95.218167,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · restrict output to this new session and a unique regular PNG",
+          "ms": 5.593709,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · pre-cancelled jobs, provider mismatch and missing prompts never launch a real request",
+          "ms": 39.067708,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · preexisting file, symlink, failed source edit and rollback preserve local content",
+          "ms": 41.4795,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · reject edits after source changes and duplicate application, never delete the original",
+          "ms": 84.405625,
+          "status": "pass"
+        },
+        {
+          "name": "stages · old projects have sensible defaults without rewriting proof",
+          "ms": 4.013792,
+          "status": "pass"
+        },
+        {
+          "name": "stages · fractional work, planning estimates stay out of both evidence meters",
+          "ms": 3.139291,
+          "status": "pass"
+        },
+        {
+          "name": "stages · per-feature custom weights and manual progress guardrails",
+          "ms": 0.876875,
+          "status": "pass"
+        },
+        {
+          "name": "stages · weighted results follow changes, tests, failed checks and stale evidence",
+          "ms": 1.238584,
+          "status": "pass"
+        },
+        {
+          "name": "stages · AI estimates never award tests and clamp invalid numbers",
+          "ms": 0.250167,
+          "status": "pass"
+        },
+        {
+          "name": "layout · percentage positions are bounded, legible, and inert",
+          "ms": 1.253583,
+          "status": "pass"
+        },
+        {
+          "name": "layout · repeated placements avoid each other including linked screens",
+          "ms": 2.133291,
+          "status": "pass"
+        },
+        {
+          "name": "layout · prompt identifies source and geometry while excluding page content",
+          "ms": 0.922,
+          "status": "pass"
+        },
+        {
+          "name": "stages · persist adjustments with version checks, without writing application code",
+          "ms": 19.440792,
+          "status": "pass"
+        },
+        {
+          "name": "layout · observed control beats a partial forecast but never certifies the action",
+          "ms": 0.908417,
+          "status": "pass"
+        },
+        {
+          "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+          "ms": 539.372667,
+          "status": "pass"
+        },
+        {
+          "name": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+          "ms": 152.045333,
+          "status": "pass"
+        },
+        {
+          "name": "rejecting an invalid focus does not partially change the active screen",
+          "ms": 143.574,
+          "status": "pass"
+        },
+        {
+          "name": "goal reset clears only new suggestions, screen creation validates and renames paths",
+          "ms": 120.6145,
+          "status": "pass"
+        },
+        {
+          "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+          "ms": 134.20975,
+          "status": "pass"
+        },
+        {
+          "name": "planning notes, failed checks, passes, edits and stale checks retain their history",
+          "ms": 489.144583,
+          "status": "pass"
+        },
+        {
+          "name": "additional areas replace per screen, share proof, unlink and leave one condition",
+          "ms": 400.418709,
+          "status": "pass"
+        },
+        {
+          "name": "archive and restore preserve decisions and verification evidence but require rechecking",
+          "ms": 242.178,
+          "status": "pass"
+        },
+        {
+          "name": "manual pass refuses edits during review and refuses files missing on later scans",
+          "ms": 239.407875,
+          "status": "pass"
+        },
+        {
+          "name": "read-only source viewer caps text, excludes assets and unindexed sources",
+          "ms": 411.122917,
+          "status": "pass"
+        },
+        {
+          "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+          "ms": 156.954292,
+          "status": "pass"
+        },
+        {
+          "name": "index and project backups restore with notices, preserving the last good backup",
+          "ms": 236.745292,
+          "status": "pass"
+        },
+        {
+          "name": "reloading a project with altered root or mismatched id refuses untrusted state",
+          "ms": 109.415,
+          "status": "pass"
+        },
+        {
+          "name": "a failed refresh records an error and a successful one clears it",
+          "ms": 195.577083,
+          "status": "pass"
+        },
+        {
+          "name": "demo protects its initial three conditions and tracks each transition and screenshot",
+          "ms": 593.714,
+          "status": "pass"
+        },
+        {
+          "name": "keep retains focus on the same screen and clears it when navigating to a different one",
+          "ms": 406.282,
+          "status": "pass"
+        },
+        {
+          "name": "changing preview origins does not leak captures or discard feature history",
+          "ms": 715.077292,
+          "status": "pass"
+        },
+        {
+          "name": "capture failure during first connection still permits working from a plan",
+          "ms": 164.13025,
+          "status": "pass"
+        }
+      ],
+      "app": [
+        {
+          "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+          "ms": 7532.747083,
+          "status": "pass"
+        },
+        {
+          "name": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+          "ms": 5531.066084,
+          "status": "pass"
+        },
+        {
+          "name": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+          "ms": 5647.2995,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 5510.925958,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 8884.957625,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4477.95425,
+          "status": "pass"
+        },
+        {
+          "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart",
+          "ms": 5354.262,
+          "status": "pass"
+        }
+      ],
+      "actual": [
+        {
+          "name": "evidence · Claude locates a real implementation, quoted lines require review and a source edit expires them",
+          "ms": 34563.367583,
+          "status": "pass"
+        }
+      ],
+      "passed": 122
+    }
+  ],
+  "fullSuites": [
+    {
+      "run": 1,
+      "startedAt": "2026-12-26T04:01:07.000Z",
+      "endedAt": "2026-12-26T04:04:39.000Z",
+      "observations": {
+        "codex": {
+          "stage": "build",
+          "kind": "button",
+          "box": [
+            0.19,
+            0.58,
+            0.62,
+            0.1
+          ],
+          "initialProposal": {
+            "plan": 100,
+            "design": 100,
+            "build": 0,
+            "backend": 0,
+            "connect": 0
+          }
+        },
+        "claude": {
+          "stage": "build",
+          "kind": "button",
+          "box": [
+            0.19,
+            0.58,
+            0.62,
+            0.1
+          ],
+          "initialProposal": {
+            "plan": 100,
+            "design": 100,
+            "build": 20,
+            "backend": 0,
+            "connect": 0
+          }
+        }
+      },
+      "passed": 210,
+      "coverage": {
+        "line": 97.3,
+        "branch": 92.12,
+        "function": 91.92
+      },
+      "core": [
+        {
+          "name": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+          "ms": 477.461125,
+          "status": "pass"
+        },
+        {
+          "name": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+          "ms": 17.437958,
+          "status": "pass"
+        },
+        {
+          "name": "read-only CLI call passes the selected element and isolates screen conversations",
+          "ms": 411.433958,
+          "status": "pass"
+        },
+        {
+          "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+          "ms": 169.831458,
+          "status": "pass"
+        },
+        {
+          "name": "multi-file edits need the matching preview key and apply only once with history",
+          "ms": 169.987875,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after discard",
+          "ms": 131.104709,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after record",
+          "ms": 126.246417,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after update",
+          "ms": 140.137083,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after remove",
+          "ms": 147.216792,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after switch",
+          "ms": 150.608708,
+          "status": "pass"
+        },
+        {
+          "name": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+          "ms": 225.039083,
+          "status": "pass"
+        },
+        {
+          "name": "CLI parser accepts a final JSON line without a trailing newline",
+          "ms": 113.936583,
+          "status": "pass"
+        },
+        {
+          "name": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+          "ms": 595.838375,
+          "status": "pass"
+        },
+        {
+          "name": "cancellation interrupts the child and permits immediate retry",
+          "ms": 185.574916,
+          "status": "pass"
+        },
+        {
+          "name": "edit limits protect project files from ambiguous, empty or oversized changes",
+          "ms": 2.033125,
+          "status": "pass"
+        },
+        {
+          "name": "edits to the same file are ordered and preserve mode",
+          "ms": 1.425833,
+          "status": "pass"
+        },
+        {
+          "name": "an interrupted batch rolls back completed writes and removes all temporary files",
+          "ms": 2.863583,
+          "status": "pass"
+        },
+        {
+          "name": "CLI that cannot be started leaves neither schema files nor partial chat records",
+          "ms": 14.772708,
+          "status": "pass"
+        },
+        {
+          "name": "AI connection · CLI login, selection, recovery and account status stay isolated",
+          "ms": 1064.080459,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+          "ms": 409.55025,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+          "ms": 469.425125,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · missing CLI directs the user to installation without changing provider",
+          "ms": 14.296583,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · read-only isolation, draft reload, refinement, relocation and file-only save",
+          "ms": 320.29025,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · no output, invalid file, quota, abort and retry leave no false history",
+          "ms": 854.407042,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · forecast tied to reviewed code, rejection, edit replay and zero unverified test credit",
+          "ms": 245.313917,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · invalid AI layouts, stage counts and credentials cannot change the current scope",
+          "ms": 347.221834,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vue and reads scripts without running them",
+          "ms": 22.126167,
+          "status": "pass"
+        },
+        {
+          "name": "detects React and reads scripts without running them",
+          "ms": 18.77625,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vite and reads scripts without running them",
+          "ms": 15.7185,
+          "status": "pass"
+        },
+        {
+          "name": "detects Next.js and reads scripts without running them",
+          "ms": 15.188,
+          "status": "pass"
+        },
+        {
+          "name": "detects Node.js and reads scripts without running them",
+          "ms": 14.278792,
+          "status": "pass"
+        },
+        {
+          "name": "extracts page conventions, route declarations, titles and API references without non-pages",
+          "ms": 42.281542,
+          "status": "pass"
+        },
+        {
+          "name": "links direct local imports, html resources and nested index modules only once",
+          "ms": 32.098292,
+          "status": "pass"
+        },
+        {
+          "name": "reads up to five recent commits and stops at the selected project boundary",
+          "ms": 259.833666,
+          "status": "pass"
+        },
+        {
+          "name": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+          "ms": 36.257958,
+          "status": "pass"
+        },
+        {
+          "name": "the file count cap is visible and leaves projects unchanged",
+          "ms": 1384.6305,
+          "status": "pass"
+        },
+        {
+          "name": "source reading checks file type, size, encoding, aliases and root identity",
+          "ms": 3.468084,
+          "status": "pass"
+        },
+        {
+          "name": "a linked asset invalidates a capture without expiring an unrelated verification",
+          "ms": 46.276958,
+          "status": "pass"
+        },
+        {
+          "name": "versions stay monotonic while activity and history are capped independently",
+          "ms": 0.685208,
+          "status": "pass"
+        },
+        {
+          "name": "local preview accepts loopback base URLs and rejects other origins and credentials",
+          "ms": 0.609584,
+          "status": "pass"
+        },
+        {
+          "name": "store recovers only accepted payloads and preserves both unreadable originals",
+          "ms": 37.863792,
+          "status": "pass"
+        },
+        {
+          "name": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+          "ms": 17.533709,
+          "status": "pass"
+        },
+        {
+          "name": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+          "ms": 26.612875,
+          "status": "pass"
+        },
+        {
+          "name": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+          "ms": 67.085834,
+          "status": "pass"
+        },
+        {
+          "name": "reviewed changes cannot write via paths outside the folder or to protected files",
+          "ms": 2.39525,
+          "status": "pass"
+        },
+        {
+          "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+          "ms": 2.28925,
+          "status": "pass"
+        },
+        {
+          "name": "new and updated files retain literal dollar strings and UTF-8",
+          "ms": 2.624541,
+          "status": "pass"
+        },
+        {
+          "name": "recovers a truncated workspace file without replacing its last good copy on save",
+          "ms": 32.824458,
+          "status": "pass"
+        },
+        {
+          "name": "a second alias in one change set cannot replace the first file on a Mac",
+          "ms": 1.160041,
+          "status": "pass"
+        },
+        {
+          "name": "existing placeholder receives actual HTML associated with its route after implementation",
+          "ms": 26.483917,
+          "status": "pass"
+        },
+        {
+          "name": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+          "ms": 21.483708,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator",
+          "ms": 28.920084,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · model, manual sliders and an unbacked verified status cannot earn credit",
+          "ms": 21.16975,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions",
+          "ms": 30.491958,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unverified code is not a pass and the latest failed check wins",
+          "ms": 129.052042,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert",
+          "ms": 193.794834,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records",
+          "ms": 43.261792,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · file edits between viewing and saving block both code and manual proof",
+          "ms": 46.437125,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · stale versions, unsupported actions, blank reasons and invalid sizes do not mutate history",
+          "ms": 146.475167,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unbound conditions use full inventory and offline projects suspend all credit",
+          "ms": 30.355083,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy passes require matching file hashes, a note and an authentic result record",
+          "ms": 32.078417,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a new named control is only implementation evidence and does not survive stale, missing or duplicate targets",
+          "ms": 28.50025,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a negative finding expires when the agreed criterion changes",
+          "ms": 60.850417,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · planning exclusions never receive completion credit or affect evidence",
+          "ms": 0.309125,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · non-applicable phases or a contrary estimate do not undo a test verdict",
+          "ms": 74.259709,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review",
+          "ms": 141.287167,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy record with no linked revision and new manual proof with an obsolete version are rejected",
+          "ms": 33.689625,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+          "ms": 5.036167,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+          "ms": 0.818958,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+          "ms": 199.6945,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+          "ms": 7.230042,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · failed network request removes only its temporary files",
+          "ms": 79.290708,
+          "status": "pass"
+        },
+        {
+          "name": "image target · only the selected src changes, comments, markup and other images are preserved",
+          "ms": 26.947333,
+          "status": "pass"
+        },
+        {
+          "name": "image target · Vue template, including an older capture without alt or file metadata",
+          "ms": 20.885375,
+          "status": "pass"
+        },
+        {
+          "name": "image target · typed TSX and static JSX attributes map to the public image folder",
+          "ms": 31.180458,
+          "status": "pass"
+        },
+        {
+          "name": "image target · duplicate or computed sources, a base URL or an image set use file-only mode",
+          "ms": 123.792417,
+          "status": "pass"
+        },
+        {
+          "name": "image target · inserting into a container retains children, no ambiguous duplicate edits",
+          "ms": 15.402084,
+          "status": "pass"
+        },
+        {
+          "name": "image target · reject stale captures, invalid rectangles and unrelated screen IDs",
+          "ms": 25.582583,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions",
+          "ms": 16.952375,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · larger regions blend only inside edges, keeping the original exterior",
+          "ms": 537.81575,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · malformed, oversized or corrupted PNG and substituted cached files fail closed",
+          "ms": 3.396833,
+          "status": "pass"
+        },
+        {
+          "name": "image references · use the original PNG when available, otherwise only the captured image region",
+          "ms": 406.187958,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · restrict output to this new session and a unique regular PNG",
+          "ms": 12.822,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · pre-cancelled jobs, provider mismatch and missing prompts never launch a real request",
+          "ms": 16.078,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · preexisting file, symlink, failed source edit and rollback preserve local content",
+          "ms": 21.084709,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · reject edits after source changes and duplicate application, never delete the original",
+          "ms": 33.546583,
+          "status": "pass"
+        },
+        {
+          "name": "stages · old projects have sensible defaults without rewriting proof",
+          "ms": 2.739959,
+          "status": "pass"
+        },
+        {
+          "name": "stages · fractional work, planning estimates stay out of both evidence meters",
+          "ms": 2.419958,
+          "status": "pass"
+        },
+        {
+          "name": "stages · per-feature custom weights and manual progress guardrails",
+          "ms": 0.532875,
+          "status": "pass"
+        },
+        {
+          "name": "stages · weighted results follow changes, tests, failed checks and stale evidence",
+          "ms": 0.970083,
+          "status": "pass"
+        },
+        {
+          "name": "stages · AI estimates never award tests and clamp invalid numbers",
+          "ms": 0.193458,
+          "status": "pass"
+        },
+        {
+          "name": "layout · percentage positions are bounded, legible, and inert",
+          "ms": 1.263208,
+          "status": "pass"
+        },
+        {
+          "name": "layout · repeated placements avoid each other including linked screens",
+          "ms": 1.643334,
+          "status": "pass"
+        },
+        {
+          "name": "layout · prompt identifies source and geometry while excluding page content",
+          "ms": 0.915667,
+          "status": "pass"
+        },
+        {
+          "name": "stages · persist adjustments with version checks, without writing application code",
+          "ms": 15.526875,
+          "status": "pass"
+        },
+        {
+          "name": "layout · observed control beats a partial forecast but never certifies the action",
+          "ms": 0.535416,
+          "status": "pass"
+        },
+        {
+          "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+          "ms": 260.923959,
+          "status": "pass"
+        },
+        {
+          "name": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+          "ms": 54.322209,
+          "status": "pass"
+        },
+        {
+          "name": "rejecting an invalid focus does not partially change the active screen",
+          "ms": 82.990375,
+          "status": "pass"
+        },
+        {
+          "name": "goal reset clears only new suggestions, screen creation validates and renames paths",
+          "ms": 103.815833,
+          "status": "pass"
+        },
+        {
+          "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+          "ms": 106.108167,
+          "status": "pass"
+        },
+        {
+          "name": "planning notes, failed checks, passes, edits and stale checks retain their history",
+          "ms": 255.30925,
+          "status": "pass"
+        },
+        {
+          "name": "additional areas replace per screen, share proof, unlink and leave one condition",
+          "ms": 221.398208,
+          "status": "pass"
+        },
+        {
+          "name": "archive and restore preserve decisions and verification evidence but require rechecking",
+          "ms": 136.2855,
+          "status": "pass"
+        },
+        {
+          "name": "manual pass refuses edits during review and refuses files missing on later scans",
+          "ms": 176.5625,
+          "status": "pass"
+        },
+        {
+          "name": "read-only source viewer caps text, excludes assets and unindexed sources",
+          "ms": 96.599125,
+          "status": "pass"
+        },
+        {
+          "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+          "ms": 123.705,
+          "status": "pass"
+        },
+        {
+          "name": "index and project backups restore with notices, preserving the last good backup",
+          "ms": 128.279708,
+          "status": "pass"
+        },
+        {
+          "name": "reloading a project with altered root or mismatched id refuses untrusted state",
+          "ms": 51.480334,
+          "status": "pass"
+        },
+        {
+          "name": "a failed refresh records an error and a successful one clears it",
+          "ms": 109.750541,
+          "status": "pass"
+        },
+        {
+          "name": "demo protects its initial three conditions and tracks each transition and screenshot",
+          "ms": 143.315375,
+          "status": "pass"
+        },
+        {
+          "name": "keep retains focus on the same screen and clears it when navigating to a different one",
+          "ms": 93.1105,
+          "status": "pass"
+        },
+        {
+          "name": "changing preview origins does not leak captures or discard feature history",
+          "ms": 137.281208,
+          "status": "pass"
+        },
+        {
+          "name": "capture failure during first connection still permits working from a plan",
+          "ms": 80.216667,
+          "status": "pass"
+        }
+      ],
+      "dev": [
+        {
+          "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry",
+          "ms": 4661.24325,
+          "status": "pass"
+        },
+        {
+          "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts",
+          "ms": 4113.148083,
+          "status": "pass"
+        },
+        {
+          "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply",
+          "ms": 5336.96525,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 7132.216625,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout",
+          "ms": 4624.948167,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom",
+          "ms": 5258.048125,
+          "status": "pass"
+        },
+        {
+          "name": "progress · weight validation, ignored stage, AI estimate cancellation, proof, recheck and linked totals",
+          "ms": 4985.83075,
+          "status": "pass"
+        },
+        {
+          "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+          "ms": 4561.594625,
+          "status": "pass"
+        },
+        {
+          "name": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+          "ms": 5135.573541,
+          "status": "pass"
+        },
+        {
+          "name": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+          "ms": 5376.530583,
+          "status": "pass"
+        },
+        {
+          "name": "demo · checking evidence before implementation cannot strand the guided exercise",
+          "ms": 2615.23225,
+          "status": "pass"
+        },
+        {
+          "name": "demo · fail a real retry, restore it and complete the next milestone",
+          "ms": 5963.998459,
+          "status": "pass"
+        },
+        {
+          "name": "demo · changes to the shared order display invalidate prior payment evidence",
+          "ms": 4164.201667,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 3380.550042,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 6146.893667,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4621.622375,
+          "status": "pass"
+        },
+        {
+          "name": "end to end · both demo choices, verification, reset, project switch, restart and recovery",
+          "ms": 15917.646459,
+          "status": "pass"
+        },
+        {
+          "name": "end to end · multiple gaps and one shared condition across two screens",
+          "ms": 4534.014875,
+          "status": "pass"
+        },
+        {
+          "name": "layout · captures, toolbar bounds, graphs, verification and keyboard shortcuts",
+          "ms": 5684.835125,
+          "status": "pass"
+        },
+        {
+          "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones",
+          "ms": 3223.145875,
+          "status": "pass"
+        },
+        {
+          "name": "analysis · docs, tests, TODO source, recent activity, rescan and empty file graph",
+          "ms": 2975.160167,
+          "status": "pass"
+        },
+        {
+          "name": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder",
+          "ms": 3232.685875,
+          "status": "pass"
+        },
+        {
+          "name": "images · generate, review, apply, reselect, edit a region and preserve the original",
+          "ms": 6104.595417,
+          "status": "pass"
+        },
+        {
+          "name": "image placement · drag a blank slot, move the draft, re-open the result and choose a point",
+          "ms": 5029.412625,
+          "status": "pass"
+        },
+        {
+          "name": "image workflow · cancellation, quota, draft revision, stale HTML and explicit file-only save",
+          "ms": 4551.9585,
+          "status": "pass"
+        },
+        {
+          "name": "images · no implicit provider switch and safe file fallback for dynamic sources",
+          "ms": 4199.199792,
+          "status": "pass"
+        },
+        {
+          "name": "navigation · panels, grouped sidebar, screen picker, global search and settings",
+          "ms": 3042.581167,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal",
+          "ms": 3308.257291,
+          "status": "pass"
+        },
+        {
+          "name": "settings · signed out, login failure and retry, switch provider, persist and retain message authors",
+          "ms": 5130.686458,
+          "status": "pass"
+        },
+        {
+          "name": "project page · default Git form, validation, path picker, existing origin, deduplication and local changes",
+          "ms": 4031.4575,
+          "status": "pass"
+        },
+        {
+          "name": "navigation · native menu and compact layout keep settings, Git and folder pages accessible",
+          "ms": 2650.502042,
+          "status": "pass"
+        },
+        {
+          "name": "settings · switching AI discards pending edits only after a successful provider change",
+          "ms": 3965.704917,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · stop interrupts a live transfer and removes only the temporary download",
+          "ms": 2576.671917,
+          "status": "pass"
+        },
+        {
+          "name": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize",
+          "ms": 7675.226417,
+          "status": "pass"
+        },
+        {
+          "name": "preview · live navigation to a Korean filename reuses its existing screen",
+          "ms": 4330.533792,
+          "status": "pass"
+        },
+        {
+          "name": "server · connect once, block a second origin, capture a new SPA route and disconnect",
+          "ms": 5966.593208,
+          "status": "pass"
+        },
+        {
+          "name": "server · errors are visible, stale captures do not impersonate a new one and recovery works",
+          "ms": 4650.245459,
+          "status": "pass"
+        },
+        {
+          "name": "preview · HTML URL containing reserved characters opens the intended local file",
+          "ms": 4219.080334,
+          "status": "pass"
+        },
+        {
+          "name": "preview · navigating to a missing page cannot replace a valid screenshot with an error",
+          "ms": 4272.724375,
+          "status": "pass"
+        },
+        {
+          "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart",
+          "ms": 3477.225833,
+          "status": "pass"
+        },
+        {
+          "name": "startup · both files unreadable, retry after repair and relaunch from backup",
+          "ms": 3140.245042,
+          "status": "pass"
+        }
+      ],
+      "distribution": [
+        {
+          "name": "release · runnable Apple Silicon executable, icon and valid local signature",
+          "ms": 272.879292,
+          "status": "pass"
+        },
+        {
+          "name": "release · packaged app matches current desktop, renderer, example and manifest",
+          "ms": 6.853417,
+          "status": "pass"
+        },
+        {
+          "name": "release · ZIP has intact entries, notices and byte-identical application code",
+          "ms": 3083.010708,
+          "status": "pass"
+        }
+      ],
+      "packaged": [
+        {
+          "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry",
+          "ms": 4418.588375,
+          "status": "pass"
+        },
+        {
+          "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts",
+          "ms": 4159.152167,
+          "status": "pass"
+        },
+        {
+          "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply",
+          "ms": 5324.303292,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 7127.059042,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout",
+          "ms": 4583.584667,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom",
+          "ms": 5354.962625,
+          "status": "pass"
+        },
+        {
+          "name": "progress · weight validation, ignored stage, AI estimate cancellation, proof, recheck and linked totals",
+          "ms": 5049.127375,
+          "status": "pass"
+        },
+        {
+          "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+          "ms": 5012.478083,
+          "status": "pass"
+        },
+        {
+          "name": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+          "ms": 4736.41775,
+          "status": "pass"
+        },
+        {
+          "name": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+          "ms": 5318.167,
+          "status": "pass"
+        },
+        {
+          "name": "demo · checking evidence before implementation cannot strand the guided exercise",
+          "ms": 2599.980416,
+          "status": "pass"
+        },
+        {
+          "name": "demo · fail a real retry, restore it and complete the next milestone",
+          "ms": 5934.571,
+          "status": "pass"
+        },
+        {
+          "name": "demo · changes to the shared order display invalidate prior payment evidence",
+          "ms": 4164.673083,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 3423.209,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 6383.614583,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4378.071583,
+          "status": "pass"
+        },
+        {
+          "name": "end to end · both demo choices, verification, reset, project switch, restart and recovery",
+          "ms": 15831.876708,
+          "status": "pass"
+        },
+        {
+          "name": "end to end · multiple gaps and one shared condition across two screens",
+          "ms": 4508.617125,
+          "status": "pass"
+        },
+        {
+          "name": "layout · captures, toolbar bounds, graphs, verification and keyboard shortcuts",
+          "ms": 5711.918167,
+          "status": "pass"
+        },
+        {
+          "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones",
+          "ms": 3099.448125,
+          "status": "pass"
+        },
+        {
+          "name": "analysis · docs, tests, TODO source, recent activity, rescan and empty file graph",
+          "ms": 2934.517959,
+          "status": "pass"
+        },
+        {
+          "name": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder",
+          "ms": 3200.57425,
+          "status": "pass"
+        },
+        {
+          "name": "images · generate, review, apply, reselect, edit a region and preserve the original",
+          "ms": 6041.119667,
+          "status": "pass"
+        },
+        {
+          "name": "image placement · drag a blank slot, move the draft, re-open the result and choose a point",
+          "ms": 5010.966708,
+          "status": "pass"
+        },
+        {
+          "name": "image workflow · cancellation, quota, draft revision, stale HTML and explicit file-only save",
+          "ms": 4416.334,
+          "status": "pass"
+        },
+        {
+          "name": "images · no implicit provider switch and safe file fallback for dynamic sources",
+          "ms": 4165.920208,
+          "status": "pass"
+        },
+        {
+          "name": "navigation · panels, grouped sidebar, screen picker, global search and settings",
+          "ms": 3103.711459,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal",
+          "ms": 3168.812709,
+          "status": "pass"
+        },
+        {
+          "name": "settings · signed out, login failure and retry, switch provider, persist and retain message authors",
+          "ms": 5062.460083,
+          "status": "pass"
+        },
+        {
+          "name": "project page · default Git form, validation, path picker, existing origin, deduplication and local changes",
+          "ms": 3927.314875,
+          "status": "pass"
+        },
+        {
+          "name": "navigation · native menu and compact layout keep settings, Git and folder pages accessible",
+          "ms": 2607.46375,
+          "status": "pass"
+        },
+        {
+          "name": "settings · switching AI discards pending edits only after a successful provider change",
+          "ms": 4077.899166,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · stop interrupts a live transfer and removes only the temporary download",
+          "ms": 2530.924625,
+          "status": "pass"
+        },
+        {
+          "name": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize",
+          "ms": 7659.548041,
+          "status": "pass"
+        },
+        {
+          "name": "preview · live navigation to a Korean filename reuses its existing screen",
+          "ms": 4263.2505,
+          "status": "pass"
+        },
+        {
+          "name": "server · connect once, block a second origin, capture a new SPA route and disconnect",
+          "ms": 6032.494958,
+          "status": "pass"
+        },
+        {
+          "name": "server · errors are visible, stale captures do not impersonate a new one and recovery works",
+          "ms": 4659.636584,
+          "status": "pass"
+        },
+        {
+          "name": "preview · HTML URL containing reserved characters opens the intended local file",
+          "ms": 4196.537458,
+          "status": "pass"
+        },
+        {
+          "name": "preview · navigating to a missing page cannot replace a valid screenshot with an error",
+          "ms": 4241.837583,
+          "status": "pass"
+        },
+        {
+          "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart",
+          "ms": 3426.911875,
+          "status": "pass"
+        },
+        {
+          "name": "startup · both files unreadable, retry after repair and relaunch from backup",
+          "ms": 3048.77375,
+          "status": "pass"
+        }
+      ],
+      "extra": [
+        {
+          "name": "image storage · restart with pending draft, apply to sample SVG slot, restart and reselect the PNG",
+          "ms": 5624.176083,
+          "status": "pass"
+        },
+        {
+          "name": "live accounts · restart restores Claude, switching back restores Codex",
+          "ms": 5011.528,
+          "status": "pass"
+        },
+        {
+          "name": "remote · public Git clone, branch error recovery and reopening without touching the working copy",
+          "ms": 4969.789167,
+          "status": "pass"
+        }
+      ],
+      "images": [
+        {
+          "name": "images · generate, review, apply, reselect, edit a region and preserve the original",
+          "ms": 77921.82025,
+          "status": "pass"
+        }
+      ],
+      "codex": [
+        {
+          "name": "canvas · connected AI plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 51246.147833,
+          "status": "pass"
+        }
+      ],
+      "claude": [
+        {
+          "name": "canvas · connected AI plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 52654.460542,
+          "status": "pass"
+        }
+      ],
+      "citations": [
+        {
+          "name": "evidence · Codex locates a real implementation, quoted lines require review and a source edit expires them",
+          "ms": 17706.229667,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · Claude locates a real implementation, quoted lines require review and a source edit expires them",
+          "ms": 23995.520834,
+          "status": "pass"
+        }
+      ],
+      "live": [
+        {
+          "script": "test/workflow.mjs",
+          "provider": "codex",
+          "checks": [
+            "OK    live goal proposal and acceptance",
+            "OK    live Codex read-only question",
+            "OK    live Codex proposal, preview, apply and re-render"
+          ],
+          "status": "pass"
+        },
+        {
+          "script": "test/workflow.mjs",
+          "provider": "claude",
+          "checks": [
+            "OK    live goal proposal and acceptance",
+            "OK    live Claude read-only question",
+            "OK    live Claude proposal, preview, apply and re-render"
+          ],
+          "status": "pass"
+        },
+        {
+          "script": "test/connection.mjs",
+          "provider": "codex",
+          "status": "pass"
+        }
+      ],
+      "pixels": {
+        "width": 1254,
+        "height": 1254,
+        "inside": 994202,
+        "outside": 0
+      }
+    },
+    {
+      "run": 2,
+      "startedAt": "2026-12-26T04:04:39.000Z",
+      "endedAt": "2026-12-26T04:08:12.000Z",
+      "observations": {
+        "codex": {
+          "stage": "build",
+          "kind": "button",
+          "box": [
+            0.19,
+            0.58,
+            0.62,
+            0.1
+          ],
+          "initialProposal": {
+            "plan": 100,
+            "design": 100,
+            "build": 0,
+            "backend": 0,
+            "connect": 0
+          }
+        },
+        "claude": {
+          "stage": "build",
+          "kind": "button",
+          "box": [
+            0.19,
+            0.58,
+            0.62,
+            0.1
+          ],
+          "initialProposal": {
+            "plan": 100,
+            "design": 100,
+            "build": 10,
+            "backend": 0,
+            "connect": 0
+          }
+        }
+      },
+      "passed": 210,
+      "coverage": {
+        "line": 97.78,
+        "branch": 92.34,
+        "function": 91.92
+      },
+      "core": [
+        {
+          "name": "CLI account distinguishes ChatGPT, CLI and signed-out status",
+          "ms": 456.080458,
+          "status": "pass"
+        },
+        {
+          "name": "prompt scopes the conversation to current screen/feature and bounds prior messages",
+          "ms": 18.418583,
+          "status": "pass"
+        },
+        {
+          "name": "read-only CLI call passes the selected element and isolates screen conversations",
+          "ms": 396.823583,
+          "status": "pass"
+        },
+        {
+          "name": "plan rejects or approves individual suggestions, filters files and normalizes external routes",
+          "ms": 147.422417,
+          "status": "pass"
+        },
+        {
+          "name": "multi-file edits need the matching preview key and apply only once with history",
+          "ms": 168.092959,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after discard",
+          "ms": 127.511459,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after record",
+          "ms": 133.035,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after update",
+          "ms": 118.858667,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after remove",
+          "ms": 142.230333,
+          "status": "pass"
+        },
+        {
+          "name": "pending changes expire after switch",
+          "ms": 143.712583,
+          "status": "pass"
+        },
+        {
+          "name": "empty edits, malformed suggestions and rejected replacements do not modify project files",
+          "ms": 200.944833,
+          "status": "pass"
+        },
+        {
+          "name": "CLI parser accepts a final JSON line without a trailing newline",
+          "ms": 113.61775,
+          "status": "pass"
+        },
+        {
+          "name": "CLI errors, malformed responses and quota failures surface useful errors without appending messages",
+          "ms": 580.501875,
+          "status": "pass"
+        },
+        {
+          "name": "cancellation interrupts the child and permits immediate retry",
+          "ms": 176.604917,
+          "status": "pass"
+        },
+        {
+          "name": "edit limits protect project files from ambiguous, empty or oversized changes",
+          "ms": 2.072,
+          "status": "pass"
+        },
+        {
+          "name": "edits to the same file are ordered and preserve mode",
+          "ms": 1.328666,
+          "status": "pass"
+        },
+        {
+          "name": "an interrupted batch rolls back completed writes and removes all temporary files",
+          "ms": 2.926167,
+          "status": "pass"
+        },
+        {
+          "name": "CLI that cannot be started leaves neither schema files nor partial chat records",
+          "ms": 15.067167,
+          "status": "pass"
+        },
+        {
+          "name": "AI connection · CLI login, selection, recovery and account status stay isolated",
+          "ms": 1056.8535,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · read-only question, goal suggestions and reviewed edits keep their author",
+          "ms": 401.783625,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · malformed responses, quota and cancellation leave no phantom messages",
+          "ms": 476.972208,
+          "status": "pass"
+        },
+        {
+          "name": "Claude · missing CLI directs the user to installation without changing provider",
+          "ms": 13.84025,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · read-only isolation, draft reload, refinement, relocation and file-only save",
+          "ms": 319.366584,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image session · no output, invalid file, quota, abort and retry leave no false history",
+          "ms": 855.50425,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · forecast tied to reviewed code, rejection, edit replay and zero unverified test credit",
+          "ms": 243.766125,
+          "status": "pass"
+        },
+        {
+          "name": "AI progress · invalid AI layouts, stage counts and credentials cannot change the current scope",
+          "ms": 343.39825,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vue and reads scripts without running them",
+          "ms": 22.988625,
+          "status": "pass"
+        },
+        {
+          "name": "detects React and reads scripts without running them",
+          "ms": 14.9875,
+          "status": "pass"
+        },
+        {
+          "name": "detects Vite and reads scripts without running them",
+          "ms": 15.690583,
+          "status": "pass"
+        },
+        {
+          "name": "detects Next.js and reads scripts without running them",
+          "ms": 16.050375,
+          "status": "pass"
+        },
+        {
+          "name": "detects Node.js and reads scripts without running them",
+          "ms": 16.473625,
+          "status": "pass"
+        },
+        {
+          "name": "extracts page conventions, route declarations, titles and API references without non-pages",
+          "ms": 39.713791,
+          "status": "pass"
+        },
+        {
+          "name": "links direct local imports, html resources and nested index modules only once",
+          "ms": 16.80125,
+          "status": "pass"
+        },
+        {
+          "name": "reads up to five recent commits and stops at the selected project boundary",
+          "ms": 244.087708,
+          "status": "pass"
+        },
+        {
+          "name": "limits routes, pending notes and traversal depth, flags skipped binary or oversized files",
+          "ms": 27.584041,
+          "status": "pass"
+        },
+        {
+          "name": "the file count cap is visible and leaves projects unchanged",
+          "ms": 1322.304125,
+          "status": "pass"
+        },
+        {
+          "name": "source reading checks file type, size, encoding, aliases and root identity",
+          "ms": 3.0645,
+          "status": "pass"
+        },
+        {
+          "name": "a linked asset invalidates a capture without expiring an unrelated verification",
+          "ms": 45.0995,
+          "status": "pass"
+        },
+        {
+          "name": "versions stay monotonic while activity and history are capped independently",
+          "ms": 0.580292,
+          "status": "pass"
+        },
+        {
+          "name": "local preview accepts loopback base URLs and rejects other origins and credentials",
+          "ms": 0.530041,
+          "status": "pass"
+        },
+        {
+          "name": "store recovers only accepted payloads and preserves both unreadable originals",
+          "ms": 22.024125,
+          "status": "pass"
+        },
+        {
+          "name": "a temporarily unreadable subfolder is reported, but an inaccessible root fails the scan",
+          "ms": 15.150583,
+          "status": "pass"
+        },
+        {
+          "name": "discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies",
+          "ms": 24.91525,
+          "status": "pass"
+        },
+        {
+          "name": "only a changed condition loses its verification; undoing the code does not invent a new pass",
+          "ms": 55.973041,
+          "status": "pass"
+        },
+        {
+          "name": "reviewed changes cannot write via paths outside the folder or to protected files",
+          "ms": 1.777291,
+          "status": "pass"
+        },
+        {
+          "name": "rejects ambiguous changes and protects every reviewed file against concurrent writes",
+          "ms": 1.781041,
+          "status": "pass"
+        },
+        {
+          "name": "new and updated files retain literal dollar strings and UTF-8",
+          "ms": 6.947584,
+          "status": "pass"
+        },
+        {
+          "name": "recovers a truncated workspace file without replacing its last good copy on save",
+          "ms": 30.065708,
+          "status": "pass"
+        },
+        {
+          "name": "a second alias in one change set cannot replace the first file on a Mac",
+          "ms": 0.628125,
+          "status": "pass"
+        },
+        {
+          "name": "existing placeholder receives actual HTML associated with its route after implementation",
+          "ms": 24.012333,
+          "status": "pass"
+        },
+        {
+          "name": "frontends with a Vite shell are previewed from the dev server, not raw entry markup",
+          "ms": 13.893916,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · no target is unscored, duplicates and archived conditions never inflate the denominator",
+          "ms": 25.388709,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · model, manual sliders and an unbacked verified status cannot earn credit",
+          "ms": 17.273291,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · exactly 60% implemented, 40% verified, 20% unknown on the five payment conditions",
+          "ms": 23.608208,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unverified code is not a pass and the latest failed check wins",
+          "ms": 120.889208,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · verified code ranges persist, expire after a nested import changes and never revive after revert",
+          "ms": 193.027,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · reference validation rejects ambiguous, invented, sensitive and non-implementation records",
+          "ms": 41.033792,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · file edits between viewing and saving block both code and manual proof",
+          "ms": 43.443417,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · stale versions, unsupported actions, blank reasons and invalid sizes do not mutate history",
+          "ms": 137.792417,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · unbound conditions use full inventory and offline projects suspend all credit",
+          "ms": 33.461958,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy passes require matching file hashes, a note and an authentic result record",
+          "ms": 16.554334,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a new named control is only implementation evidence and does not survive stale, missing or duplicate targets",
+          "ms": 21.598667,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · a negative finding expires when the agreed criterion changes",
+          "ms": 66.15975,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · planning exclusions never receive completion credit or affect evidence",
+          "ms": 0.384333,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · non-applicable phases or a contrary estimate do not undo a test verdict",
+          "ms": 50.477709,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · editing the linked criterion and restoring a removed condition both require a fresh review",
+          "ms": 132.73925,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · legacy record with no linked revision and new manual proof with an obsolete version are rejected",
+          "ms": 14.041167,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · HTTPS and SSH including scp, port, .git suffix and nested groups",
+          "ms": 5.092333,
+          "status": "pass"
+        },
+        {
+          "name": "Git address · reject local paths, protocol helpers, secrets, flags and traversal",
+          "ms": 0.81825,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · known destination reused, branch and remote conflicts preserve local work",
+          "ms": 179.836042,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · symlinks, relative destinations and cancelled downloads cannot replace files",
+          "ms": 2.165084,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · failed network request removes only its temporary files",
+          "ms": 58.389,
+          "status": "pass"
+        },
+        {
+          "name": "image target · only the selected src changes, comments, markup and other images are preserved",
+          "ms": 29.430666,
+          "status": "pass"
+        },
+        {
+          "name": "image target · Vue template, including an older capture without alt or file metadata",
+          "ms": 17.355542,
+          "status": "pass"
+        },
+        {
+          "name": "image target · typed TSX and static JSX attributes map to the public image folder",
+          "ms": 34.364583,
+          "status": "pass"
+        },
+        {
+          "name": "image target · duplicate or computed sources, a base URL or an image set use file-only mode",
+          "ms": 134.615375,
+          "status": "pass"
+        },
+        {
+          "name": "image target · inserting into a container retains children, no ambiguous duplicate edits",
+          "ms": 19.791333,
+          "status": "pass"
+        },
+        {
+          "name": "image target · reject stale captures, invalid rectangles and unrelated screen IDs",
+          "ms": 15.735959,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · crop and localized edit preserve every outside RGBA value and source dimensions",
+          "ms": 17.231792,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · larger regions blend only inside edges, keeping the original exterior",
+          "ms": 537.137167,
+          "status": "pass"
+        },
+        {
+          "name": "image pixels · malformed, oversized or corrupted PNG and substituted cached files fail closed",
+          "ms": 8.455875,
+          "status": "pass"
+        },
+        {
+          "name": "image references · use the original PNG when available, otherwise only the captured image region",
+          "ms": 399.105625,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · restrict output to this new session and a unique regular PNG",
+          "ms": 6.472542,
+          "status": "pass"
+        },
+        {
+          "name": "Codex image · pre-cancelled jobs, provider mismatch and missing prompts never launch a real request",
+          "ms": 14.477292,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · preexisting file, symlink, failed source edit and rollback preserve local content",
+          "ms": 29.850958,
+          "status": "pass"
+        },
+        {
+          "name": "image writes · reject edits after source changes and duplicate application, never delete the original",
+          "ms": 36.734666,
+          "status": "pass"
+        },
+        {
+          "name": "stages · old projects have sensible defaults without rewriting proof",
+          "ms": 2.577917,
+          "status": "pass"
+        },
+        {
+          "name": "stages · fractional work, planning estimates stay out of both evidence meters",
+          "ms": 1.746917,
+          "status": "pass"
+        },
+        {
+          "name": "stages · per-feature custom weights and manual progress guardrails",
+          "ms": 0.465833,
+          "status": "pass"
+        },
+        {
+          "name": "stages · weighted results follow changes, tests, failed checks and stale evidence",
+          "ms": 1.04775,
+          "status": "pass"
+        },
+        {
+          "name": "stages · AI estimates never award tests and clamp invalid numbers",
+          "ms": 0.207459,
+          "status": "pass"
+        },
+        {
+          "name": "layout · percentage positions are bounded, legible, and inert",
+          "ms": 0.983375,
+          "status": "pass"
+        },
+        {
+          "name": "layout · repeated placements avoid each other including linked screens",
+          "ms": 2.183625,
+          "status": "pass"
+        },
+        {
+          "name": "layout · prompt identifies source and geometry while excluding page content",
+          "ms": 0.643834,
+          "status": "pass"
+        },
+        {
+          "name": "stages · persist adjustments with version checks, without writing application code",
+          "ms": 14.976375,
+          "status": "pass"
+        },
+        {
+          "name": "layout · observed control beats a partial forecast but never certifies the action",
+          "ms": 0.546584,
+          "status": "pass"
+        },
+        {
+          "name": "first launch, reconnect, switch, restart and demo reset keep exactly one recent record per project",
+          "ms": 223.407334,
+          "status": "pass"
+        },
+        {
+          "name": "rejects incorrect project, malformed identifiers and missing focus before changing state",
+          "ms": 56.752,
+          "status": "pass"
+        },
+        {
+          "name": "rejecting an invalid focus does not partially change the active screen",
+          "ms": 69.224708,
+          "status": "pass"
+        },
+        {
+          "name": "goal reset clears only new suggestions, screen creation validates and renames paths",
+          "ms": 103.330042,
+          "status": "pass"
+        },
+        {
+          "name": "new conditions trim fields, filter missing files, deduplicate issues and cannot self-verify",
+          "ms": 67.34025,
+          "status": "pass"
+        },
+        {
+          "name": "planning notes, failed checks, passes, edits and stale checks retain their history",
+          "ms": 224.302792,
+          "status": "pass"
+        },
+        {
+          "name": "additional areas replace per screen, share proof, unlink and leave one condition",
+          "ms": 224.831917,
+          "status": "pass"
+        },
+        {
+          "name": "archive and restore preserve decisions and verification evidence but require rechecking",
+          "ms": 143.027958,
+          "status": "pass"
+        },
+        {
+          "name": "manual pass refuses edits during review and refuses files missing on later scans",
+          "ms": 208.548625,
+          "status": "pass"
+        },
+        {
+          "name": "read-only source viewer caps text, excludes assets and unindexed sources",
+          "ms": 99.234959,
+          "status": "pass"
+        },
+        {
+          "name": "offline reopen preserves notes, disallows writes, then rescan restores connectivity",
+          "ms": 92.062791,
+          "status": "pass"
+        },
+        {
+          "name": "index and project backups restore with notices, preserving the last good backup",
+          "ms": 118.557834,
+          "status": "pass"
+        },
+        {
+          "name": "reloading a project with altered root or mismatched id refuses untrusted state",
+          "ms": 55.437417,
+          "status": "pass"
+        },
+        {
+          "name": "a failed refresh records an error and a successful one clears it",
+          "ms": 103.559,
+          "status": "pass"
+        },
+        {
+          "name": "demo protects its initial three conditions and tracks each transition and screenshot",
+          "ms": 147.216208,
+          "status": "pass"
+        },
+        {
+          "name": "keep retains focus on the same screen and clears it when navigating to a different one",
+          "ms": 85.852958,
+          "status": "pass"
+        },
+        {
+          "name": "changing preview origins does not leak captures or discard feature history",
+          "ms": 137.213416,
+          "status": "pass"
+        },
+        {
+          "name": "capture failure during first connection still permits working from a plan",
+          "ms": 75.926792,
+          "status": "pass"
+        }
+      ],
+      "dev": [
+        {
+          "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry",
+          "ms": 4454.546625,
+          "status": "pass"
+        },
+        {
+          "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts",
+          "ms": 4053.250666,
+          "status": "pass"
+        },
+        {
+          "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply",
+          "ms": 5338.789833,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 7240.796167,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout",
+          "ms": 4601.297291,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom",
+          "ms": 5255.346708,
+          "status": "pass"
+        },
+        {
+          "name": "progress · weight validation, ignored stage, AI estimate cancellation, proof, recheck and linked totals",
+          "ms": 5115.656542,
+          "status": "pass"
+        },
+        {
+          "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+          "ms": 4640.104042,
+          "status": "pass"
+        },
+        {
+          "name": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+          "ms": 4822.358667,
+          "status": "pass"
+        },
+        {
+          "name": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+          "ms": 5428.468833,
+          "status": "pass"
+        },
+        {
+          "name": "demo · checking evidence before implementation cannot strand the guided exercise",
+          "ms": 2654.717334,
+          "status": "pass"
+        },
+        {
+          "name": "demo · fail a real retry, restore it and complete the next milestone",
+          "ms": 5967.731875,
+          "status": "pass"
+        },
+        {
+          "name": "demo · changes to the shared order display invalidate prior payment evidence",
+          "ms": 4182.529541,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 3375.982958,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 6969.330792,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4560.074791,
+          "status": "pass"
+        },
+        {
+          "name": "end to end · both demo choices, verification, reset, project switch, restart and recovery",
+          "ms": 15824.71725,
+          "status": "pass"
+        },
+        {
+          "name": "end to end · multiple gaps and one shared condition across two screens",
+          "ms": 4541.756625,
+          "status": "pass"
+        },
+        {
+          "name": "layout · captures, toolbar bounds, graphs, verification and keyboard shortcuts",
+          "ms": 5730.092041,
+          "status": "pass"
+        },
+        {
+          "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones",
+          "ms": 3118.2285,
+          "status": "pass"
+        },
+        {
+          "name": "analysis · docs, tests, TODO source, recent activity, rescan and empty file graph",
+          "ms": 2913.997375,
+          "status": "pass"
+        },
+        {
+          "name": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder",
+          "ms": 3146.796834,
+          "status": "pass"
+        },
+        {
+          "name": "images · generate, review, apply, reselect, edit a region and preserve the original",
+          "ms": 6054.851834,
+          "status": "pass"
+        },
+        {
+          "name": "image placement · drag a blank slot, move the draft, re-open the result and choose a point",
+          "ms": 5028.845,
+          "status": "pass"
+        },
+        {
+          "name": "image workflow · cancellation, quota, draft revision, stale HTML and explicit file-only save",
+          "ms": 4456.315875,
+          "status": "pass"
+        },
+        {
+          "name": "images · no implicit provider switch and safe file fallback for dynamic sources",
+          "ms": 4131.429166,
+          "status": "pass"
+        },
+        {
+          "name": "navigation · panels, grouped sidebar, screen picker, global search and settings",
+          "ms": 3066.978291,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal",
+          "ms": 3195.7415,
+          "status": "pass"
+        },
+        {
+          "name": "settings · signed out, login failure and retry, switch provider, persist and retain message authors",
+          "ms": 5036.222333,
+          "status": "pass"
+        },
+        {
+          "name": "project page · default Git form, validation, path picker, existing origin, deduplication and local changes",
+          "ms": 3927.066083,
+          "status": "pass"
+        },
+        {
+          "name": "navigation · native menu and compact layout keep settings, Git and folder pages accessible",
+          "ms": 2537.666208,
+          "status": "pass"
+        },
+        {
+          "name": "settings · switching AI discards pending edits only after a successful provider change",
+          "ms": 4114.410541,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · stop interrupts a live transfer and removes only the temporary download",
+          "ms": 2563.406,
+          "status": "pass"
+        },
+        {
+          "name": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize",
+          "ms": 7685.958458,
+          "status": "pass"
+        },
+        {
+          "name": "preview · live navigation to a Korean filename reuses its existing screen",
+          "ms": 4289.427958,
+          "status": "pass"
+        },
+        {
+          "name": "server · connect once, block a second origin, capture a new SPA route and disconnect",
+          "ms": 6071.558542,
+          "status": "pass"
+        },
+        {
+          "name": "server · errors are visible, stale captures do not impersonate a new one and recovery works",
+          "ms": 4718.659042,
+          "status": "pass"
+        },
+        {
+          "name": "preview · HTML URL containing reserved characters opens the intended local file",
+          "ms": 4227.3415,
+          "status": "pass"
+        },
+        {
+          "name": "preview · navigating to a missing page cannot replace a valid screenshot with an error",
+          "ms": 4239.554833,
+          "status": "pass"
+        },
+        {
+          "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart",
+          "ms": 3492.501792,
+          "status": "pass"
+        },
+        {
+          "name": "startup · both files unreadable, retry after repair and relaunch from backup",
+          "ms": 3066.28525,
+          "status": "pass"
+        }
+      ],
+      "distribution": [
+        {
+          "name": "release · runnable Apple Silicon executable, icon and valid local signature",
+          "ms": 1101.253875,
+          "status": "pass"
+        },
+        {
+          "name": "release · packaged app matches current desktop, renderer, example and manifest",
+          "ms": 6.193959,
+          "status": "pass"
+        },
+        {
+          "name": "release · ZIP has intact entries, notices and byte-identical application code",
+          "ms": 2974.7565,
+          "status": "pass"
+        }
+      ],
+      "packaged": [
+        {
+          "name": "AI settings · signed out, login refresh, selected screen question, cancellation and retry",
+          "ms": 4294.616417,
+          "status": "pass"
+        },
+        {
+          "name": "AI goals · stop, retry, reject, accept, preserve decisions and isolate feature drafts",
+          "ms": 4163.389667,
+          "status": "pass"
+        },
+        {
+          "name": "AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply",
+          "ms": 5507.995292,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · CLI fixture plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 7033.04525,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout",
+          "ms": 4520.806833,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · cancellation, reduced motion, real timer and geometry under zoom",
+          "ms": 5248.67375,
+          "status": "pass"
+        },
+        {
+          "name": "progress · weight validation, ignored stage, AI estimate cancellation, proof, recheck and linked totals",
+          "ms": 5168.212917,
+          "status": "pass"
+        },
+        {
+          "name": "conditions · edit plan, proofs, failed retry, archive, restore and recheck",
+          "ms": 5002.589708,
+          "status": "pass"
+        },
+        {
+          "name": "multi-screen · associate, jump, unlink and retain proof across both screen views",
+          "ms": 4715.232375,
+          "status": "pass"
+        },
+        {
+          "name": "rescan · focus and the one-minute timer expire proofs, show stale captures, then refresh",
+          "ms": 5372.000708,
+          "status": "pass"
+        },
+        {
+          "name": "demo · checking evidence before implementation cannot strand the guided exercise",
+          "ms": 2651.735375,
+          "status": "pass"
+        },
+        {
+          "name": "demo · fail a real retry, restore it and complete the next milestone",
+          "ms": 5994.775083,
+          "status": "pass"
+        },
+        {
+          "name": "demo · changes to the shared order display invalidate prior payment evidence",
+          "ms": 4168.496,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · every meter, keyboard, source lines, tree, map and recorded demo execution",
+          "ms": 4133.615167,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · five accepted conditions, live interaction, weighted totals, AI quote, missing, changed dependency",
+          "ms": 6246.473166,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · manual lines, stale preview rejection, clear and negative findings, report drill-down and safe cancellation",
+          "ms": 4314.547459,
+          "status": "pass"
+        },
+        {
+          "name": "end to end · both demo choices, verification, reset, project switch, restart and recovery",
+          "ms": 15665.276,
+          "status": "pass"
+        },
+        {
+          "name": "end to end · multiple gaps and one shared condition across two screens",
+          "ms": 4502.673959,
+          "status": "pass"
+        },
+        {
+          "name": "layout · captures, toolbar bounds, graphs, verification and keyboard shortcuts",
+          "ms": 5632.340959,
+          "status": "pass"
+        },
+        {
+          "name": "graphs · select and create map nodes, traverse references, inspect code, follow milestones",
+          "ms": 3088.100792,
+          "status": "pass"
+        },
+        {
+          "name": "analysis · docs, tests, TODO source, recent activity, rescan and empty file graph",
+          "ms": 2913.19325,
+          "status": "pass"
+        },
+        {
+          "name": "projects · rename planned routes, reject invalid paths, switch projects and restore an offline folder",
+          "ms": 3132.791708,
+          "status": "pass"
+        },
+        {
+          "name": "images · generate, review, apply, reselect, edit a region and preserve the original",
+          "ms": 6070.287042,
+          "status": "pass"
+        },
+        {
+          "name": "image placement · drag a blank slot, move the draft, re-open the result and choose a point",
+          "ms": 4997.467625,
+          "status": "pass"
+        },
+        {
+          "name": "image workflow · cancellation, quota, draft revision, stale HTML and explicit file-only save",
+          "ms": 4435.259792,
+          "status": "pass"
+        },
+        {
+          "name": "images · no implicit provider switch and safe file fallback for dynamic sources",
+          "ms": 4205.633417,
+          "status": "pass"
+        },
+        {
+          "name": "navigation · panels, grouped sidebar, screen picker, global search and settings",
+          "ms": 3028.192834,
+          "status": "pass"
+        },
+        {
+          "name": "canvas · current vs planned, zoom, pan, reset, drag, deselect and region removal",
+          "ms": 3181.338458,
+          "status": "pass"
+        },
+        {
+          "name": "settings · signed out, login failure and retry, switch provider, persist and retain message authors",
+          "ms": 5091.716416,
+          "status": "pass"
+        },
+        {
+          "name": "project page · default Git form, validation, path picker, existing origin, deduplication and local changes",
+          "ms": 3897.223875,
+          "status": "pass"
+        },
+        {
+          "name": "navigation · native menu and compact layout keep settings, Git and folder pages accessible",
+          "ms": 2534.404167,
+          "status": "pass"
+        },
+        {
+          "name": "settings · switching AI discards pending edits only after a successful provider change",
+          "ms": 4070.208417,
+          "status": "pass"
+        },
+        {
+          "name": "Git connection · stop interrupts a live transfer and removes only the temporary download",
+          "ms": 2559.199666,
+          "status": "pass"
+        },
+        {
+          "name": "preview · real HTML, viewport presets, DOM visibility, isolated local resources and live resize",
+          "ms": 7630.796083,
+          "status": "pass"
+        },
+        {
+          "name": "preview · live navigation to a Korean filename reuses its existing screen",
+          "ms": 4344.977917,
+          "status": "pass"
+        },
+        {
+          "name": "server · connect once, block a second origin, capture a new SPA route and disconnect",
+          "ms": 6069.84825,
+          "status": "pass"
+        },
+        {
+          "name": "server · errors are visible, stale captures do not impersonate a new one and recovery works",
+          "ms": 4612.29375,
+          "status": "pass"
+        },
+        {
+          "name": "preview · HTML URL containing reserved characters opens the intended local file",
+          "ms": 4169.203625,
+          "status": "pass"
+        },
+        {
+          "name": "preview · navigating to a missing page cannot replace a valid screenshot with an error",
+          "ms": 4195.889084,
+          "status": "pass"
+        },
+        {
+          "name": "progress · persist a planned page, custom weighting, proof and legacy demo history across restart",
+          "ms": 3416.344292,
+          "status": "pass"
+        },
+        {
+          "name": "startup · both files unreadable, retry after repair and relaunch from backup",
+          "ms": 3022.223291,
+          "status": "pass"
+        }
+      ],
+      "extra": [
+        {
+          "name": "image storage · restart with pending draft, apply to sample SVG slot, restart and reselect the PNG",
+          "ms": 5772.769292,
+          "status": "pass"
+        },
+        {
+          "name": "live accounts · restart restores Claude, switching back restores Codex",
+          "ms": 4726.595292,
+          "status": "pass"
+        },
+        {
+          "name": "remote · public Git clone, branch error recovery and reopening without touching the working copy",
+          "ms": 4526.055792,
+          "status": "pass"
+        }
+      ],
+      "images": [
+        {
+          "name": "images · generate, review, apply, reselect, edit a region and preserve the original",
+          "ms": 75659.31475,
+          "status": "pass"
+        }
+      ],
+      "codex": [
+        {
+          "name": "canvas · connected AI plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 49892.186,
+          "status": "pass"
+        }
+      ],
+      "claude": [
+        {
+          "name": "canvas · connected AI plans from source, estimates, animates, applies and verifies a missing action",
+          "ms": 43320.59025,
+          "status": "pass"
+        }
+      ],
+      "citations": [
+        {
+          "name": "evidence · Codex locates a real implementation, quoted lines require review and a source edit expires them",
+          "ms": 17137.7955,
+          "status": "pass"
+        },
+        {
+          "name": "evidence · Claude locates a real implementation, quoted lines require review and a source edit expires them",
+          "ms": 24060.043834,
+          "status": "pass"
+        }
+      ],
+      "live": [
+        {
+          "script": "test/workflow.mjs",
+          "provider": "codex",
+          "checks": [
+            "OK    live goal proposal and acceptance",
+            "OK    live Codex read-only question",
+            "OK    live Codex proposal, preview, apply and re-render"
+          ],
+          "status": "pass"
+        },
+        {
+          "script": "test/workflow.mjs",
+          "provider": "claude",
+          "checks": [
+            "OK    live goal proposal and acceptance",
+            "OK    live Claude read-only question",
+            "OK    live Claude proposal, preview, apply and re-render"
+          ],
+          "status": "pass"
+        },
+        {
+          "script": "test/connection.mjs",
+          "provider": "codex",
+          "status": "pass"
+        }
+      ],
+      "pixels": {
+        "width": 1254,
+        "height": 1254,
+        "inside": 991038,
+        "outside": 0
+      }
+    }
+  ],
+  "totals": {
+    "executions": 1033,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0
+  }
+}

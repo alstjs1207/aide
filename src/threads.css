@@ -1,0 +1,82 @@
+.sidebarSwitch {
+  display: flex;
+  background: #fff8;
+  border-radius: 11px;
+  padding: 3px;
+  flex: none;
+}
+.sidebarSwitch button {
+  flex: 1;
+  height: 33px;
+  gap: 6px;
+  color: #584d36;
+  font-size: 12.5px;
+}
+.sidebarSwitch button[aria-pressed='true'] {
+  background: white;
+  color: #302717;
+  box-shadow: 0 1px 5px #765b2529;
+  font-weight: 650;
+}
+.threadList h4 {
+  font-size: 12px;
+  color: #76674f;
+  margin: 0 5px 6px;
+}
+.threadList section + section {
+  margin-top: 20px;
+}
+.threadRow,
+.threadTools {
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+}
+.threadRow:hover,
+.threadTools button:hover {
+  background: #8462170c;
+}
+.threadRow[data-active='true'] {
+  background: #ffe88e;
+  font-weight: 640;
+}
+.threadRow button {
+  height: 36px;
+  gap: 7px;
+  font-size: 13px;
+  min-width: 0;
+  padding: 0 6px;
+  color: inherit;
+}
+.threadRow button:first-child {
+  flex: 1;
+  justify-content: start;
+  padding-left: 10px;
+}
+.threadRow small {
+  color: #77674a;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 450;
+}
+.threadTools {
+  background: #ffffffc9;
+  padding: 5px;
+  justify-content: space-around;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.threadTools button {
+  font-size: 12px;
+  gap: 4px;
+  padding: 6px 4px;
+}
+.threadTools input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px;
+}
+.threadTools .danger {
+  color: #b23926;
+}

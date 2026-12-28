@@ -1,0 +1,233 @@
+.obsShelf {
+  margin: 12px 20px 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  color: var(--text);
+  overflow: hidden;
+  flex: none;
+}
+.obsShelf summary,
+.obsDetail > div,
+.obsSource,
+.obsDetail details > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.obsShelf summary,
+.obsDetail summary {
+  cursor: pointer;
+  line-height: 1.55;
+}
+.obsShelf summary {
+  padding: 9px 13px;
+  font-weight: 630;
+  color: #443926;
+}
+.obsShelf summary > b {
+  color: #8a5c05;
+  font-size: 13px;
+}
+.obsShelf summary > span,
+.obsShelf em,
+.obsDetail em {
+  border-radius: 6px;
+  font-weight: 570;
+  background: #e6f7ef;
+  color: #15644b;
+  padding: 3px 7px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.obsShelf summary > span:first-of-type {
+  margin-left: auto;
+}
+.obsShelf summary > span + span {
+  background: #f5f3ee;
+  color: var(--sub);
+}
+.obsShelf summary em,
+.obsShelf em[data-review='true'],
+.obsDetail em {
+  color: #935111;
+  background: #fff0d6;
+}
+.obsShelf[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.obsRows {
+  max-height: min(260px, 28vh);
+  padding: 0 12px 7px;
+}
+.obsRows button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto 84px;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #f2ede3;
+  padding: 9px 8px;
+  border-radius: 0;
+  font-size: 12px;
+}
+.obsRows button:hover {
+  background: var(--brand-soft);
+}
+.obsRows b,
+.obsRows small {
+  display: block;
+}
+.obsRows small,
+.obsRows time,
+.obsDetail time {
+  color: var(--sub);
+  font-size: 11px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.obsRows em {
+  justify-self: end;
+  font-size: 11px;
+}
+.obsDetail {
+  background: #f6f8f6;
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+.obsDetail > div {
+  color: #116649;
+}
+.obsDetail details,
+.obsDetail .obsSource {
+  margin-top: 5px;
+  color: var(--sub);
+}
+.obsDetail details > div {
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  align-items: flex-start;
+}
+.obsDetail details > div span {
+  flex: 1 1 240px;
+}
+.obsDetail summary {
+  font-weight: 580;
+  color: var(--brand-ink);
+}
+.obsWarn {
+  color: #98512c;
+}
+.touchReport .obsDetail {
+  margin: 5px 12px;
+}
+@container (max-width:650px) {
+  .obsShelf {
+    margin-inline: 12px;
+  }
+  .obsRows button {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 5px;
+  }
+  .obsRows time {
+    display: none;
+  }
+  .obsShelf summary {
+    padding: 8px;
+    gap: 5px;
+  }
+}
+.obsExternal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 8px;
+  border-top: 1px solid var(--line);
+}
+.obsExternal time {
+  margin-left: auto;
+}
+
+.specPanel {
+  border: 1px solid #d8e6e2;
+  background: white;
+  border-radius: 11px;
+  overflow: hidden;
+  margin: 10px 0;
+  font-size: 12px;
+  color: #203e38;
+}
+.specPanel > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.specPanel > div:first-child {
+  background: #edf6f3;
+  font-size: 11px;
+}
+.specPanel > div + div {
+  border-top: 1px solid #e7efed;
+}
+.specPanel small,
+.screenChecks small,
+.screenChecks b {
+  display: block;
+}
+.specPanel small,
+.screenChecks small,
+.specUnknown {
+  color: var(--sub);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.specUnknown {
+  margin: 9px 0;
+}
+strong[data-verdict] {
+  justify-self: start;
+  border-radius: 6px;
+  color: #19664f;
+  background: #dcf5e9;
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 4px 7px;
+  line-height: 1.35;
+}
+strong[data-verdict='mismatch'] {
+  color: #9f391f;
+  background: #ffeadf;
+}
+strong[data-verdict='unverified'] {
+  color: #395f8d;
+  background: #e9f1ff;
+}
+.screenChecks > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  padding: 9px 5px;
+  font-size: 12px;
+}
+.screenChecks > button:hover {
+  background: #f4f8f5;
+}
+.screenChecks > button > span {
+  min-width: 0;
+}

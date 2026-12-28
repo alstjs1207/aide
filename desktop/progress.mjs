@@ -1,0 +1,110 @@
+// Planning estimates never feed the project metrics. See evidence.mjs for scoring.
+export const sizes = [1, 2, 3, 5, 8]
+export const metrics = { implemented: '구현률', verified: '검증률', unknown: '확인 필요' }
+export const phases = ['plan', 'design', 'build', 'backend', 'connect']
+export const labels = ['기획', '디자인', '프론트엔드', '백엔드', '연동', '테스트']
+export const standard = [10, 15, 25, 25, 15, 10]
+const valid = (a, n) =>
+  Array.isArray(a) &&
+  a.length === n &&
+  Array.from(a).every((v) => Number.isInteger(v) && v >= 0 && v <= 100)
+export const validWeights = (a) => valid(a, 6) && a.reduce((s, n) => s + n, 0) === 100
+export const weightsOf = (f) => (validWeights(f.effort?.weights) ? f.effort.weights : standard)
+export function estimates(completion, status) {
+  if (!completion) return
+  const values = phases.map((k) => Math.max(0, Math.min(100, Math.round(completion[k]))))
+  if (!valid(values, 5)) return
+  const at = phases.indexOf(status)
+  if (at >= 0 && values[at] === 100) values[at] = 0
+  return values
+}
+export function valuesOf(f) {
+  if (f.status === 'verified') return [100, 100, 100, 100, 100]
+  if (valid(f.effort?.values, 5)) return f.effort.values
+  // Existing 1.x projects store just the first unresolved step and optional other issues.
+  const start = phases.indexOf(f.status)
+  const n = start >= 0 ? start : ['check', 'failed', 'stale'].includes(f.status) ? 5 : 0
+  return phases.map((k, i) => (i < n && !f.issues?.includes(k) ? 100 : 0))
+}
+export function points(weights, values, verified) {
+  return [...values, verified ? 100 : 0].reduce((s, v, i) => s + v * weights[i], 0) / 100
+}
+export const score = (f) => points(weightsOf(f), valuesOf(f), f.status === 'verified')
+export const percent = (n) => (n >= 100 ? 100 : Math.min(99, Math.round(n)))
+// Project and per-screen views use the same evidence rows and weights.
+export function summarize(rows) {
+  const total = rows.length,
+    done = rows.filter((r) => r.verified).length
+  const weight = rows.reduce((n, r) => n + r.weight, 0)
+  const result = { rows, total, done, weight }
+  for (const key of ['implemented', 'verified', 'unknown']) {
+    const set = rows.filter((r) => r[key]),
+      sum = set.reduce((n, r) => n + r.weight, 0)
+    result[key] = { sum, count: set.length, value: weight ? percent((sum * 100) / weight) : null }
+  }
+  return result
+}
+// Redistribute only the remaining planning weights. An excluded phase earns no points.
+export function applicableWeights(initial, excluded = []) {
+  const kept = initial.map((v, i) => (excluded.includes(phases[i]) ? 0 : v))
+  const sum = kept.reduce((a, b) => a + b, 0)
+  if (!sum) return [0, 0, 0, 0, 0, 100]
+  const result = kept.map((v) => Math.floor((v * 100) / sum))
+  let remaining = 100 - result.reduce((a, b) => a + b, 0)
+  for (const i of kept
+    .map((_, i) => i)
+    .sort((a, b) => ((kept[b] * 100) % sum) - ((kept[a] * 100) % sum))) {
+    if (!remaining) break
+    result[i]++
+    remaining--
+  }
+  return result
+}
+export function saveEffort(f, { values, weights, reason, assessed }, locked = false) {
+  if (!validWeights(weights)) throw Error('단계별 배점은 0~100 사이의 정수이고 합계가 100이어야 해요.')
+  if (!valid(values, 5)) throw Error('진척은 0~100 사이의 정수로 입력하세요.')
+  const changed = values.some((v, i) => v !== valuesOf(f)[i])
+  if (changed && locked) throw Error('예제 진척은 실행 결과로 갱신합니다.')
+  const reweighted = weights.some((w, i) => (w === 0) !== (weightsOf(f)[i] === 0))
+  if (
+    changed ||
+    (!locked && f.status !== 'verified' && (assessed || (reweighted && phases.includes(f.status))))
+  ) {
+    const gaps = phases.filter((k, i) => weights[i] > 0 && values[i] < 100)
+    // Planning edits alone cannot replace a recorded test result.
+    if (!['verified', 'failed'].includes(f.status)) {
+      f.status = gaps[0] || 'check'
+      f.issues = gaps.slice(1)
+    }
+    f.effort = {
+      weights: [...weights],
+      values: [...values],
+      reason: String(reason || '직접 조정').slice(0, 1600),
+    }
+  } else f.effort = { ...f.effort, weights: [...weights] }
+}
+export function advance(f, next) {
+  const from = phases.indexOf(f.status)
+  if (from >= 0 && valid(f.effort?.values, 5)) {
+    const values = [...f.effort.values]
+    values[from] = 100
+    f.effort = { ...f.effort, values, reason: '작업 반영 후 추정' }
+    if (next === 'check') {
+      const pending = phases.find((_, i) => values[i] < 100 && weightsOf(f)[i] > 0)
+      if (pending) next = pending
+    }
+  }
+  f.status = next
+}
+export function reviewed(f, estimate) {
+  const next = { ...f, status: 'check' }
+  saveEffort(next, {
+    ...estimate,
+    weights: applicableWeights(weightsOf(f), estimate.excluded),
+    assessed: true,
+  })
+  return { status: next.status, issues: next.issues, effort: next.effort }
+}
+export function completed(f) {
+  if (f.effort) f.effort = { weights: weightsOf(f) }
+}

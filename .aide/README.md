@@ -1,0 +1,35 @@
+# Aide 개발 기록
+
+사람이 읽는 기획·결정·검증 기록은 이 폴더의 Markdown으로 관리한다. [작업 목록](../TASKS.md)은 앱의 체크리스트 분석에도 사용한다.
+
+- [제품 방향](planning/product.md)
+- [프로젝트 기록 및 검증 운영 정책](policies/records-and-verification.md)
+- [설계 자동화 명세](features/SF-11.md)
+- [저장과 병렬 처리의 결정 근거](decisions/SF-11.md)
+- [변경 이력](history/changes.md)
+- [1.11.0 검증 결과](verification/SF-11.md)
+- [1.11.1 미구현 영역 표시 기준과 검증](verification/SF-12.md)
+- [Aide 이름·아이콘 적용과 저장 호환성](features/aide-brand.md)
+- [AI 표기와 연결 안내](features/ai-labels.md)
+- [기획·정책 화면](features/planning-policy.md)
+- [1.12.0 대화에서 기획·구현·검증 이어가기](verification/chat-1.12.0.md)
+- [1.12.1 반복 목록의 위치 제안](verification/collections-1.12.1.md)
+- [1.12.2 대화에서 Codex와 Claude 모델 선택](verification/chat-models-1.12.2.md)
+- [1.12.3 Codex 패스트 모드와 대화 이어가기](verification/chat-fast-1.12.3.md)
+- [1.13.0 캔버스 요소 상세](verification/interaction-1.13.0.md)
+- [1.14.0 기능 맵 확대와 동작 경로](verification/action-map-1.14.0.md)
+- [1.15.0 관찰 기록과 자동 재검증](verification/observations-1.15.0.md)
+- [1.16.0 코드 명세와 실행 비교](verification/code-map-1.16.0.md)
+- [1.17.0 기존 테스트와 대화 검증](verification/user-review-1.17.0.md)
+- [1.17.1 캔버스 화면 이미지 캐시](verification/canvas-cache-1.17.1.md)
+- [1.17.2 메뉴 이동 시 화면 이미지 재사용](verification/project-cache-1.17.2.md)
+- [1.17.3 대화에서 자동 검증 결과 보기](verification/chat-results-1.17.3.md)
+- [1.17.4 캔버스 이동 후에도 대화 이어 보기](verification/canvas-chat-1.17.4.md)
+- [1.17.5 영역 제안 후 다른 요소 선택하기](verification/goal-selection-1.17.5.md)
+- [1.18.0 대화 기록과 캔버스 선택](verification/threads-1.18.0.md)
+- [1.18.1 AI 실행 알림](verification/ai-notice-1.18.1.md)
+- [1.18.2 캔버스 선택 메뉴](verification/mint-menu-1.18.2.md)
+- [1.18.3 화면 기획 저장과 영역 연결](verification/screen-plans-1.18.3.md)
+- [1.19.0 공통 정책 자동 분석](verification/policies-1.19.0.md)
+
+앱은 project.json의 latest 값으로 history의 해당 JSON을 찾는다. refs에 저장한 이름의 JSON을 각 폴더에서 읽어 기획, 기능, 시안, 결정과 검증 요약을 복원한다. 이름은 내용에 따라 달라지므로 수동 편집하지 않는다. 이전 기록을 보존하고 새로 연결하면 새 ID가 만들어진다. agents 폴더는 Git 공유 대상에서 제외한다. 실행 재개에 필요한 개인별 진행 데이터는 이 Mac의 앱 프로필에 둔다.

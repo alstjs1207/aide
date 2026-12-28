@@ -1,0 +1,632 @@
+/* The estimate and the proof count intentionally use different colors. */
+:root {
+  --confirmed: #15765f;
+  --guide: var(--brand-strong);
+  --paper: #fffdf6;
+  --draft-line: var(--brand-strong);
+  --sweep: rgba(230, 180, 54, 0.24);
+  --arrive: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sfMeter {
+  display: block;
+  font-size: 11.5px;
+  margin: 10px 0;
+  color: #716652;
+  font-variant-numeric: tabular-nums;
+}
+.sfMeter > span:first-child,
+.phaseHead,
+.estimateLine,
+.proposalTitle,
+.coords,
+.phaseActions,
+.balance,
+.workTitle,
+.stepLine,
+.stepLine > span,
+.sketchTitle,
+.workTag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sfMeter b {
+  margin-left: auto;
+  color: var(--brand-ink);
+}
+.sfTrack {
+  display: block;
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #695b431a;
+}
+.sfTrack i {
+  height: 100%;
+  display: block;
+  transform-origin: left;
+  transition: transform 0.32s var(--arrive);
+  background: var(--brand-fill);
+  border-radius: 8px;
+}
+.sfMeter .sfTrack {
+  margin-top: 5px;
+}
+.sfMeter + .sfMeter b {
+  color: var(--confirmed);
+}
+.sfMeter + .sfMeter i {
+  background: #229e81;
+}
+.sideScore,
+.coords small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: #7d715b;
+  font-size: 11px;
+  font-weight: 500;
+}
+.phasePanel {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  white-space: normal;
+  font-size: 12px;
+}
+.phaseHead strong {
+  font-size: 13px;
+}
+.phaseHead b,
+.estimateLine b {
+  color: var(--brand-ink);
+  white-space: nowrap;
+}
+.phaseHead button.text,
+.balance button.text,
+.phasePanel .text {
+  font-size: 11.5px;
+  padding: 3px 0;
+  gap: 4px;
+  margin: 0 0 0 auto;
+}
+.phaseRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(66px, 1fr) minmax(73px, 1.32fr) 50px;
+  gap: 7px;
+  min-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.phaseRow > span:last-child {
+  text-align: right;
+}
+.phaseRow.labels,
+.phasePanel small,
+.coords,
+.estimateLine {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.phaseRow.labels {
+  margin: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.stageValue {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+.stageValue > span:last-child {
+  min-width: 36px;
+  text-align: right;
+}
+.phaseRow input {
+  background: var(--paper);
+  width: 100%;
+  border: 1px solid #fef3d4;
+  text-align: right;
+  font-size: 12px;
+  padding: 4px 3px;
+  border-radius: 7px;
+  min-width: 0;
+}
+.phasePanel small {
+  display: block;
+  margin: 8px 0 3px;
+}
+.phasePanel .phaseReason {
+  padding: 10px;
+  background: var(--paper);
+  border-radius: 9px;
+  margin: 10px 0;
+  color: #615642;
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+.balance {
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.balance button.text {
+  margin: 0;
+}
+.balance .over,
+.phasePanel .phaseWarn {
+  color: #b13d30;
+}
+.estimateButton {
+  gap: 6px;
+  margin: 12px 0 0;
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+  font-weight: 590;
+  width: 100%;
+  min-height: 34px;
+  border-radius: 8px;
+}
+.estimateButton:hover {
+  background: #fef5dd;
+}
+.phaseActions {
+  justify-content: end;
+  margin-top: 12px;
+  gap: 12px;
+}
+.phaseActions .primary {
+  font-size: 12px;
+  padding: 7px 12px;
+}
+.proposalTitle,
+.estimateLine {
+  justify-content: space-between;
+}
+.estimateLine {
+  margin: 8px 0;
+}
+.positionPreview {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  margin: 10px auto 5px;
+  background: white;
+  border: 1px solid #e3ded6;
+  border-radius: 11px;
+  user-select: none;
+}
+.positionPreview > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.positionPreview .positionHandle,
+.previewOther {
+  container-type: size;
+  position: absolute;
+  display: block;
+  cursor: move;
+  touch-action: none;
+  border: 1px dashed var(--draft-line);
+  border-radius: 7px;
+  background: var(--paper);
+  min-height: 0;
+  min-width: 0;
+}
+.previewOther {
+  pointer-events: none;
+  opacity: 0.62;
+}
+.resizeGrip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 16px;
+  height: 16px;
+  color: white;
+  cursor: nwse-resize;
+  background: var(--brand-ink);
+  border-radius: 5px;
+}
+.coords {
+  gap: 3px;
+  margin: 5px 0 10px;
+  flex-wrap: wrap;
+}
+.coords small {
+  margin-block: 0;
+}
+.emptyPreview,
+.wire.boardSketch {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #fbfaf8 7%, white 7%);
+}
+.emptyPreview i,
+.boardSketch > i {
+  display: block;
+  height: 4%;
+  background: #f7f5f2;
+  width: 52%;
+  border-radius: 5px;
+  margin: 2% 6%;
+}
+.emptyPreview i:first-child {
+  margin-top: 9%;
+}
+.emptyPreview i + i,
+.boardSketch > i + i {
+  width: 32%;
+  height: 2.6%;
+}
+.hot.planned {
+  container-type: size;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  background: var(--paper);
+  color: var(--guide);
+}
+.hot.planned.on {
+  outline: 2px solid var(--planned-edge, var(--draft-line));
+  outline-offset: 2px;
+}
+.sketch {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  overflow: hidden;
+  color: var(--guide);
+  height: 100%;
+  width: 100%;
+  padding: clamp(2px, 4cqw, 13px);
+  gap: 5cqh;
+  font-size: clamp(9px, min(16cqh, 5.5cqw), 15px);
+  text-align: left;
+  line-height: 1.25;
+}
+.sketchTitle {
+  min-height: 0;
+  flex: none;
+  overflow: hidden;
+}
+.sketchTitle svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+.sketch strong {
+  font-size: inherit;
+  letter-spacing: -0.15px;
+  line-height: inherit;
+  color: inherit;
+}
+.sketch.button,
+.sketch.field {
+  font-size: clamp(10px, min(41cqh, 6cqw), 15px);
+  padding: 0 5%;
+  background: #fef8e6;
+}
+.sketch.button .sketchTitle {
+  justify-content: center;
+}
+.sketch.field {
+  background: white;
+  border-radius: inherit;
+}
+.sketchNote {
+  font-size: 0.86em;
+  color: #7c6e57;
+}
+.sketchRows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 0;
+  overflow: hidden;
+}
+.sketchRows span {
+  font-size: 0.86em;
+  background: #fef5dd;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.sketch.form .sketchRows,
+.sketch.list .sketchRows {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.sketch.form .sketchRows span,
+.sketch.list .sketchRows span {
+  flex: none;
+  background: white;
+  border: 1px solid #f8edce;
+}
+@container (height<50px) {
+  .sketchNote,
+  .sketchRows {
+    display: none;
+  }
+}
+.planAction {
+  background: var(--paper);
+  color: var(--brand-ink);
+}
+.working {
+  width: 100%;
+  min-width: 0;
+  line-height: 1.5;
+}
+.busy .working {
+  padding: 13px;
+  border-radius: 12px;
+  border: 1px solid #fef3d5;
+  background: var(--paper);
+}
+.workTitle {
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--guide);
+}
+.workTitle time {
+  margin-left: auto;
+  color: #81735b;
+  font-size: 11px;
+  font-weight: 440;
+  white-space: nowrap;
+}
+.stepLine {
+  justify-content: space-between;
+  margin-top: 10px;
+  gap: 6px;
+}
+.stepLine > span,
+.artBusy .stepLine > span {
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+  gap: 4px;
+}
+.stepLine > span i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e1dcd3;
+}
+.stepLine > span.now {
+  color: var(--brand-ink);
+  font-weight: 620;
+}
+.stepLine > span.past {
+  color: var(--confirmed);
+}
+.stepLine > span.now i {
+  background: var(--brand-fill);
+}
+.stepLine > span + span:before {
+  content: '';
+  width: clamp(6px, 4cqw, 17px);
+  height: 1px;
+  background: #f6e8c2;
+  margin-right: 3px;
+}
+.inFlight {
+  margin: 14px 0 0 auto;
+  border-radius: 14px 14px 4px;
+  background: var(--brand-tint);
+  padding: 10px 14px;
+  max-width: 92%;
+  width: fit-content;
+  white-space: pre-wrap;
+}
+.picture .workArea {
+  container-type: size;
+  pointer-events: none;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 7;
+  box-shadow: inset 0 0 0 2px var(--draft-line);
+  background: rgba(255, 245, 208, 0.73);
+}
+.picture .pageWork {
+  inset: 0;
+  background: transparent;
+  border-radius: inherit;
+}
+.workArea .sweep {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translateX(-100%);
+  background: linear-gradient(110deg, transparent 18%, var(--sweep) 48%, #fff9 58%, transparent 79%);
+  animation: scanBand 1.55s ease-in-out infinite;
+}
+.pageWork .sweep {
+  bottom: auto;
+  height: 5px;
+  background: linear-gradient(90deg, transparent 30%, var(--brand-fill), transparent 70%);
+}
+.workTag {
+  max-width: 92%;
+  padding: 5px 10px;
+  border-radius: 24px;
+  background: var(--brand-strong);
+  color: white;
+  line-height: 1.3;
+  font-size: 12px;
+  gap: 5px;
+  box-shadow: var(--shadow);
+}
+.workTag svg {
+  flex: none;
+}
+.pageWork .workTag {
+  align-self: start;
+  margin-top: 12px;
+}
+.skeleton {
+  position: absolute;
+  inset: 14% 7%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 8%;
+  z-index: -2;
+}
+.skeleton i {
+  height: 21%;
+  width: 72%;
+  border-radius: 6px;
+  background: #e4c66f66;
+}
+.skeleton i:nth-child(2) {
+  width: 90%;
+}
+.skeleton i:last-child {
+  width: 43%;
+}
+@container (width<180px) {
+  .workTag span {
+    display: none;
+  }
+  .workTag {
+    padding: 4px;
+  }
+}
+@container (height<27px) {
+  .workTag {
+    display: none;
+  }
+}
+
+.picture .canvasArt img {
+  animation: showArt 0.27s ease-out;
+}
+@keyframes showArt {
+  from {
+    opacity: 0.14;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scanBand {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workArea .sweep {
+    display: none;
+  }
+  .picture .canvasArt img,
+  .workArea .sweep {
+    animation: none;
+  }
+  .sfTrack i {
+    transition: none;
+  }
+}
+@media (max-width: 1050px) {
+  .canvas .tools {
+    gap: 0;
+    padding: 5px;
+  }
+  .canvas .tools .icon {
+    width: 26px;
+  }
+  .canvas .tools .percent {
+    width: 32px;
+  }
+  .canvas .tools i {
+    margin: 0 2px;
+  }
+  .phasePanel {
+    padding: 10px;
+  }
+}
+.forecast {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--paper);
+  margin: 16px 0;
+}
+.forecast strong {
+  color: var(--brand-ink);
+}
+.forecast small {
+  color: var(--muted);
+}
+.proposal .primary {
+  font-size: 12.5px;
+  padding: 7px 12px;
+}
+.proposal .footer {
+  flex-wrap: wrap;
+}
+
+:is(.picture, .positionPreview) .hot.blank.planned {
+  --planned-alpha: 0.45;
+  --planned-edge: rgba(139, 103, 23, var(--planned-alpha));
+  background: rgba(255, 235, 171, var(--planned-alpha));
+  background-clip: padding-box;
+  border-color: var(--planned-edge);
+  color: #8f713b;
+  opacity: 0.9;
+  animation: none;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+:is(.picture, .positionPreview) .hot.blank.planned:is(:hover, :focus-visible, .on) {
+  --planned-alpha: 0.65;
+  --planned-edge: rgba(128, 91, 15, var(--planned-alpha));
+  background-color: rgba(255, 218, 113, var(--planned-alpha));
+  color: #7b5818;
+  opacity: 0.95;
+}
+:is(.picture, .positionPreview) .hot.blank.planned .sketch {
+  background: transparent;
+  color: inherit;
+}
+:is(.picture, .positionPreview) .hot.blank.planned.navDraft {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 660;
+  box-shadow: inset 0 0 0 1px var(--planned-edge);
+  outline: none;
+}
+.navDraft span {
+  font-size: min(46cqh, 16cqw);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+:is(.picture, .positionPreview) .hot.blank.planned.navDraft:is(.on, :hover, :focus-visible) {
+  box-shadow: inset 0 0 0 1.5px var(--planned-edge);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.picture, .positionPreview) .hot.blank.planned {
+    transition: none;
+  }
+}
+.planSource {
+  display: block;
+  color: var(--brand-ink);
+  font-weight: 600;
+  margin-bottom: 6px;
+}

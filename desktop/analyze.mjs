@@ -1,0 +1,547 @@
+import { archivedHTML, mountFor } from './static-paths.mjs'
+import { references, resolveReference } from './references.mjs'
+import { completed } from './progress.mjs'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash, randomUUID } from 'node:crypto'
+import { execFile as exec } from 'node:child_process'
+import { promisify } from 'node:util'
+
+const execFile = promisify(exec)
+export const id = () => randomUUID()
+export const hash = (input) => createHash('sha256').update(input).digest('hex').slice(0, 20)
+const omit = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  'vendor',
+  'target',
+  'out',
+  'coverage',
+  'release',
+  'Pods',
+  '__pycache__',
+  'bower_components',
+  'venv',
+])
+const source =
+  /\.(?:[cm]?[jt]sx?|vue|svelte|html?|astro|py|rs|swift|rb|go|php|java|kt|cs|css|scss|sass|less|sql|mdx?|json|graphql|prisma)$/i
+// Text notes are opt-in by conventional document name, never arbitrary .txt files.
+const planText = /^(?:docs\/)?(?:readme|qa|기획|요구사항|spec|prd|tasks|checklist)\.txt$/i
+export const isChecklist =
+  /^(?:(?:docs\/)?(?:tasks|checklist)|openspec\/changes\/(?!archive\/)[^/]+\/tasks)\.(?:mdx?|txt)$/i
+export function checklist(file, text, limit = 12) {
+  let done = 0,
+    total = 0,
+    fence = ''
+  const pending = []
+  for (const [i, line] of text.split(/\r?\n/).entries()) {
+    const delimiter = line.match(/^\s*(`{3,}|~{3,})/)?.[1]
+    if (delimiter) {
+      if (!fence) fence = delimiter
+      else if (delimiter.startsWith(fence)) fence = ''
+      continue
+    }
+    if (fence) continue
+    const item = line.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.+)/)
+    if (!item) continue
+    total++
+    if (item[1] !== ' ') done++
+    else if (pending.length < limit)
+      pending.push({ line: i + 1, text: item[2].trim().slice(0, limit === 12 ? 200 : 800) })
+  }
+  return { file, done, total, pending }
+}
+function portraitCanvas(html) {
+  if (!/<meta\b[^>]*\bwidth\s*=\s*device-width\b/i.test(html)) return false
+  const canvas = html.match(/<canvas\b[^>]*>/i)?.[0]
+  const width = Number(canvas?.match(/\swidth\s*=\s*["']?(\d+)/i)?.[1])
+  const height = Number(canvas?.match(/\sheight\s*=\s*["']?(\d+)/i)?.[1])
+  return width > 0 && height > width
+}
+const media = /\.(?:png|jpg|jpeg|webp|ico|svg|avif|gif|woff2?|ttf|otf|wav|mp3|ogg|m4a|flac|mp4)$/i
+const deny =
+  /(?:^|\/)(?:yarn\.lock|package-lock\.json|pnpm-lock\.yaml|.*(?:credential|secret|token|private-key|service-account|\.min\.|\.bundle\.).*)$/i
+export function safeName(name, asset = false) {
+  return (
+    typeof name === 'string' &&
+    name.length <= 420 &&
+    !/[\x00-\x1f\\:]/.test(name) &&
+    name.split('/').every((x) => x && !x.startsWith('.') && !omit.has(x)) &&
+    !deny.test(name) &&
+    (source.test(name) || planText.test(name) || (asset && media.test(name)))
+  )
+}
+// Reject symlinks in every component, including parent directories for a new file.
+export function sourcePath(root, rel, { asset = false, create = false } = {}) {
+  if (!safeName(rel, asset) || fs.realpathSync(root) !== root) throw Error('접근할 수 없는 경로입니다.')
+  let file = root
+  const parts = rel.split('/')
+  for (let i = 0; i < parts.length; i++) {
+    file = path.join(file, parts[i])
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false })
+    if (!stat && create) continue
+    if (
+      !stat ||
+      stat.isSymbolicLink() ||
+      (i < parts.length - 1 ? !stat.isDirectory() : !stat.isFile() || stat.nlink > 1)
+    )
+      throw Error('파일 또는 연결 경로를 확인하세요. ' + rel)
+  }
+  return file
+}
+export function readText(root, rel) {
+  const file = sourcePath(root, rel)
+  if (fs.statSync(file).size > 1_000_000) throw Error('1MB 이하의 소스만 열 수 있어요.')
+  const raw = fs.readFileSync(file)
+  if (raw.includes(0)) throw Error('텍스트 파일이 아닙니다.')
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw)
+}
+export const isTest = (rel) =>
+  /^qa\/|(^|\/)(__tests__|tests?|e2e|cypress|specs?)(\/|$)|[.-](test|spec)\./i.test(rel)
+function routeOf(rel) {
+  if (/\.html?$/i.test(rel)) return rel === 'index.html' ? '/' : '/' + rel
+  let m = rel.match(/^(?:src\/)?app\/((?:[^/]+\/)*)page\.[jt]sx?$/)
+  if (m) return '/' + m[1].replace(/\([^/]+\)\//g, '').replace(/\/$/, '')
+  m = rel.match(/^(?:src\/)?pages\/(?!_|api\/)(.+)\.(?:[jt]sx?|vue|astro)$/)
+  if (m) return '/' + m[1].replace(/(^|\/)index$/, '')
+  return null
+}
+function nameFor(route) {
+  const leaf = route.split('/').filter(Boolean).at(-1)
+  return leaf ? leaf.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ') : '홈'
+}
+const clean = (s) => s?.replace(/\s+/g, ' ').trim().slice(0, 70)
+async function commits(root) {
+  try {
+    const { stdout } = await execFile(
+      '/usr/bin/git',
+      [
+        '--no-pager',
+        '--no-optional-locks',
+        '-c',
+        'core.fsmonitor=false',
+        'log',
+        '--no-show-signature',
+        '-5',
+        '--format=%h %s',
+      ],
+      {
+        cwd: root,
+        timeout: 3200,
+        maxBuffer: 16000,
+        env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(root) },
+      },
+    )
+    return stdout
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((i) => i.slice(0, 160))
+  } catch {
+    return []
+  }
+}
+export async function analyze(root) {
+  if (fs.realpathSync(root) !== root || !fs.statSync(root).isDirectory())
+    throw Error('연결한 폴더가 이동했어요. 폴더를 다시 선택하세요.')
+  const files = {},
+    routes = new Map(),
+    queue = [''],
+    links = [],
+    checklists = [],
+    todo = []
+  let count = 0
+  let framework = '웹 프로젝트',
+    budget = 48 * 1024 * 1024,
+    truncated = false,
+    seen = 0,
+    dev = '',
+    test = '',
+    skipped = 0
+  const log = commits(root)
+  function route(file, url, title, kind) {
+    if (!routes.has(url) && routes.size < 100)
+      routes.set(url, { file, url, title: title || nameFor(url), kind })
+  }
+  while (queue.length) {
+    const dir = queue.shift()
+    let entries
+    try {
+      entries = await fs.promises.readdir(path.join(root, dir), { withFileTypes: true })
+    } catch (e) {
+      if (!dir) throw e
+      skipped++
+      continue
+    }
+    for (const entry of entries) {
+      if (++seen > 20000 || count >= 3000 || budget <= 0) {
+        truncated = true
+        break
+      }
+      if (entry.name.startsWith('.') || omit.has(entry.name) || entry.isSymbolicLink()) continue
+      const rel = path.posix.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (rel.split('/').length < 14) queue.push(rel)
+        else truncated = true
+        continue
+      }
+      if (!entry.isFile() || !safeName(rel, true)) continue
+      count++
+      let text
+      try {
+        if (media.test(rel)) {
+          const stat = fs.statSync(sourcePath(root, rel, { asset: true }))
+          files[rel] = { hash: hash(stat.mtimeMs + '-' + stat.size), type: 'asset' }
+          continue
+        }
+        text = readText(root, rel)
+      } catch {
+        skipped++
+        continue
+      }
+      budget -= Buffer.byteLength(text)
+      const type =
+        /\.mdx?$/i.test(rel) || planText.test(rel)
+          ? 'doc'
+          : isTest(rel)
+            ? 'test'
+            : /(^|\/)(api|server|services?|controllers?|backend|db)(\.|\/)|\.sql$/.test(rel)
+              ? 'server'
+              : 'code'
+      files[rel] = { hash: hash(text), type }
+      if (type === 'doc' && isChecklist.test(rel) && checklists.length < 50) {
+        const list = checklist(rel, text)
+        if (list.total) checklists.push(list)
+      }
+      if (rel === 'package.json') {
+        try {
+          const pkg = JSON.parse(text),
+            deps = { ...pkg.dependencies, ...pkg.devDependencies }
+          framework = deps.next
+            ? 'Next.js'
+            : deps.vite
+              ? 'Vite'
+              : deps.react
+                ? 'React'
+                : deps.vue
+                  ? 'Vue'
+                  : 'Node.js'
+          dev = String(pkg.scripts?.dev || pkg.scripts?.start || '').slice(0, 200)
+          test = String(pkg.scripts?.test || '').slice(0, 200)
+        } catch {}
+      }
+      if (type !== 'code' && type !== 'server') continue
+      if (archivedHTML(rel)) continue
+      const mount = /^experiments\/[^/]+\/index\.html$/.test(rel)
+        ? mountFor(rel, references(rel, text, files[rel].hash))
+        : null
+      if (mount) files[rel].mount = mount
+      const url = mount || routeOf(rel)
+      if (url !== null) {
+        const title = clean(
+          text.match(/<title[^>]*>([^<{}]+)</i)?.[1] || text.match(/<h1[^>]*>([^<{}]+)</i)?.[1],
+        )
+        const html = /\.html?$/i.test(rel)
+        route(rel, url, title, html ? 'html' : 'web')
+        if (html && routes.get(url)?.file === rel && portraitCanvas(text))
+          routes.get(url).portrait = true
+      }
+      if (/\.[jt]sx?$/.test(rel)) {
+        for (const r of text.matchAll(
+          /(?:<Route\b[^>]{0,300}\bpath\s*=\s*|\bpath:\s*)['"](\/[^'"]{0,100})['"]/g,
+        ))
+          route(rel, r[1], null, 'web')
+      }
+      if (todo.length < 30)
+        for (const m of text.matchAll(/(?:\/\/|<!--|\/\*)\s*(?:TODO|FIXME)[:\s]+([^\n]{2,120})/gi)) {
+          todo.push({ file: rel, text: clean(m[1].replace(/-->|\*\//g, '')) })
+          if (todo.length >= 30) break
+        }
+      if (links.length < 2000) {
+        for (const ref of references(rel, text, files[rel].hash)) {
+          links.push([rel, ref])
+          if (links.length >= 2000) {
+            truncated = true
+            break
+          }
+        }
+      }
+    }
+    if (truncated && (seen > 20000 || budget <= 0 || count >= 3000)) break
+  }
+  // A real directory at the root wins over an inferred nested application.
+  for (const [url, page] of routes) {
+    if (
+      files[page.file]?.mount === url &&
+      (files[url.slice(1) + 'index.html'] || files['public' + url + 'index.html'])
+    ) {
+      delete files[page.file].mount
+      routes.delete(url)
+      route(page.file, routeOf(page.file), page.title, page.kind)
+    }
+  }
+  const edges = []
+  for (const [from, to] of links) {
+    const target = resolveReference(files, from, to)
+    if (target && target !== from && !edges.some((e) => e[0] === from && e[1] === target))
+      edges.push([from, target])
+  }
+  const screens = [...routes.values()].sort((a, b) => (a.url !== '/') - (b.url !== '/'))
+  if (['Vite', 'Next.js', 'React', 'Vue'].includes(framework)) for (const s of screens) s.kind = 'web'
+  return {
+    framework:
+      framework === '웹 프로젝트' && screens.some((s) => s.kind === 'html') ? 'HTML' : framework,
+    files,
+    screens,
+    edges,
+    todo,
+    checklists,
+    commits: await log,
+    dev,
+    test,
+    skipped,
+    truncated,
+    at: Date.now(),
+  }
+}
+export function signature(files, scan) {
+  return hash(JSON.stringify(files.map((file) => [file, scan.files[file]?.hash ?? null])))
+}
+// Bind positive AND negative observations to their scope, not to a model estimate.
+// Empty file selections use the project inventory so that an unbound pass cannot live forever.
+const linksByScan = new WeakMap()
+function importsFor(scan) {
+  if (!linksByScan.has(scan)) {
+    const imports = new Map()
+    for (const [from, to] of scan.edges || []) {
+      if (!/\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|swift|sql)$/i.test(to)) continue
+      if (!imports.has(from)) imports.set(from, [])
+      imports.get(from).push(to)
+    }
+    linksByScan.set(scan, imports)
+  }
+  return linksByScan.get(scan)
+}
+export function scopeOf(p, f, scan = p.scan) {
+  const ids = [f.screen, ...(f.links || []).map((x) => x.screen)]
+  const routes = p.screens.filter((s) => ids.includes(s.id)).map((s) => [s.url, s.file])
+  const files = new Set([...(f.files || []), ...routes.map((r) => r[1]).filter(Boolean)])
+  const all = ![...files].some((k) => ['code', 'server', 'asset'].includes(scan.files[k]?.type))
+  if (all) {
+    for (const name of Object.keys(scan.files)) files.add(name)
+  } else if (!(p.demo && p.features.slice(0, 3).includes(f))) {
+    // The built-in checks declare exact dependencies. The first payment uses
+    // failed.html but does not exercise the separate retry action on that page.
+    // Follow source imports, not links to unrelated pages or images.
+    const imports = importsFor(scan)
+    for (const from of files) for (const to of imports.get(from) || []) files.add(to)
+  }
+  const names = [...files].sort()
+  const signatureOfFiles = signature(names, scan)
+  return {
+    key: hash(
+      JSON.stringify([
+        f.title,
+        f.condition,
+        f.check,
+        f.plan,
+        f.screen,
+        f.box,
+        f.links,
+        routes,
+        p.origin,
+        signatureOfFiles,
+      ]),
+    ),
+    all,
+    hashes: all ? {} : Object.fromEntries(names.map((k) => [k, scan.files[k]?.hash ?? null])),
+  }
+}
+export function proofIsCurrent(p, f, scope = scopeOf(p, f)) {
+  const proof = f.proof
+  if (
+    !proof ||
+    typeof proof.pass !== 'boolean' ||
+    !proof.note?.trim?.() ||
+    !proof.method ||
+    !Number.isFinite(proof.at) ||
+    !Number.isInteger(proof.version) ||
+    proof.version > f.version ||
+    !Array.isArray(proof.files) ||
+    JSON.stringify(proof.files) !== JSON.stringify(f.files) ||
+    (!proof.scope && proof.hash !== signature(f.files, p.scan))
+  )
+    return false
+  // A 1.3 record with no tracked file has no verifiable revision.
+  const same = proof.hash === signature(f.files, p.scan)
+  if (!proof.scope) return same && !!f.files.length
+  if (same && proof.scope.key === scope.key) return true
+  const equivalent = f.autoTest?.equivalent
+  return (
+    proof.method === '자동 실행 검사' &&
+    equivalent?.version === proof.version &&
+    equivalent.key === scope.key
+  )
+}
+export function expireEvidence(p) {
+  for (const f of p.features) {
+    const tested = f.status === 'verified' || f.status === 'failed'
+    const pin = f.implementation
+    if (!tested && (!pin || pin.expired)) continue
+    const scope = scopeOf(p, f)
+    const invalidProof =
+      tested &&
+      (!proofIsCurrent(p, f, scope) ||
+        f.proof.pass !== (f.status === 'verified') ||
+        (f.status === 'verified' && f.files.some((k) => !p.scan.files[k])))
+    const invalidPin = pin && !pin.expired && pin.scope?.key !== scope.key
+    if (invalidPin) {
+      pin.expired = true
+      if (f.status === 'check') f.status = 'stale'
+    }
+    if (invalidProof) f.status = 'stale'
+    if (invalidProof || invalidPin) record(p, f, '연결한 파일이나 조건이 변경되어 다시 확인이 필요해요.')
+    if (tested && !invalidProof && !f.proof.scope) f.proof.scope = scope
+  }
+}
+function initialScreen(s) {
+  return {
+    ...s,
+    id: id(),
+    w: s.portrait ? 390 : s.kind === 'html' ? 1024 : 1280,
+    h: s.portrait ? 794 : 760,
+  }
+}
+export function projectFrom(root, scan) {
+  const screens = scan.screens.map(initialScreen)
+  if (!screens.length)
+    screens.push({ id: id(), title: '첫 화면', url: '/', file: '', kind: 'web', w: 1280, h: 760 })
+  return {
+    id: id(),
+    root,
+    name: path.basename(root),
+    scan,
+    screens,
+    goal: '',
+    features: [],
+    proposals: [],
+    selected: screens[0].id,
+    focus: null,
+    origin: '',
+    activity: [],
+    demo: false,
+  }
+}
+export function applyScan(p, scan, stable = new Set()) {
+  const previous = p.scan
+  let changed = 0
+  for (const name of new Set([...Object.keys(previous.files), ...Object.keys(scan.files)])) {
+    if (previous.files[name]?.hash !== scan.files[name]?.hash) changed++
+  }
+  for (const s of scan.screens) {
+    const known = p.screens.find((t) => !t.scene && t.url === s.url)
+    if (!known) p.screens.push(initialScreen(s))
+    else {
+      known.file = s.file
+      known.kind = s.kind
+    }
+  }
+  if (changed)
+    for (const s of p.screens) {
+      if (!s.pic || stable.pages?.has(s)) continue
+      const related = new Set([
+        s.file,
+        ...p.features
+          .filter((f) => f.screen === s.id || f.links?.some((x) => x.screen === s.id))
+          .flatMap((f) => f.files),
+      ])
+      for (const data of [previous, scan]) {
+        for (const [from, to] of data.edges) if (from === s.file && !/\.html?$/.test(to)) related.add(to)
+        const imports = importsFor(data)
+        for (const from of related) for (const to of imports.get(from) || []) related.add(to)
+      }
+      if ([...related].some((k) => previous.files[k]?.hash !== scan.files[k]?.hash)) s.outdated = true
+    }
+  if (changed && p.localRoutes) {
+    const invalid = new Set(p.screens.filter((s) => s.outdated).map((s) => s.id))
+    p.localRoutes = p.localRoutes.filter((r) => !invalid.has(r.from) && !invalid.has(r.to))
+  }
+  p.scan = scan
+  // Preserve the original evidence. An equivalence only applies to this exact
+  // automatic proof and the new scope, never to a manual decision or pin.
+  for (const f of stable) f.autoTest.equivalent = { version: f.proof.version, key: scopeOf(p, f).key }
+  expireEvidence(p)
+  return changed
+}
+export function record(p, f, label, extra = {}) {
+  const item = { id: id(), at: Date.now(), label, ...extra }
+  if (f) {
+    f.history = [item, ...f.history].slice(0, 80)
+    item.version = ++f.version
+  }
+  p.activity = [{ at: item.at, label, feature: f?.id, name: f?.title }, ...p.activity].slice(0, 60)
+  return item
+}
+export const states = [
+  'plan',
+  'design',
+  'build',
+  'backend',
+  'connect',
+  'unknown',
+  'check',
+  'failed',
+  'verified',
+  'stale',
+]
+export function feature(values) {
+  const {
+    title,
+    condition,
+    files,
+    screen,
+    box,
+    issues = [],
+    plan = '',
+    check = '',
+    status = 'unknown',
+  } = values
+  return {
+    id: id(),
+    title,
+    condition,
+    files,
+    screen,
+    box,
+    issues,
+    links: [],
+    plan,
+    check,
+    status,
+    version: 0,
+    history: [],
+    messages: [],
+    proof: null,
+  }
+}
+export function proof(p, f, pass, note, method) {
+  const result = {
+    pass,
+    note,
+    method,
+    at: Date.now(),
+    hash: signature(f.files, p.scan),
+    scope: scopeOf(p, f),
+    files: [...f.files],
+    version: f.version + 1,
+  }
+  if (pass) {
+    f.issues = []
+    completed(f)
+  }
+  if (f.implementation?.kind === 'missing') f.implementation.expired = true
+  f.proof = result
+  f.status = pass ? 'verified' : 'failed'
+  record(p, f, pass ? '동작 확인 통과' : '동작 확인 실패', { result })
+}

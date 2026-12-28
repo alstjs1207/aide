@@ -1,0 +1,876 @@
+import { applyPolicies } from './policies.mjs'
+import { purpose, anchorFor } from './review.mjs'
+import { affected } from './impact.mjs'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import { analyze, id, feature, record, proof, hash, applyScan, scopeOf } from './analyze.mjs'
+import { pin, sourceRange, observedControl } from './evidence.mjs'
+import { destination, prototypeFor } from './prototype.mjs'
+import { canonical, samePlan } from './planned.mjs'
+import { layoutFor, occupiedFor, reconcileControl, navPosition, visibleControl } from './layout.mjs'
+import { prepareModules } from './compiler.mjs'
+import { inspectTests } from './checks.mjs'
+import { publicOrigin, probeList } from './public-check.mjs'
+import { inventory, checklistPlans } from './discovery.mjs'
+import { account, label } from './providers.mjs'
+import { infer } from './agent.mjs'
+import { ensureSpecs } from './specs.mjs'
+import {
+  identity,
+  sceneKey,
+  checkStop,
+  explore,
+  externalActions,
+  observations,
+  describe,
+  meets,
+} from './explore.mjs'
+
+const clean = (x, max = 100) =>
+  String(x || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, max)
+export const revision = (p) =>
+  hash(
+    JSON.stringify([
+      p.origin,
+      Object.entries(p.scan.files)
+        .map(([name, f]) => [name, f.hash])
+        .sort(),
+    ]),
+  )
+const stamp = (f) => hash(JSON.stringify([f.title, f.condition, f.check, f.plan, f.screen]))
+const measure = (m, selector) => {
+  const nodes = m?.nodes?.filter((n) => n.key === selector)
+  if (nodes?.length !== 1 || nodes[0].canvas) return null
+  return nodes[0].box.map((v, i) => v / (i % 2 ? m.h : m.w))
+}
+export function picture(meta, key) {
+  const { nodes, w, h, title, state, at, shell } = meta
+  return { nodes, w, h, title, state, at, shell, src: 'code-' + key }
+}
+function place(p, views, scenes) {
+  const byRef = new Map()
+  for (const v of views) {
+    const { ref, steps, base, meta } = v
+    let page = base
+    if (steps.length) {
+      page = {
+        id: id(),
+        url: base.url,
+        file: base.file,
+        kind: base.kind,
+        portrait: base.portrait,
+        w: base.w,
+        h: base.h,
+        scene: true,
+      }
+      p.screens.push(page)
+    }
+    page.title =
+      clean(scenes.find((s) => s.ref === ref)?.title, 48) || meta.state || meta.title || base.url
+    page.steps = steps
+    page.auto = { base: base.id, state: meta.state }
+    page.pic = picture(meta, id())
+    delete page.outdated
+    delete page.error
+    byRef.set(ref, page)
+  }
+  return byRef
+}
+function discoveredRoutes(analysis, pages) {
+  return analysis.traces.flatMap((t) => {
+    const from = pages.get(t.from?.ref),
+      to = pages.get(t.to?.ref)
+    const source = identity(t.from?.meta),
+      destination = identity(t.to?.meta)
+    if (!from || !to || !source || !destination || !t.steps?.length) return []
+    return [{ from: from.id, to: to.id, source, destination, step: t.steps.at(-1) }]
+  })
+}
+// Never replay instructions from the repository. Match titles only to screens
+// reached by this run of the local explorer, with no imported verification credit.
+export async function rediscoverScenes(p, preview, options) {
+  if (!p.sharedScenes?.length || p.origin || p.offline || !preview.probe) return
+  const known = new Map(p.sharedScenes.map((s) => [s.key, s]))
+  const analysis = await explore(p, preview, options)
+  const matches = analysis.views.flatMap((v) => {
+    const saved = known.get(sceneKey(v.base.url, v.steps, v.meta))
+    if (
+      !saved ||
+      (v.steps.length &&
+        !known.has(
+          sceneKey(
+            v.base.url,
+            [],
+            analysis.views.find((x) => x.base === v.base && !x.steps.length)?.meta,
+          ),
+        ))
+    )
+      return []
+    return [{ ...saved, ref: v.ref }]
+  })
+  const pages = place(
+    p,
+    analysis.views.filter((v) => matches.some((m) => m.ref === v.ref)),
+    matches,
+  )
+  for (const saved of matches)
+    for (const f of p.features) if (saved.features.includes(f.id)) f.screen = pages.get(saved.ref).id
+  p.localRoutes = discoveredRoutes(analysis, pages).map((r) => ({ ...r, current: true }))
+}
+// Preserve discovered first arrivals and resumes when a planner spends its
+// budget on additional rules. Only real transitions with an observable state
+// and a second stable UI signal are eligible. All of them must be replayed.
+export function coverTransitions(analysis, out) {
+  const features = out.features.slice(0, 30)
+  for (const action of externalActions(analysis.views || [])) {
+    if (features.length >= 35 || features.some((f) => action.pattern.test(f.title + ' ' + f.condition)))
+      continue
+    features.push({
+      title: action.label + ' 동작 확인',
+      screen: action.ref,
+      target: action.key,
+      trace: '',
+      expect: [],
+      condition: action.label + ' 선택 후 ' + action.kind + ' 동작이 완료된다.',
+      check: action.label + ' 선택 후 실제 환경에서 처리 결과를 확인하세요.',
+      reason: '버튼을 발견했지만 외부 동작은 실행하지 않았습니다. 코드와 동작 확인이 필요합니다.',
+      support: 'none',
+      evidence: '',
+      missingUI: '',
+    })
+  }
+  const used = new Set(features.map((f) => f.trace))
+  const covered = new Set(analysis.traces.filter((t) => used.has(t.id)).map((t) => t.to.ref))
+  for (const t of analysis.traces) {
+    if (features.length >= 36) break
+    const action = t.steps.at(-1)
+    if (!t.from || t.to === t.from || action?.type !== 'click' || used.has(t.id)) continue
+    const resume = /계속|재개|resume|continue/i.test(action.label)
+    if (!resume && (covered.has(t.to.ref) || JSON.stringify(t.steps) !== JSON.stringify(t.to.steps)))
+      continue
+    const state = t.rules.findIndex((r) => r.kind === 'state')
+    const second = t.rules.findIndex(
+      (r) => r.kind === 'visible' || (r.kind === 'text' && r.key.startsWith('#') && !/\d/.test(r.value)),
+    )
+    const name = clean(out.scenes.find((s) => s.ref === t.to.ref)?.title, 45)
+    if (state < 0 || second < 0 || !name) continue
+    const title = resume ? action.label + ' · ' + name : name + ' 열기'
+    features.push({
+      title,
+      screen: t.to.ref,
+      target: t.rules[second].key,
+      trace: t.id,
+      expect: [state + 1, second + 1],
+      check: action.label + ' → ' + describe(t.rules[second]),
+      condition: action.label + ' 선택 후 ' + name + ' 화면이 표시된다.',
+      support: 'none',
+      reason: '탐색에서 확인한 화면 전환과 요소를 다시 검사합니다.',
+      evidence: '',
+      missingUI: '',
+    })
+    covered.add(t.to.ref)
+  }
+  return features
+}
+function attachPlans(p, pages, plans, designs, provider) {
+  const screens = [...pages.values()]
+  const manyButtons = plans.filter((x) => x.kind === 'button').length > 2
+  let position = 0
+  for (const [index, plan] of plans.entries()) {
+    const { label, type, kind, text, sources } = plan
+    const layout = { label, kind }
+    // Multiple unanchored actions share a compact grid below the page's controls.
+    if (kind === 'button' && manyButtons && !/사이|\bbetween\b/i.test(text)) {
+      const n = position++
+      Object.assign(layout, {
+        x: 8 + 29 * (n % 3),
+        y: 44 + 11 * (Math.floor(n / 3) % 5),
+        width: 26,
+        height: 8,
+      })
+    }
+    const anchored = screens.find((s) => navPosition(s.pic, text, label))
+    const screen =
+      anchored || screens.find((s) => visibleControl(s.pic, layout)) || screens[0] || p.screens[0]
+    const slot = navPosition(screen.pic, text, label)
+    const present = slot ? slot.existing : visibleControl(screen.pic, layout)
+    const files = [
+      ...new Set([screen.file, ...sources.map((x) => x.file)].filter((k) => p.scan.files[k])),
+    ]
+    const f = feature({
+      title: label + ' ' + type,
+      condition: text,
+      screen: screen.id,
+      files,
+      check: label + ' ' + type + '의 위치와 선택 후 결과를 실행 화면에서 확인하세요.',
+      plan: present
+        ? '현재 화면에 같은 요소가 있습니다. 동작은 별도 확인이 필요합니다.'
+        : slot
+          ? '실행 화면에서 ‘' +
+            slot.left +
+            '’과 ‘' +
+            slot.right +
+            '’ 사이에 ‘' +
+            label +
+            '’ 항목이 없습니다.'
+          : '체크리스트에 남아 있는 예정 항목입니다. 실제 구현 여부를 확인하세요.',
+      status: present ? 'check' : 'build',
+    })
+    f.planSources = sources
+    f.planKey = kind + ':' + canonical(label)
+    f.destination = destination(plan)
+    if (present) {
+      f.box = present.box.map((n, i) => n / (i % 2 ? screen.pic.h : screen.pic.w))
+      f.layout = layout
+    } else if (!slot && /사이|\bbetween\b/i.test(text)) {
+      f.unplaced = true
+      f.status = 'unknown'
+    } else Object.assign(f, layoutFor({ ...f, layout }, screen, occupiedFor(p, screen)))
+    if (!present && f.layout) {
+      const drafts = designs.filter((x) => x.id === 'P' + (index + 1))
+      f.prototype = prototypeFor(plan, drafts.length === 1 ? drafts[0].design : null, provider)
+    }
+    p.features.push(f)
+    const note = sources.map((s) => s.file + ':' + s.line).join(', ')
+    if (slot && !present)
+      pin(p, f, { kind: 'missing', method: '체크리스트와 실행 화면 대조', note: f.plan + ' · ' + note })
+    record(p, f, '체크리스트에서 예정 항목 연결', { note })
+  }
+}
+export function adopt(p, analysis, input, out, provider) {
+  const pages = place(p, analysis.views, out.scenes)
+  const plans = input.plans || []
+  attachPlans(p, pages, plans, out.prototypes || [], provider)
+  const picked = new Set()
+  const used = new Set()
+  const name = label(provider)
+  for (const raw of coverTransitions(analysis, out)) {
+    const title = clean(raw.title, 90),
+      condition = clean(raw.condition, 800),
+      check = clean(raw.check, 500)
+    if (
+      plans.some((plan) => samePlan(plan, raw)) ||
+      !title ||
+      !condition ||
+      !check ||
+      p.features.some((f) => f.title === title || f.condition === condition)
+    )
+      continue
+    const trace = analysis.traces.find((t) => t.id === raw.trace)
+    const expected = [...new Set(raw.expect)]
+    const rules = expected.map((i) => trace?.rules[i - 1])
+    const refs = [...new Set(raw.evidence.split(/[,\s]+/).filter(Boolean))]
+    const kind = purpose(title, condition, refs)
+    const external = refs.some((k) => /^H:/.test(k))
+    const valid =
+      !external &&
+      !kind &&
+      trace &&
+      !picked.has(trace.id) &&
+      !raw.missingUI &&
+      rules.length > 0 &&
+      rules.length <= 3 &&
+      rules.every(Boolean)
+    const sources = refs.filter((k) => /^S/.test(k)).map((k) => input.ranges.get(k))
+    const extra =
+      !external &&
+      input.extra?.find(
+        (x) =>
+          refs.includes(x.id) &&
+          !used.has(x.id) &&
+          !raw.trace &&
+          raw.screen === x.ref &&
+          !/로그인|등록|기기 공유|결제|서버 저장|디스크에 저장/.test(condition) &&
+          (x.kind === 'download'
+            ? /PNG|이미지|다운로드/i
+            : /목록|조회|순위|리스트|랭킹|응답|list/i
+          ).test(title + condition),
+      )
+    const unitIds = refs.filter((k) => /^U\d+$/.test(k))
+    const units = unitIds.map((k) => input.units?.find((u) => u.id === k))
+    const assigned = pages.get(valid ? trace.to.ref : extra?.ref || raw.screen)
+    let screen = assigned || p.screens[0]
+    let anchor
+    if (kind && !valid && !raw.missingUI && !extra) {
+      anchor = anchorFor(screen, kind, raw.target, title)
+      if (!anchor) {
+        const options = [...pages.values()]
+          .map((page) => ({ page, anchor: anchorFor(page, kind, raw.target, title) }))
+          .filter((x) => x.anchor)
+        if (options.length === 1) {
+          screen = options[0].page
+          anchor = options[0].anchor
+        }
+      }
+    }
+    const note = clean(raw.reason, 600)
+    const missing = clean(raw.missingUI, 58)
+    const complete =
+      sources.length > 0 && sources.length <= 6 && sources.every((r) => r && sourceRange(p, r).valid)
+    const candidate = !missing && complete && note ? sources[0] : null
+    const code =
+      candidate &&
+      raw.support === 'direct' &&
+      !/보이지 않|제공되지 않|발췌 (범위 )?밖|코드.{0,9}(없|확인되지 않)/.test(note)
+        ? { ...candidate, related: sources.slice(1) }
+        : null
+    const local =
+      !raw.trace &&
+      !missing &&
+      candidate &&
+      !kind &&
+      !external &&
+      raw.support === 'direct' &&
+      units.length > 0 &&
+      units.length <= 4 &&
+      units.every(
+        (unit) =>
+          unit &&
+          !unit.mocked &&
+          unit.asserts &&
+          unit.imports.some((file) => sources.some((r) => r.file === file)),
+      ) &&
+      !/로그인|인증|등록|공유|서버|다운로드|결제|외부|API|네트워크|클립보드|(?:^|\s)기기(?:에서|로|의|\s|$)/i.test(
+        title + ' ' + condition,
+      )
+    const files = [
+      ...new Set(
+        [
+          ...(code ? sources.map((x) => x.file) : []),
+          ...(local
+            ? [...units.flatMap((u) => [u.file, ...u.imports]), ...sources.map((r) => r.file)]
+            : []),
+          screen.file,
+        ].filter((k) => k && p.scan.files[k]),
+      ),
+    ]
+    const box = assigned ? measure(screen.pic, raw.target) : null
+    const f = feature({
+      title,
+      condition,
+      check,
+      screen: screen.id,
+      files,
+      box,
+      plan: note,
+      status: missing ? 'build' : code ? 'check' : 'unknown',
+    })
+    if (!assigned && !missing && !anchor) f.unplaced = true
+    if (kind && !valid && !missing && !extra) {
+      f.reviewKind = kind
+      f.reviewTarget = anchor?.key
+      f.box = anchor?.box || null
+    }
+    if (!valid && !missing && extra) {
+      used.add(extra.id)
+      f.supplement = { kind: extra.kind, origin: extra.origin, path: extra.path, stamp: stamp(f) }
+    } else if (local) {
+      const cases = units.map(({ file, digest, name }) => ({ file, digest, name }))
+      f.supplement = { kind: 'unit', ...cases[0], cases, stamp: stamp(f) }
+    }
+    if (missing && visibleControl(screen.pic, { label: missing, kind: 'button' })) continue
+    if (missing)
+      Object.assign(
+        f,
+        layoutFor({ ...f, layout: { kind: 'button', label: missing } }, screen, occupiedFor(p, screen)),
+      )
+    if (missing && f.layout) f.agentCandidate = true
+    if (missing && f.layout)
+      f.prototype = prototypeFor({
+        label: missing,
+        type: f.layout.anchor ? 'menu' : 'button',
+        text: condition,
+        kind: f.layout.kind,
+      })
+    if (valid) {
+      picked.add(trace.id)
+      f.autoTest = {
+        steps: trace.steps,
+        base: trace.to.base.id,
+        rules,
+        stamp: stamp(f),
+        target: raw.target,
+      }
+      const from = pages.get(trace.from?.ref)
+      const action = trace.steps.at(-1)
+      if (from && from !== screen && action?.key) {
+        const b = measure(from.pic, action.key)
+        if (b) f.links.push({ screen: from.id, box: b })
+      }
+    }
+    p.features.push(f)
+    record(p, f, name + ' · 완료 조건 자동 설정', { note: condition })
+    if (candidate && !code) f.suggestion = { ...candidate, method: name + ' 부분 근거', note }
+    if (code) {
+      const evidence = pin(p, f, { ...code, kind: 'code', method: name + ' 코드 분석', note })
+      record(p, f, '구현 코드 자동 연결', { note, evidence: { ...evidence } })
+    }
+  }
+  if (!p.features.length)
+    throw Error('확인 가능한 완료 조건을 찾지 못했어요. 목표나 소스 파일을 확인해 주세요.')
+  p.goal = clean(out.goal, 600) || p.name
+  p.selected =
+    p.features.find((f) => f.planSources && f.layout?.anchor)?.screen ||
+    pages.values().next().value?.id ||
+    p.screens[0].id
+  p.focus = null
+  p.automation = {
+    provider,
+    planned: Date.now(),
+    policies: applyPolicies(p, pages, input, out.policies),
+    checklistPlans: plans.length,
+    summary: clean(out.reply, 800),
+    explored: analysis.runs,
+    scenes: pages.size,
+    attempts: analysis.traces.length,
+    routes: discoveredRoutes(analysis, pages),
+    warnings: analysis.issues.length,
+    tests: p.features.filter((f) => f.autoTest).length,
+  }
+  record(p, null, name + ' · 화면 탐색 및 완료 조건 설정')
+}
+
+function jobsFor(p) {
+  const jobs = new Map()
+  function job(base, steps) {
+    const key = JSON.stringify([base, steps])
+    if (!jobs.has(key))
+      jobs.set(key, {
+        base: p.screens.find((s) => s.id === base),
+        steps,
+        pages: [],
+        features: [],
+        paths: [],
+      })
+    return jobs.get(key)
+  }
+  for (const page of p.screens) {
+    if (page.auto) job(page.auto.base, page.steps).pages.push(page)
+    else if (!page.scene && (p.origin || page.kind === 'html') && jobs.size < 12)
+      job(page.id, []).pages.push(page)
+  }
+  for (const f of p.features) {
+    const t = f.autoTest
+    if (t && stamp(f) === t.stamp) job(t.base, t.steps).features.push(f)
+  }
+  for (const route of p.automation?.routes || []) {
+    const from = p.screens.find((s) => s.id === route.from)
+    if (from?.auto) job(from.auto.base, [...from.steps, route.step]).paths.push(route)
+  }
+  return [...jobs.values()]
+}
+function resultNote(t, meta, error) {
+  const path = t.steps.map((s) => s.label).join(' → ') || '첫 화면 열기'
+  const expected = t.rules.map(describe).join(' · ')
+  if (!meta) return { pass: false, note: path + ' → 실행 실패 · ' + error + ' / 기대 ' + expected }
+  const failed = t.rules.filter((r) => !meets(r, meta.before, meta))
+  const values = t.rules
+    .filter((r) => r.kind === 'increase' || r.kind === 'decrease')
+    .map((r) => {
+      const value = (m) => m?.nodes.find((n) => n.key === r.key)?.label ?? '없음'
+      return r.key + ' ' + value(meta.before) + ' → ' + value(meta)
+    })
+    .join(', ')
+  return {
+    pass: !failed.length,
+    note:
+      path +
+      ' → ' +
+      (failed.length
+        ? '확인 실패 · ' +
+          failed.map(describe).join(', ') +
+          ' / 관찰 ' +
+          (meta.state || meta.title || '다른 화면')
+        : expected) +
+      (values ? ' (' + values + ')' : ''),
+  }
+}
+function unitSummary(units) {
+  return {
+    units: units.length,
+    passed: units.filter((t) => t.status === 'pass').length,
+    failed: units.filter((t) => t.status === 'fail').length,
+    unavailable: units.filter((t) => t.status === 'unavailable').length,
+    mocked: units.filter((t) => t.mocked).length,
+  }
+}
+export async function recheck(p, preview, { progress, signal }, force = false) {
+  if (!p.automation || p.offline) return false
+  const version = revision(p)
+  await prepareModules(p, version)
+  if (!force && version === p.automation.revision) return false
+  const full = force || !p.automation.revision || !!p.origin
+  const all = jobsFor(p)
+  const extras = p.features.filter((f) => f.supplement && f.supplement.stamp === stamp(f))
+  const needsCheck = (f) => {
+    if (full) return true
+    if (f.pendingReason && f.retryScope === scopeOf(p, f).key) return false
+    return f.status === 'stale' || !f.proof || !!f.pendingReason
+  }
+  const supplemental = extras.filter(
+    (f) =>
+      needsCheck(f) ||
+      (f.supplement.kind === 'unit' &&
+        (f.supplement.cases || [f.supplement]).some((u) => u.digest !== p.scan.files[u.file]?.hash)),
+  )
+  const jobs = []
+  const untouched = []
+  for (const j of all) {
+    const features = j.features.filter(
+      (f) => needsCheck(f) || (f.autoTest.dependencies && affected(p, f.autoTest.dependencies).length),
+    )
+    untouched.push(...j.features.filter((f) => !features.includes(f)))
+    const pages = j.pages.filter(
+      (s) =>
+        full ||
+        !s.pic ||
+        s.error ||
+        s.outdated ||
+        supplemental.some((f) => f.screen === s.id) ||
+        (s.dependencies && affected(p, s.dependencies).length),
+    )
+    const paths = j.paths.filter(
+      (r) => full || !r.dependencies?.length || affected(p, r.dependencies).length,
+    )
+    if (pages.length || features.length || paths.length) jobs.push({ ...j, pages, features, paths })
+  }
+  untouched.push(...extras.filter((f) => !supplemental.includes(f)))
+  let index = 0,
+    count = 0
+  async function worker() {
+    while (index < jobs.length) {
+      checkStop(signal)
+      const j = jobs[index++]
+      progress('코드 재실행 및 검증 · ' + count + ' / ' + jobs.length)
+      try {
+        if (!j.base || (j.steps.length && p.origin)) throw Error('실행 환경이 달라졌어요.')
+        j.meta = await preview.probe(p, j.base, j.steps, signal, true)
+      } catch (err) {
+        j.error = clean(err.message, 140)
+      }
+      count++
+    }
+  }
+  await Promise.all([worker(), worker(), worker()])
+  checkStop(signal)
+  const units = supplemental.some((f) => f.supplement.kind === 'unit')
+    ? await inspectTests(p, signal)
+    : []
+  const results = []
+  for (const f of supplemental) {
+    const t = f.supplement
+    const page = p.screens.find((s) => s.id === f.screen)
+    const job = jobs.find((j) => j.pages.includes(page))
+    let result
+    if (t.kind === 'unit') {
+      const cases = (t.cases || [t]).map((c) =>
+        units.find(
+          (x) =>
+            x.file === c.file &&
+            x.digest === c.digest &&
+            x.name === c.name &&
+            !x.mocked &&
+            x.asserts &&
+            x.imports.some((k) => f.files.includes(k)),
+        ),
+      )
+      if (cases.length && cases.every((u) => u && ['pass', 'fail'].includes(u.status))) {
+        result = {
+          pass: cases.every((u) => u.status === 'pass'),
+          method: '격리 단위 테스트',
+          note: cases
+            .map(
+              (u) =>
+                u.file +
+                ' ' +
+                u.line +
+                '행 · ' +
+                u.name +
+                ' (' +
+                (u.status === 'pass' ? '통과' : '실패') +
+                ')',
+            )
+            .join(' / '),
+        }
+      }
+    } else if (job?.meta) {
+      const observed =
+        t.kind === 'download'
+          ? job.meta.download
+          : await probeList(
+              p,
+              preview,
+              { base: job.base, steps: job.steps, meta: job.meta },
+              t.origin,
+              t.path,
+              signal,
+            )
+      if (observed)
+        result = {
+          pass: true,
+          method: t.kind === 'list' ? '공개 API 및 목록 대조' : '이미지 생성 검사',
+          note: observed.note,
+        }
+    }
+    results.push({ f, result })
+  }
+  checkStop(signal)
+  const scan = await analyze(p.root)
+  checkStop(signal)
+  if (revision({ ...p, scan }) !== version) {
+    applyScan(p, scan)
+    p.automation.revision = null
+    return false
+  }
+  for (const j of jobs)
+    for (const r of j.paths) {
+      r.current = identity(j.meta?.before) === r.source && identity(j.meta) === r.destination
+      r.dependencies = j.meta?.dependencies
+    }
+  let waiting = 0
+  let passed = 0,
+    failed = 0
+  for (const f of untouched) {
+    if (f.status === 'verified') passed++
+    else if (f.status === 'failed') failed++
+    else waiting++
+  }
+  const previous = new Map(p.screens.map((s) => [s.id, s.pic]))
+  for (const j of jobs) {
+    for (const page of j.pages) {
+      if (!j.meta || (page.auto?.state && page.auto.state !== j.meta.state)) {
+        page.error = j.error || '기대했던 장면까지 이동하지 못했어요.'
+        page.outdated = true
+        delete page.pic
+        continue
+      }
+      page.dependencies = j.meta.dependencies
+      page.pic = picture(j.meta, hash(JSON.stringify([version, page.id, j.steps])))
+      delete page.error
+      delete page.outdated
+    }
+  }
+  for (const j of jobs) {
+    for (const f of j.features) {
+      const t = f.autoTest
+      delete t.equivalent
+      t.dependencies = j.meta?.dependencies
+      const page = p.screens.find((s) => s.id === f.screen)
+      if (t.target && page?.pic) f.box = measure(page.pic, t.target)
+      const verdict = resultNote(t, j.meta, j.error)
+      if (!j.meta || (!verdict.pass && j.meta.unavailable?.some((k) => k.startsWith('/api/')))) {
+        waiting++
+        f.pendingReason = '로컬 환경에서 화면 또는 API를 확인할 수 없어요. 검증 대기 중입니다.'
+        if (f.proof) f.status = 'stale'
+        delete t.example
+        continue
+      }
+      delete f.pendingReason
+      const pass = verdict.pass && f.files.every((k) => p.scan.files[k])
+      if (pass) passed++
+      else failed++
+      delete t.example
+      if (pass && page?.pic && JSON.stringify(j.steps) !== JSON.stringify(page.steps)) {
+        t.example = picture(j.meta, hash(JSON.stringify([version, f.id, t.steps])))
+      }
+      proof(
+        p,
+        f,
+        pass,
+        verdict.pass && !pass ? '근거 파일이 사라졌어요.' : verdict.note,
+        '자동 실행 검사',
+      )
+    }
+  }
+  for (const { f, result } of results) {
+    if (!result || !f.files.every((k) => p.scan.files[k])) {
+      waiting++
+      f.pendingReason = '현재 실행 환경에서 추가 검사를 완료하지 못했어요. 검증 대기 중입니다.'
+      if (f.proof) f.status = 'stale'
+      continue
+    }
+    delete f.pendingReason
+    if (result.pass) passed++
+    else failed++
+    proof(p, f, result.pass, result.note, result.method)
+  }
+  for (const f of p.features) {
+    if (!f.layout || f.autoTest || f.status !== 'build' || !previous.get(f.screen)) continue
+    const page = p.screens.find((s) => s.id === f.screen)
+    const box = page && reconcileControl(f, page, previous.get(f.screen))
+    const evidence = box && observedControl(p, f, page, box)
+    if (evidence)
+      record(p, f, '코드 변경 후 새 요소 확인', { note: evidence.note, evidence: { ...evidence } })
+  }
+  for (const f of [...jobs.flatMap((j) => j.features), ...supplemental]) {
+    if (f.pendingReason) f.retryScope = scopeOf(p, f).key
+    else delete f.retryScope
+  }
+  if (units.length) p.automation.audit = { ...p.automation.audit, ...unitSummary(units) }
+  Object.assign(p.automation, {
+    revision: version,
+    at: Date.now(),
+    replayed: jobs.length,
+    retained: untouched.length,
+    passed,
+    failed,
+    tests: passed + failed,
+    waiting,
+    unavailable: [...new Set(jobs.flatMap((j) => j.meta?.unavailable || []))].slice(0, 12),
+    scenes: p.screens.filter((s) => s.pic && !s.error).length,
+  })
+  record(p, null, '자동 검증 · 통과 ' + passed + '개 · 실패 ' + failed + '개')
+  return true
+}
+
+export function verifiedExample(p) {
+  const f = p.features.find((x) => x.id === p.focus)
+  const replay = f?.chatReplay
+  if (
+    replay &&
+    !p.origin &&
+    f.screen === p.selected &&
+    f.proof?.pass &&
+    f.status === 'verified' &&
+    f.proof.version === replay.version
+  ) {
+    const owner = p.features.find((v) => v.id === replay.owner)
+    const page = p.screens.find((s) => s.id === p.selected)
+    if (
+      page?.pic &&
+      !page.error &&
+      !page.outdated &&
+      owner?.screen === p.selected &&
+      owner.status === 'verified' &&
+      owner.proof?.version === replay.ownerVersion
+    )
+      return { ...page, pic: replay.example, steps: replay.steps, example: f.id }
+  }
+  const t = f?.autoTest
+  if (
+    !t?.example ||
+    f.screen !== p.selected ||
+    f.status !== 'verified' ||
+    !f.proof?.pass ||
+    stamp(f) !== t.stamp
+  )
+    return null
+  const page = p.screens.find((s) => s.id === p.selected)
+  if (!page?.pic || page.error || page.outdated) return null
+  return { ...page, pic: t.example, steps: t.steps, example: f.id }
+}
+
+export async function automate(p, preview, { provider, progress, signal, online = false }) {
+  if (p.demo || p.features.length || p.automation)
+    throw Error('완료 조건이 없는 새 프로젝트에서 자동 설정을 시작하세요.')
+  if (!provider || !(await account(provider)).ready)
+    throw Error('설정에서 AI를 연결한 뒤 자동 설정을 다시 시작하세요.')
+  const version = revision(p)
+  ensureSpecs(p)
+  await prepareModules(p, version)
+  const analysis = await explore(p, preview, { signal, progress })
+  progress('코드의 선택지별 수치와 조건을 화면에 연결하고 있어요')
+  const input = inventory(p, true, analysis.views)
+  progress('기존 테스트와 실행 화면을 대조하고 있어요')
+  input.units = await inspectTests(p, signal)
+  input.extra = []
+  const origin = online && publicOrigin(p)
+  const checked = new Set()
+  for (const view of analysis.views) {
+    const add = (x) => input.extra.push({ ...x, id: 'X' + (input.extra.length + 1), ref: view.ref })
+    if (view.meta.download) add(view.meta.download)
+    for (const path of view.meta.requests || []) {
+      if (!origin || checked.has(path) || checked.size >= 3) continue
+      checked.add(path)
+      progress('공개 API 응답과 로컬 목록을 대조하고 있어요')
+      const result = await probeList(p, preview, view, origin, path, signal)
+      if (result) add(result)
+    }
+  }
+  // Only the count goes to the source analyst. Specialists receive every plan in batches.
+  input.request.plannedUI = input.plans.length
+  input.request.unitTests = input.units.slice(0, 100).map(({ digest, ...unit }) => unit)
+  input.request.extraChecks = input.extra.map(({ id, kind, ref, count }) => ({ id, kind, ref, count }))
+  if (!input.request.snippets.length && !input.request.docs.length && !analysis.views.length)
+    throw Error('분석할 소스 또는 실행 화면이 필요해요.')
+  progress(
+    'AI가 ' + analysis.views.length + '개 화면과 소스에서 정책, 완료 조건과 검증 절차를 찾고 있어요',
+  )
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-tour-'))
+  try {
+    const out = await infer({
+      p,
+      provider,
+      data: temp,
+      signal,
+      progress,
+      mode: 'tour',
+      query: JSON.stringify({ ...input.request, ...observations(analysis) }),
+    })
+    checkStop(signal)
+    if (revision({ ...p, scan: await analyze(p.root) }) !== version)
+      throw Error('분석 중 소스가 바뀌었어요. 자동 설정을 다시 시작하세요.')
+    adopt(p, analysis, input, out, provider)
+    p.automation.audit = {
+      ...unitSummary(input.units),
+      publicReads: checked.size,
+      observations: input.request.extraChecks,
+    }
+    if (!(await recheck(p, preview, { signal, progress }, true)))
+      throw Error('검증 중 파일이 바뀌었어요. 자동 설정을 다시 시작하세요.')
+    progress('근거를 대조하고 진척률을 계산하고 있어요')
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+}
+
+// Match a changed checklist by control identity, not by document digest or row.
+export function syncPlans(p) {
+  if (!p.agents || !p.automation) return
+  const { controls } = checklistPlans(p)
+  p.automation.checklistPlans = controls.size
+  const pages = new Map(p.screens.filter((s) => s.pic && !s.error).map((s) => [s.id, s]))
+  for (const f of p.features) {
+    if (!f.planKey) continue
+    const plan = controls.get(f.planKey)
+    if (!plan) {
+      if (!f.retired && f.status === 'build') {
+        f.retired = true
+        f.status = 'unknown'
+        record(p, f, '체크리스트에서 제외됨 · 구현 확인 필요')
+      }
+      continue
+    }
+    controls.delete(f.planKey)
+    const old = f.planSources[0]?.text
+    f.planSources = plan.sources
+    if (f.retired) {
+      delete f.retired
+      f.status = 'build'
+    }
+    if (old === plan.text || old !== f.condition) continue
+    f.condition = plan.text
+    f.destination = destination(plan)
+    if (f.proof) f.status = 'stale'
+    if (f.layout && f.status === 'build') {
+      const page = p.screens.find((s) => s.id === f.screen)
+      const next = layoutFor(
+        { ...f, layout: { label: plan.label, kind: plan.kind } },
+        page,
+        occupiedFor(p, page, f.id),
+      )
+      if (/사이|\bbetween\b/i.test(plan.text) && !next.layout?.anchor) f.unplaced = true
+      else {
+        delete f.unplaced
+        Object.assign(f, next)
+      }
+    }
+    record(p, f, '체크리스트 요구사항 변경')
+  }
+  const added = [...controls.values()].filter((plan) => !p.features.some((f) => samePlan(plan, f)))
+  if (added.length) attachPlans(p, pages, added, [], p.automation.provider)
+}

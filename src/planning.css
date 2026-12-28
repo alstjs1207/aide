@@ -1,0 +1,77 @@
+.planningNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 26px 0 17px;
+}
+.planningNav [aria-pressed='true'] {
+  background: var(--brand-tint);
+  color: var(--brand-ink);
+  border-color: #d5b249;
+}
+.planningPanel {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.planningPanel h2 {
+  margin-bottom: 8px;
+}
+.planningPanel > ul + h2 {
+  margin-top: 20px;
+}
+.planningPanel > ul {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 24px;
+}
+.planningCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.planningCards > article,
+.planningDocument {
+  padding: 12px 15px;
+  border: 1px solid #ebe7e1;
+  border-radius: 11px;
+  background: #fff;
+}
+.planningDocument summary {
+  cursor: pointer;
+  font-weight: 620;
+}
+.planningDocument small,
+.planningTable td small {
+  display: block;
+  margin-top: 4px;
+  color: var(--sub);
+}
+.planningBody {
+  margin-top: 10px;
+  white-space: pre-wrap;
+}
+.planningTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.planningTable th,
+.planningTable td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #ebe7e1;
+  vertical-align: top;
+}
+.planningTable thead th {
+  background: #fefaef;
+}
+.policyHeading {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+}
+.policyHeading p {
+  font-size: 13px;
+  color: var(--sub);
+}

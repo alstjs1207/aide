@@ -1,0 +1,200 @@
+.reviewList,
+.reviewDetail {
+  border: 1px solid #efd9ad;
+  background: #fffdf9;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 12px 0;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.58;
+}
+.reviewList header,
+.reviewDetail header,
+.reviewStart,
+.flowReview,
+.checkedFact,
+.reviewMark span,
+.reviewFlag span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.reviewList header,
+.reviewDetail header {
+  background: #fff2d5;
+  padding: 11px 13px;
+  color: #885115;
+  font-weight: 680;
+}
+.reviewList header b,
+.reviewDetail header small {
+  margin-left: auto;
+  border-radius: 6px;
+  padding: 1px 7px;
+  background: #ffffffc7;
+}
+.reviewList > button,
+.reviewStart {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  border-radius: 0;
+  border-top: 1px solid #f4e9d6;
+  padding: 9px 13px;
+  text-align: left;
+  color: #513d25;
+}
+.reviewList > button > span {
+  flex: 1;
+  min-width: 0;
+}
+.reviewList > button small {
+  display: block;
+  font-size: 11.5px;
+  color: #97632a;
+}
+.reviewList > button:hover,
+.reviewStart:hover,
+.flowReview:hover {
+  background: #ffefc9;
+}
+.reviewList footer,
+.reviewDetail footer {
+  padding: 10px 13px;
+  background: #fff7e7;
+  color: #715431;
+  font-size: 12px;
+}
+.reviewDetail > div,
+.reviewDetail > p {
+  padding: 11px 13px;
+}
+.reviewDetail p {
+  margin: 3px 0 0;
+  word-break: keep-all;
+}
+.reviewDetail > div + div {
+  border-top: 1px solid #f4e9d6;
+}
+.reviewDetail strong {
+  font-size: 12px;
+  color: var(--sub);
+}
+.reviewDetail .checkedFact,
+.reviewDetail[data-state='verified'] header {
+  background: #effaf3;
+  color: #196449;
+  font-weight: 600;
+  font-size: 12px;
+}
+.reviewDetail[data-state='failed'] header {
+  color: #a23c27;
+  background: #ffede7;
+}
+.reviewStart {
+  font-weight: 630;
+  justify-content: center;
+  color: #885115;
+}
+.reviewStart svg:last-child {
+  margin-left: auto;
+}
+.reviewActions button {
+  width: 100%;
+  max-width: 100%;
+  font-size: 12px;
+}
+.reviewActions small {
+  color: var(--sub);
+  display: block;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+.flowReview {
+  background: #fff2d6;
+  color: #8a4c06;
+  border: 1px solid #edd098;
+  width: 100%;
+  font-size: 11.5px;
+  padding: 6px 8px;
+  margin-top: 6px;
+  gap: 5px;
+  justify-content: flex-start;
+  font-weight: 600;
+}
+.flowReview svg:last-child {
+  margin-left: auto;
+}
+.reviewMark,
+.reviewFlag {
+  --edge: #ffb23f;
+  --label: #633707;
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+}
+.reviewMark {
+  outline: 2px solid var(--edge);
+  outline-offset: 2px;
+  border-radius: 8px;
+  background: #ffcd5116;
+  box-shadow: 0 0 0 5px #1d152035;
+}
+.reviewMark:hover {
+  background: #ffcd5140;
+}
+.reviewMark span,
+.reviewFlag span {
+  background: var(--edge);
+  color: var(--label);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.4;
+  padding: 4px 8px;
+  border-radius: 7px;
+  box-shadow: 0 1px 6px #29180430;
+  gap: 4px;
+}
+.reviewMark span {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -3px;
+}
+.reviewMark[data-right='true'] span {
+  left: auto;
+  right: -3px;
+}
+.reviewMark[data-down='true'] span {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+.reviewFlag {
+  left: 12px;
+  max-width: 90%;
+}
+.reviewFlag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: block;
+}
+.reviewFlag svg {
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+:is(.reviewFlag, .reviewMark)[data-state='failed'] {
+  --edge: #ffb29e;
+  --label: #752107;
+}
+:is(.reviewFlag, .reviewMark)[data-state='verified'] {
+  --edge: #83e3b6;
+  --label: #07563c;
+}
+
+.sidebar .reviewQueue {
+  background: #fff4db;
+  color: #854b0c;
+}

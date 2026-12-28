@@ -1,0 +1,230 @@
+.touchReport {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  margin: 0 -5px 16px;
+  box-shadow: 0 3px 10px #44350a08;
+  font-size: 13px;
+  line-height: 1.52;
+  white-space: normal;
+}
+.touchReport .traceHead {
+  width: 100%;
+  padding: 12px;
+  gap: 7px;
+  color: var(--text);
+}
+.traceHead svg:first-child {
+  color: var(--brand-ink);
+}
+.traceHead b {
+  flex: 1;
+  font-size: 14px;
+}
+.traceHead span,
+.traceRef small,
+.tracePlan b {
+  font-weight: 570;
+  font-size: 11px;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  border-radius: 6px;
+  padding: 3px 5px;
+  white-space: nowrap;
+}
+.traceHead span[data-ok='true'],
+.traceRef small[data-live='true'] {
+  background: #e7f7ef;
+  color: #24644a;
+}
+.touchReport button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.traceBox {
+  margin: 0 12px 9px;
+  padding: 8px;
+  background: var(--brand-soft);
+  border-radius: 8px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.traceBox small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.traceField {
+  padding: 10px 0;
+  margin: 0 13px;
+  border-bottom: 1px solid #f0ede6;
+}
+.traceField h4 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  margin: 0 0 5px;
+  color: var(--brand-ink);
+}
+.traceField p {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+.traceField p small,
+.traceFoot,
+.traceEmpty {
+  color: var(--sub);
+}
+.traceField .tracePlan {
+  margin-top: 5px;
+}
+.traceRef {
+  width: 100%;
+  padding: 4px 0;
+  font-size: 12px;
+  gap: 6px;
+}
+.traceRef span {
+  flex: 1;
+}
+.traceRef:hover,
+.traceHead:hover {
+  background: var(--hover);
+}
+.traceFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  margin: 9px 13px;
+}
+.traceFoot button {
+  color: var(--brand-ink);
+  font-weight: 620;
+}
+.traceField .excerpt pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 185px;
+  word-break: break-all;
+}
+.traceField .excerpt pre span {
+  white-space: pre-wrap;
+}
+.picture .touchOutline {
+  z-index: 5;
+  pointer-events: none;
+  outline: 2px solid #f6a213;
+  box-shadow: 0 0 0 3px #ffffff80;
+  background: #ffce501c;
+  border-radius: 3px;
+}
+.touchOutline i {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  background: white;
+  border: 1.5px solid #ee9800;
+  border-radius: 2px;
+  width: 9px;
+  height: 9px;
+}
+.touchOutline i:nth-child(even) {
+  left: auto;
+  right: -5px;
+}
+.touchOutline i:nth-child(n + 3) {
+  top: auto;
+  bottom: -5px;
+}
+.areaMenu {
+  position: absolute;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  height: 38px;
+  background: var(--brand-mint);
+  color: #143e35;
+  border-radius: 11px;
+  filter: drop-shadow(0 1px 1px #123c3240) drop-shadow(0 3px 6px #123c3226);
+  padding: 3px;
+}
+.areaMenu:after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: var(--tip);
+  width: 11px;
+  height: 11px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.areaMenu.flip:after {
+  bottom: auto;
+  top: -5px;
+}
+.areaMenu button {
+  flex: 1;
+  height: 100%;
+  color: inherit;
+  font-weight: 600;
+  gap: 7px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.areaMenu button:hover:not(:disabled),
+.areaMenu button:focus-visible {
+  background: #ffffffab;
+  outline-color: currentColor;
+}
+.areaMenu button + button:before {
+  content: '';
+  width: 1px;
+  height: 16px;
+  position: absolute;
+  left: 50%;
+  background: #143e3559;
+}
+.traceGestures {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 9px;
+  padding: 3px;
+  background: #f6f4ee;
+  margin-bottom: 6px;
+}
+.traceGestures button {
+  flex: 1;
+  padding: 5px 1px;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.traceGestures button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 4px #42320b20;
+  font-weight: 650;
+  color: var(--brand-ink);
+}
+.gestureNote {
+  font-size: 12px;
+  color: var(--sub);
+}
+.touchReport .excerpt {
+  margin: 4px 0 8px;
+}
+.touchReport .excerpt small {
+  overflow-wrap: anywhere;
+}
+.moreTrace {
+  font-size: 12px;
+  color: var(--brand-ink);
+  margin-top: 5px;
+  padding: 2px 0;
+  font-weight: 580;
+}

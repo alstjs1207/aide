@@ -1,0 +1,1098 @@
+import { reviewIntent } from './review.mjs'
+import { reviewChat } from './review-chat.mjs'
+import { ObservationBook } from './observations.mjs'
+import { stableJobs } from './impact.mjs'
+import { ensureSpecs } from './specs.mjs'
+import fs from 'node:fs'
+import path from 'node:path'
+import {
+  analyze,
+  applyScan,
+  expireEvidence,
+  scopeOf,
+  projectFrom,
+  feature,
+  proof,
+  id,
+  record,
+  states,
+  readText,
+  safeName,
+  hash,
+} from './analyze.mjs'
+import { editMilestone } from './journey.mjs'
+import { prepareModules } from './compiler.mjs'
+import { restorePortable, savePortable } from './portable.mjs'
+import { screenPlans } from './screen-plans.mjs'
+import { planningDocuments } from './planning-documents.mjs'
+import { startQueue, manageQueue, prepareQueue } from './orchestrator.mjs'
+import {
+  automate,
+  rediscoverScenes,
+  syncPlans,
+  recheck,
+  verifiedExample,
+  revision as projectRevision,
+} from './automation.mjs'
+import { discover, discoveryKey, decisions } from './discovery.mjs'
+import { demoProject, decide, installRetry, demoCheck } from './demo.mjs'
+import { approves, converse, runChecks } from './chat.mjs'
+import { applyChanges, prepare, infer } from './agent.mjs'
+import { originOf } from './locations.mjs'
+import { gitInfo } from './git.mjs'
+import { label } from './providers.mjs'
+import { describeImage, createImage, applyImage, removeDraft, retarget } from './images.mjs'
+
+import {
+  reviewed,
+  sizes,
+  applicableWeights,
+  estimates,
+  saveEffort,
+  advance,
+  completed,
+  valuesOf,
+  weightsOf,
+  score,
+} from './progress.mjs'
+import {
+  reportFor,
+  recordImplementation,
+  sourceRange,
+  observedControl,
+  citationFor,
+  pin,
+} from './evidence.mjs'
+import { designData, prototypeFor } from './prototype.mjs'
+import {
+  selectionBox,
+  layoutFor,
+  occupiedFor,
+  inside,
+  reconcileControl,
+  visual,
+  renderedBox,
+} from './layout.mjs'
+import { save, load } from './store.mjs'
+import { syncThread, editThread } from './threads.mjs'
+const validIndex = (index) => Array.isArray(index?.list)
+const validProject = (p) =>
+  !!(
+    p?.id &&
+    p.root &&
+    p.scan?.files &&
+    Array.isArray(p.features) &&
+    p.screens?.some?.((s) => s.id === p.selected)
+  )
+const trim = (x, n = 4000) =>
+  String(x ?? '')
+    .trim()
+    .slice(0, n)
+function row(arr, key) {
+  const value = arr.find((r) => r.id === key)
+  if (!value) throw Error('대상을 찾을 수 없어요. 다시 선택하세요.')
+  return value
+}
+function screenOf(p, input) {
+  const url = trim(input, 350) || '/'
+  if (!url.startsWith('/') || url.startsWith('//') || url.includes('\\') || /[?#]/.test(url))
+    throw Error('화면 경로는 / 로 시작하고 쿼리나 해시를 포함하지 않아야 해요.')
+  const match = p.screens.find((s) => !s.scene && s.url === url)
+  if (match) return match
+  const s = { id: id(), title: trim(input, 70), url, kind: 'web', file: '', w: 1280, h: 760 }
+  p.screens.push(s)
+  return s
+}
+function valuesFor(p, a) {
+  const title = trim(a.title, 90),
+    condition = trim(a.condition, 800) || title
+  if (!title) throw Error('기능 이름을 입력하세요.')
+  const s = row(p.screens, a.screen)
+  const box =
+    Array.isArray(a.box) &&
+    a.box.length === 4 &&
+    a.box.every((x) => Number.isFinite(x) && x >= 0 && x <= 1)
+      ? a.box
+      : null
+  return {
+    title,
+    condition,
+    // The scan already bounds this set. A truncated list would keep a prior pass
+    // current when a linked file outside the display limit changes.
+    files: [
+      ...new Set((a.files || []).filter((k) => safeName(k, true) && Object.hasOwn(p.scan.files, k))),
+    ],
+    screen: s.id,
+    box,
+    issues: states.slice(0, 5).filter((k) => a.issues?.includes(k) && k !== a.status),
+    plan: trim(a.plan),
+    check: trim(a.check),
+    status: states.slice(0, 7).includes(a.status) ? a.status : 'unknown',
+  }
+}
+function add(p, v) {
+  const f = feature(valuesFor(p, v))
+  p.features.push(f)
+  p.focus = f.id
+  p.selected = f.screen
+  record(p, f, '이번 목표에 추가됨', { note: f.condition })
+  return f
+}
+function select(p, sid, fid) {
+  const screen = row(p.screens, sid)
+  const selected = fid ? row(p.features, fid) : null
+  if (selected && selected.screen !== sid && !selected.links?.some((link) => link.screen === sid))
+    throw Error('선택한 화면에 연결된 조건을 선택하세요.')
+  if (p.focus !== selected?.id || p.selected !== screen.id) delete p.reviewSession
+  p.selected = screen.id
+  p.focus = selected?.id ?? null
+}
+function activity(p, f, text, detail) {
+  record(p, f, text, { note: detail })
+  f.messages.push({ who: 'guide', text })
+}
+export class Projects {
+  constructor(folder, example, preview, progress, connections = { provider: 'codex' }) {
+    this.folder = folder
+    this.observations = new ObservationBook(folder)
+    this.example = example
+    this.preview = preview
+    this.progress = progress
+    this.connections = connections
+    this.index = path.join(folder, 'index.json')
+    this.all = { list: [] }
+    this.threadChanges = new Map()
+    this.proposals = new Map()
+    this.forecasts = new WeakMap()
+    this.chatChecks = new WeakMap()
+    this.renderRevisions = new WeakMap()
+  }
+  file(key) {
+    if (!/^[a-f0-9-]{36}$/.test(key)) throw Error('저장된 프로젝트를 확인할 수 없어요.')
+    return path.join(this.folder, key + '.json')
+  }
+  view() {
+    const scan = this.p.scan
+    if (!this.renderRevisions.has(scan)) this.renderRevisions.set(scan, projectRevision(this.p))
+    return {
+      p: this.p,
+      screenPlans: screenPlans(
+        this.p,
+        this.p.screens.find((s) => s.id === this.p.selected),
+      ),
+      renderRevision: this.renderRevisions.get(scan),
+      observations: this.observations.view(this.p),
+      list: this.all.list,
+      report: reportFor(this.p),
+      example: verifiedExample(this.p),
+      discoveryStale: !!this.p.discovery && this.p.discovery.key !== discoveryKey(this.p),
+    }
+  }
+  persist() {
+    const p = this.p
+    syncThread(p)
+    if (!p.offline) expireEvidence(p)
+    savePortable(p)
+    save(this.file(p.id), p, validProject)
+    this.all = {
+      list: [
+        { id: p.id, root: p.root, name: p.name, demo: p.demo, git: p.git },
+        ...this.all.list.filter((t) => t.id !== p.id && (!p.demo || !t.demo)),
+      ],
+    }
+    save(this.index, this.all, validIndex)
+    return this.view()
+  }
+  async open(key) {
+    const meta = this.all.list.find((m) => m.id === key)
+    if (!meta) this.p = await demoProject(this.folder, this.example, this.preview)
+    else {
+      const { value: p, recovered } = load(
+        this.file(key),
+        (v) => validProject(v) && v.id === key && v.root === meta.root,
+      )
+      delete p.reviewSession
+      p.recovered = recovered || this.indexRecovered
+      this.indexRecovered = false
+      try {
+        const scan = await analyze(p.root)
+        applyScan(p, scan, stableJobs(p, scan))
+        if (!p.demo) p.git = await gitInfo(p.root)
+        p.offline = false
+        ensureSpecs(p)
+      } catch {
+        p.offline = true
+      }
+      if (!p.offline && p.automation) await recheck(p, this.preview, { progress: this.progress })
+      if (!p.offline && !p.automation && !p.demo) await prepareModules(p, projectRevision(p))
+      for (const f of p.features) {
+        if (f.planSources && f.layout && visual(f) && !f.prototype)
+          f.prototype = prototypeFor({
+            ...f.layout,
+            type: f.layout.anchor ? 'menu' : f.layout.kind,
+            text: f.condition,
+          })
+      }
+      if (!p.offline && p.agents) {
+        delete p.agents.awaitScan
+        syncPlans(p)
+        prepareQueue(p)
+      }
+      this.p = p
+    }
+    this.threadChanges.clear()
+    this.proposals.clear()
+    await this.observations.recheck(this.p, this.preview, undefined, this.progress)
+    return this.persist()
+  }
+  async refresh(capture = false, signal, force = false) {
+    const p = this.p
+    const changed = await this.refreshProject(capture, signal, force)
+    const replayed = await this.observations.recheck(p, this.preview, signal, this.progress)
+    return changed || Number(replayed)
+  }
+  async refreshProject(capture, signal, force) {
+    const p = this.p
+    const scan = await analyze(p.root)
+    const changed = applyScan(p, scan, stableJobs(p, scan))
+    if (!p.demo) p.git = await gitInfo(p.root)
+    p.offline = false
+    ensureSpecs(p)
+    if (p.automation) {
+      const checked = await recheck(
+        p,
+        this.preview,
+        { progress: this.progress, signal },
+        force || capture,
+      )
+      if (p.agents && (checked || changed || p.agents.awaitScan)) {
+        delete p.agents.awaitScan
+        syncPlans(p)
+        prepareQueue(p)
+        return changed || 1
+      }
+      if (checked) return changed || 1
+      if (!capture) return changed
+    }
+    if (!p.demo && !p.automation) await prepareModules(p, projectRevision(p))
+    if (capture) {
+      const s = row(p.screens, p.selected)
+      if (!s.scene && (s.kind === 'html' || p.origin)) {
+        try {
+          await this.preview.capture(p, s)
+          delete s.error
+        } catch (e) {
+          s.error = e.message
+        }
+      }
+    }
+    return changed
+  }
+  review(key) {
+    const fileChanges = this.proposals.get(key)
+    const forecast = this.forecasts.get(fileChanges)
+    return {
+      fileChanges,
+      forecast,
+      diffKey: fileChanges ? hash(JSON.stringify([fileChanges, forecast])) : null,
+    }
+  }
+  async updated(f, changes, label) {
+    const p = this.p
+    const s = row(p.screens, p.selected)
+    const before = s.pic,
+      old = before?.src,
+      knownBefore = !!before?.nodes && !s.outdated && !s.error
+    const edited = changes.map((c) => c.file)
+    f.files = Array.from(new Set([...f.files, ...edited]))
+    const forecast = this.forecasts.get(changes)
+    if (forecast) Object.assign(f, reviewed(f, forecast))
+    else advance(f, f.issues?.shift() || 'check')
+    p.focus = f.id
+    this.progress('적용한 화면을 불러오고 있어요')
+    await this.refresh(true)
+    const control = reconcileControl(f, s, before)
+    let evidence = knownBefore ? observedControl(p, f, s, control) : undefined
+    if (
+      p.demo &&
+      f === p.features[1] &&
+      edited.includes('retry.js') &&
+      s.pic?.nodes?.some((n) => n.key === '#retry') &&
+      !s.error &&
+      !s.outdated
+    ) {
+      const info = sourceRange(p, { file: 'retry.js', start: 1, end: 6 })
+      evidence = pin(p, f, {
+        kind: 'code',
+        file: info.file,
+        start: info.start,
+        end: info.end,
+        digest: info.digest,
+        method: '예제 코드와 실행 화면',
+        note: '재시도 링크가 생성되어 주문 정보와 함께 연결됩니다.',
+        screen: s.id,
+        box: f.box,
+        src: s.pic.src,
+      })
+    }
+    delete f.suggestion
+    if (!evidence)
+      for (const c of changes) {
+        if (!c.after || !p.scan.files[c.file]) continue
+        const lines = c.after.split('\n')
+        const prior = new Set((c.before || '').split('\n'))
+        const quote = lines.find((l) => l.trim().length >= 6 && !prior.has(l))
+        const candidate = citationFor(p, { file: c.file, quote }, '적용된 변경안')
+        if (candidate) {
+          f.suggestion = candidate
+          break
+        }
+      }
+    record(p, f, label, {
+      ...(control && { observedBox: control }),
+      ...(evidence && { evidence: { ...evidence } }),
+      files: edited,
+      ...(forecast && {
+        progress: { values: valuesOf(f), weights: weightsOf(f) },
+        note: forecast.reason,
+      }),
+      before: old,
+      after: s.error ? undefined : s.pic?.src,
+    })
+    f.messages.push({
+      who: 'guide',
+      text:
+        '변경 사항을 적용했어요. ' +
+        (s.error ? '미리보기를 다시 연결하고 동작을 확인하세요.' : '이제 실제 동작을 확인해 보세요.'),
+    })
+  }
+  async ai(p, f, a, signal) {
+    const provider = this.connections.provider
+    const name = label(provider)
+    if (a.provider !== undefined && a.provider !== provider)
+      throw Error('사용할 AI가 변경됐어요. 다시 시도하세요.')
+    const mode = a.mode,
+      query = trim(a.text, 8000)
+    if (
+      mode === 'prototype' &&
+      (!f?.prototype ||
+        a.feature !== f.id ||
+        a.version !== f.version ||
+        !visual(f) ||
+        renderedBox(f, row(p.screens, f.screen).pic))
+    )
+      throw Error('시안이 변경됐어요. 다시 열어 주세요.')
+    if (!['chat', 'ask', 'plan', 'edit', 'assess', 'prototype'].includes(mode) || !query)
+      throw Error('메시지를 입력하세요.')
+    if (!f && ['edit', 'assess'].includes(mode))
+      throw Error('구현할 완료 조건을 먼저 선택하거나 추가하세요.')
+    const selection = trim(a.selection, 150)
+    if (mode === 'edit') this.proposals.delete(f.id)
+    // Saved projects from earlier versions have no offscreen inventory.
+    if (mode === 'chat' && !p.origin && this.preview?.probe) {
+      for (const page of new Set([row(p.screens, p.selected), p.screens[0]])) {
+        if (!page.pic || page.pic.shell?.collections || page.scene || page.kind !== 'html') continue
+        try {
+          const meta = await this.preview.probe(p, page, [], signal)
+          if (meta.shell?.collections) (page.pic.shell ??= {}).collections = meta.shell.collections
+        } catch {
+          if (signal.aborted) throw Error('요청을 중지했어요.')
+        }
+      }
+    }
+    const model = this.connections.model || ''
+    // Only requests sent from the chat composer opt into priority usage.
+    const fast = a.fast === true
+    if (a.fast !== undefined && a.fast !== Boolean(this.connections.fast))
+      throw Error('패스트 모드 설정이 변경됐어요. 연결을 다시 확인하세요.')
+    const out = await infer({
+      provider,
+      model,
+      fast,
+      p,
+      mode,
+      query,
+      f,
+      selection,
+      area: selectionBox(a.area) ? a.area : undefined,
+      data: this.folder,
+      signal,
+      progress: this.progress,
+    })
+    if (signal.aborted) throw Error('요청을 중지했어요.')
+    if (mode === 'chat')
+      return converse(this, p, f, row(p.screens, p.selected), out, query, selection, name, signal, add)
+    if (mode === 'prototype') {
+      const updated = designData(out.design)
+      if (!updated) throw Error('수정된 시안의 내용을 확인할 수 없어요.')
+      this.proposals.delete(f.id)
+      f.manualDesign = true
+      delete f.designReview
+      f.previousPrototype = f.prototype
+      f.prototype = { ...updated, kind: f.layout?.anchor ? 'page' : updated.kind, provider }
+      record(p, f, '화면 시안 수정', { note: trim(out.reply, 500) })
+    }
+    if (mode === 'assess') {
+      const values = estimates(out.completion)
+      const page = row(p.screens, f.screen)
+      const suggestion = layoutFor(
+        { ...f, layout: out.layout, status: values[2] < 100 ? 'build' : f.status },
+        page,
+        occupiedFor(p, page, f.id),
+        query,
+      )
+      return {
+        assessment: {
+          id: f.id,
+          version: f.version,
+          values,
+          excluded: out.excluded,
+          citation: citationFor(p, out.citation, name),
+          reason: trim(out.reply, 1400),
+          ...suggestion,
+        },
+      }
+    }
+    if (mode === 'plan') {
+      const placed = []
+      p.proposals = out.features
+        .filter((v) => v.title && v.condition)
+        .map((v) => {
+          const { completion, layout, citation, design, ...content } = v
+          const route = /^\/(?!\/)[^\\?#]*$/.test(v.route) ? v.route : '/'
+          const page =
+            p.screens.find((s) => s.url === route && s.id === p.selected) ||
+            p.screens.find((s) => s.url === route)
+          const occupied = occupiedFor(p, page).concat(
+            placed.filter((q) => q.route === route).map((q) => q.box),
+          )
+          const preset = layoutFor(v, page, occupied, query)
+          const q = {
+            ...content,
+            id: id(),
+            route,
+            ...(page?.scene ? { screen: page.id } : {}),
+            files: v.files.filter((k) => Object.hasOwn(p.scan.files, k)),
+            ...preset,
+            ...(preset.layout && {
+              prototype: prototypeFor(
+                {
+                  ...preset.layout,
+                  type: preset.layout.anchor || !page?.file ? 'page' : preset.layout.kind,
+                  text: v.condition,
+                },
+                design,
+                provider,
+              ),
+            }),
+            values: estimates(completion, v.status),
+            suggestion: citationFor(p, citation, name),
+          }
+          if (q.box) placed.push(q)
+          return q
+        })
+      p.advice = out.reply
+      p.advisor = name
+      return
+    }
+    const messages = f ? f.messages : (row(p.screens, p.selected).messages ??= [])
+    messages.push(
+      { who: 'user', text: query, selection },
+      { who: 'ai', text: out.reply, provider: name, ...(model ? { model } : {}) },
+    )
+    if (mode === 'edit' && out.edits.length) {
+      try {
+        const changes = prepare(p.root, out.edits)
+        const values = estimates(out.completion)
+        if (values)
+          this.forecasts.set(changes, { values, excluded: out.excluded, reason: trim(out.reason, 650) })
+        this.proposals.set(f.id, changes)
+        return { fileChanges: changes }
+      } catch (e) {
+        messages.push({ who: 'error', text: e.message })
+      }
+    }
+  }
+  async request(op, a, signal) {
+    if (op === 'boot') {
+      if (this.p) return this.view()
+      if (fs.existsSync(this.index) || fs.existsSync(this.index + '.bak')) {
+        const loaded = load(this.index, validIndex)
+        this.all = loaded.value
+        this.indexRecovered = loaded.recovered
+      }
+      return this.open(this.all.list[0]?.id)
+    }
+    const p = this.p
+    if (a.project !== p.id) throw Error('현재 프로젝트가 변경됐어요.')
+    if (op === 'planningDocuments') return { documents: planningDocuments(p) }
+    if (op === 'switch') {
+      row(this.all.list, a.id)
+      return this.open(a.id)
+    }
+    if (op === 'reset' && p.demo) return this.open()
+    if (op === 'connect') {
+      const root = fs.realpathSync(a.root)
+      const match = this.all.list.find((m) => m.root === root)
+      if (match && a.fresh !== true) return this.open(match.id)
+      this.progress('소스와 화면을 찾고 있어요')
+      const fresh = projectFrom(root, await analyze(root))
+      if (match) fresh.name += ' · ' + (1 + this.all.list.filter((m) => m.root === root).length)
+      fresh.git = await gitInfo(root)
+      this.progress('코드에서 입력과 상태 전환을 찾고 있어요')
+      ensureSpecs(fresh)
+      const restored = a.fresh !== true && restorePortable(fresh)
+      if (!a.automate || restored) await prepareModules(fresh, projectRevision(fresh))
+      const s = fresh.screens[0]
+      if (
+        (!a.automate || restored) &&
+        s.kind === 'html' &&
+        (fresh.scan.framework === 'HTML' || s.file === 'index.html')
+      ) {
+        try {
+          await this.preview.capture(fresh, s)
+        } catch (e) {
+          s.error = e.message
+        }
+      }
+      this.threadChanges.clear()
+      this.proposals.clear()
+      if (restored) {
+        if (a.automate) await rediscoverScenes(fresh, this.preview, { signal, progress: this.progress })
+        for (const f of fresh.features) {
+          if (f.screen !== s.id || !f.layout || !visual(f) || !s.pic) continue
+          const position = layoutFor(f, s)
+          if (position.layout?.anchor || !f.box) Object.assign(f, position)
+        }
+      }
+      if (a.automate && !restored) fresh.pendingSetup = true
+      this.p = fresh
+      return this.persist()
+    }
+    const s = row(p.screens, p.selected)
+    const f = p.features.find((v) => v.id === p.focus)
+    const needsFeature = [
+      'update',
+      'unlink',
+      'remove',
+      'decide',
+      'demoEdit',
+      'demoCheck',
+      'proof',
+      'record',
+      'effort',
+      'apply',
+    ]
+    if (needsFeature.includes(op) && !f) throw Error('먼저 완료 조건을 선택하세요.')
+    if (p.offline && !['scan', 'select', 'thread', 'switch', 'reset', 'connect'].includes(op))
+      throw Error('프로젝트 폴더를 찾을 수 없어요. 다시 연결하세요.')
+    let extra = {}
+    let consent
+    if (op === 'ai' && a.model !== undefined && a.model !== (this.connections.model || ''))
+      throw Error('사용할 모델이 변경됐어요. 다시 시도하세요.')
+    if (op === 'ai' && a.mode === 'chat') {
+      if (a.feature !== f?.id || a.version !== f?.version)
+        throw Error('대상이 변경됐어요. 다시 선택하세요.')
+      if (a.provider !== undefined && a.provider !== this.connections.provider)
+        throw Error('사용할 AI가 변경됐어요. 다시 시도하세요.')
+      const direct = reviewIntent(p, f, String(a.text || ''))
+      if (direct) {
+        await reviewChat(this, p, f, direct, a.text, signal)
+        return {
+          ...this.persist(),
+          ...this.review(p.focus),
+          chatAction: 'verify',
+          direct: direct.action,
+        }
+      }
+      if (approves(String(a.text || ''))) {
+        if (!f || !this.proposals.has(f.id)) throw Error('먼저 구현을 요청하고 변경안을 검토하세요.')
+        consent = a.text.trim()
+        op = 'apply'
+        extra.chatAction = 'applied'
+      }
+    }
+    switch (op) {
+      case 'agents':
+        manageQueue(p, a.action)
+        break
+      case 'milestone':
+        editMilestone(p, reportFor(p), a, id())
+        break
+      case 'thread': {
+        const previous = p.activeThread
+        editThread(p, a)
+        if (previous !== p.activeThread) {
+          if (this.proposals.size) {
+            const pending = new Map()
+            for (const feature of p.features)
+              if (this.proposals.has(feature.id))
+                pending.set(feature.id, {
+                  changes: this.proposals.get(feature.id),
+                  revision: feature.history[0]?.id,
+                })
+            this.threadChanges.set(previous, pending)
+          }
+          this.proposals = new Map()
+          for (const [key, entry] of this.threadChanges.get(p.activeThread) || []) {
+            const feature = p.features.find((f) => f.id === key)
+            if (feature && feature.history[0]?.id === entry.revision)
+              this.proposals.set(key, entry.changes)
+          }
+          this.threadChanges.delete(p.activeThread)
+        }
+        if (a.action === 'remove') this.threadChanges.delete(a.id)
+        break
+      }
+      case 'select':
+        select(p, a.screen, a.focus)
+        if (p.agents?.jobs.some((j) => j.id === a.focus && j.state === 'waiting'))
+          p.agents.priority = a.focus
+        break
+      case 'automate': {
+        if (a.provider !== this.connections.provider) throw Error('설정에서 사용할 AI를 확인하세요.')
+        await this.refresh()
+        const work = structuredClone(p)
+        await automate(work, this.preview, {
+          online: a.online === true,
+          provider: a.provider,
+          progress: this.progress,
+          signal,
+        })
+        const samples = await this.observations.sample(work, this.preview, signal, this.progress)
+        startQueue(work, a.provider)
+        delete work.pendingSetup
+        // The project manifest must precede any observation sidecar on first connection.
+        savePortable(work)
+        this.observations.saveSamples(work, samples)
+        this.p = work
+        break
+      }
+      case 'discover': {
+        if (p.demo) throw Error('실제 프로젝트를 연결하세요.')
+        const provider = this.connections.provider
+        if (provider !== a.provider) throw Error('설정에서 사용할 AI를 확인하세요.')
+        await this.refresh()
+        const revision = discoveryKey(p)
+        if (!a.force && p.discovery?.key === revision && p.discovery.provider === provider) break
+        const batch = await discover(p, { provider, progress: this.progress, signal })
+        await this.refresh()
+        if (signal.aborted) throw Error('요청을 중지했어요.')
+        if (discoveryKey(p) !== revision) throw Error('분석 중 파일이 바뀌었어요. 다시 분석하세요.')
+        p.discovery = batch
+        break
+      }
+      case 'resolveDiscovery': {
+        if (p.demo) throw Error('실제 프로젝트를 연결하세요.')
+        await this.refresh()
+        const chosen = decisions(p, a)
+        if (signal.aborted) throw Error('요청을 중지했어요.')
+        const batch = p.discovery
+        const added = chosen.filter((v) => !v.skip)
+        if (added.length && !p.goal) {
+          const goal = trim(a.goal, 160)
+          if (!goal) throw Error('이번 목표를 입력하세요.')
+          p.goal = goal
+          record(p, null, '목표 설정 · ' + goal)
+        }
+        for (const item of added) {
+          const { q, old, screen, title, condition, check, pin } = item
+          const target =
+            old ||
+            add(p, {
+              title,
+              condition,
+              check,
+              screen: screen.id,
+              files: screen.file ? [screen.file] : [],
+              status: 'unknown',
+              plan: q.reason,
+            })
+          if (pin) {
+            recordImplementation(p, target, pin)
+            this.proposals.delete(target.id)
+          } else if (q.candidate) target.suggestion = q.candidate
+          select(p, target.screen, target.id)
+        }
+        batch.items = batch.items.filter((q) => !chosen.some((item) => item.q.id === q.id))
+        batch.key = discoveryKey(p)
+        extra.confirmed = added.length
+        break
+      }
+      case 'goal':
+        if (!trim(a.name, 160)) throw Error('목표를 입력하세요.')
+        p.goal = trim(a.name, 160)
+        p.proposals = []
+        p.advice = ''
+        record(p, null, '목표 변경 · ' + p.goal)
+        break
+      case 'screen': {
+        const t = screenOf(p, a.url)
+        if (trim(a.title, 70)) t.title = trim(a.title, 70)
+        select(p, t.id, null)
+        break
+      }
+      case 'add':
+        add(p, a)
+        break
+      case 'link': {
+        const linked = row(p.features, a.id)
+        const v = valuesFor(p, { ...linked, screen: s.id, box: a.box })
+        if (!v.box) throw Error('영역을 다시 선택하세요.')
+        if (linked.screen === s.id) linked.box = v.box
+        else
+          linked.links = [
+            ...(linked.links || []).filter((x) => x.screen !== s.id),
+            { screen: s.id, box: v.box },
+          ]
+        if (s.file && p.scan.files[s.file] && !linked.files.includes(s.file)) linked.files.push(s.file)
+        if (linked.status === 'verified') linked.status = 'stale'
+        record(p, linked, '화면 영역 연결', { note: s.title + ' · ' + s.url })
+        p.focus = linked.id
+        break
+      }
+      case 'unlink': {
+        if (!f.links?.some((x) => x.screen === a.screen))
+          throw Error('해제할 화면 연결을 찾을 수 없어요.')
+        const page = row(p.screens, a.screen)
+        f.links = f.links.filter((x) => x.screen !== a.screen)
+        if (f.status === 'verified') f.status = 'stale'
+        p.selected = f.screen
+        record(p, f, '추가 화면 연결 해제', { note: page.title })
+        break
+      }
+      case 'undoPrototype': {
+        if (!f?.previousPrototype || f.id !== a.feature || f.version !== a.version || !visual(f))
+          throw Error('이전 시안을 확인할 수 없어요.')
+        this.proposals.delete(f.id)
+        f.manualDesign = true
+        delete f.designReview
+        f.prototype = f.previousPrototype
+        delete f.previousPrototype
+        record(p, f, '이전 화면 시안 복원')
+        f.messages.push({ who: 'guide', text: '수정 전 시안으로 돌아왔어요.' })
+        break
+      }
+      case 'discard':
+        this.proposals.delete(f?.id)
+        break
+      case 'update': {
+        if (p.demo && p.features.slice(0, 3).includes(f))
+          throw Error('기본 예제 조건은 수정할 수 없어요.')
+        // The form displays uneditable proof states as "check" until the user picks a new state.
+        const obj = valuesFor(p, {
+            ...a,
+            status: ['verified', 'failed', 'stale'].includes(a.status) ? 'check' : a.status,
+          }),
+          old = f.condition
+        if (['verified', 'stale'].includes(f.status) && obj.status === 'check') obj.status = 'stale'
+        f.links = f.links?.filter((x) => x.screen !== obj.screen) || []
+        if (f.status !== obj.status || String(f.issues) !== String(obj.issues)) completed(f)
+        delete f.autoTest
+        delete f.supplement
+        delete f.unplaced
+        delete f.pendingReason
+        Object.assign(f, obj)
+        if (f.implementation && obj.status !== 'verified') f.implementation.expired = true
+        if (!obj.box) {
+          delete f.layout
+          delete f.prototype
+          delete f.previousPrototype
+        }
+        delete f.suggestion
+        this.proposals.delete(f.id)
+        p.selected = f.screen
+        record(p, f, '완료 조건 수정', {
+          note: [old !== f.condition ? old + ' → ' + f.condition : f.condition, f.plan, f.check]
+            .filter(Boolean)
+            .join('\n'),
+        })
+        break
+      }
+      case 'sourceRange':
+        return { range: sourceRange(p, a) }
+      case 'size':
+      case 'evidence': {
+        const target = row(p.features, a.id)
+        if (a.version !== target.version) throw Error('조건이 바뀌었어요. 다시 확인하세요.')
+        if (op === 'size') {
+          if (!sizes.includes(a.size)) throw Error('작업 규모를 선택하세요.')
+          const previous = target.size || 1
+          if (previous !== a.size) {
+            target.size = a.size
+            record(p, target, '작업 규모 조정', { note: previous + '점 → ' + a.size + '점' })
+          }
+        } else {
+          const before = scopeOf(p, target)
+          await this.refresh()
+          if (
+            before.key !== scopeOf(p, target).key ||
+            a.version !== target.version ||
+            (a.scope && a.scope !== before.key)
+          )
+            throw Error('파일이나 조건이 변경됐어요. 다시 분석한 뒤 확인하세요.')
+          recordImplementation(p, target, a)
+          this.proposals.delete(target.id)
+        }
+        break
+      }
+      case 'effort': {
+        if (f.id !== a.id || f.version !== a.version) throw Error('조건이 바뀌었어요. 다시 확인하세요.')
+        const reposition = a.box !== undefined
+        const demo = p.demo && p.features.slice(0, 3).includes(f)
+        if (reposition && (!inside(a.box) || demo)) throw Error('시안 위치를 다시 확인하세요.')
+        const previous = score(f)
+        saveEffort(f, a, demo)
+        if (a.assessed) {
+          delete f.suggestion
+          if (a.citation) {
+            const { file, start, end, digest } = a.citation
+            try {
+              const candidate = sourceRange(p, { file, start, end, digest })
+              if (candidate.valid && candidate.digest === digest)
+                f.suggestion = {
+                  file,
+                  start,
+                  end,
+                  digest,
+                  method: label(this.connections.provider),
+                  note: trim(a.citation.note, 600),
+                }
+            } catch {
+              /* stale references are dropped */
+            }
+          }
+        }
+        if (reposition) {
+          f.box = [...a.box]
+          if (a.layout) f.layout = layoutFor({ ...f, status: 'build', layout: a.layout }, s).layout
+          if (f.status === 'verified') f.status = 'stale'
+        }
+        this.proposals.delete(f.id)
+        record(p, f, '단계별 진척과 배점 저장', {
+          note:
+            '계획 추정 · 집계 제외　' +
+            Math.round(previous) +
+            '% → ' +
+            Math.round(score(f)) +
+            '% · ' +
+            (f.effort.reason || '배점 조정'),
+          progress: { weights: weightsOf(f), values: valuesOf(f) },
+        })
+        break
+      }
+      case 'record':
+        if (!trim(a.text)) throw Error('기록할 내용을 입력하세요.')
+        this.proposals.delete(f.id)
+        f.plan = [f.plan, trim(a.text)].filter(Boolean).join('\n')
+        if (f.status === 'verified') f.status = 'stale'
+        if (f.status === 'plan' && !(p.demo && f === p.features[1])) advance(f, 'build')
+        activity(p, f, '기획에 결정을 저장했어요.', trim(a.text))
+        break
+      case 'remove':
+        if (p.demo && p.features.slice(0, 3).includes(f))
+          throw Error('기본 예제 조건은 제외할 수 없어요.')
+        this.proposals.delete(f.id)
+        record(p, f, '목표에서 제외됨')
+        ;(p.archived ??= []).push(f)
+        p.features = p.features.filter((v) => v.id !== f.id)
+        p.focus = null
+        break
+      case 'restore': {
+        const saved = row(p.archived || [], a.id)
+        p.archived = p.archived.filter((x) => x.id !== saved.id)
+        if (saved.status === 'verified') saved.status = 'stale'
+        if (saved.implementation) saved.implementation.expired = true
+        p.features.push(saved)
+        select(p, saved.screen, saved.id)
+        record(p, saved, '목표에 다시 추가됨')
+        break
+      }
+      case 'approve': {
+        const v = row(p.proposals, a.id)
+        if (a.box !== undefined && !inside(a.box)) throw Error('시안 위치를 다시 확인하세요.')
+        const t = v.screen ? row(p.screens, v.screen) : screenOf(p, v.route)
+        if (t.title === t.url) t.title = v.title
+        const newFeature = add(p, { ...v, box: a.box || v.box, screen: t.id, plan: v.reason })
+        if (v.layout) {
+          newFeature.layout = v.layout
+          newFeature.prototype =
+            v.prototype ||
+            prototypeFor({
+              ...v.layout,
+              type: v.layout.anchor || !t.file ? 'page' : v.layout.kind,
+              text: v.condition,
+            })
+        }
+        if (v.values)
+          newFeature.effort = {
+            values: v.values,
+            weights: applicableWeights(weightsOf(newFeature), v.excluded),
+            reason: trim(v.reason, 1400),
+          }
+        if (v.suggestion) newFeature.suggestion = v.suggestion
+        if (!t.pic && (p.origin || t.kind === 'html')) {
+          try {
+            await this.preview.capture(p, t)
+            delete t.error
+          } catch (e) {
+            t.error = e.message
+          }
+        }
+        p.proposals = p.proposals.filter((o) => o.id !== v.id)
+        break
+      }
+      case 'reject':
+        p.proposals = p.proposals.filter((o) => o.id !== a.id)
+        break
+      case 'scan':
+        extra.changed = await this.refresh(!!a.capture, signal, !!a.manual)
+        if (!extra.changed && !a.capture && !a.manual)
+          return {
+            ...this.view(),
+            ...extra,
+            ...this.review(p.focus),
+          }
+        break
+      case 'origin':
+        if (p.demo) throw Error('예제는 자체 화면을 사용합니다.')
+        p.origin = originOf(a.origin)
+        for (const page of p.screens) {
+          if (page.scene) {
+            page.outdated = true
+            continue
+          }
+          delete page.pic
+          delete page.error
+        }
+        // Preview settings requests one capture at the chosen size after switching origin.
+        await this.refresh()
+        break
+      case 'capture':
+        if (s.scene) throw Error('저장한 장면을 갱신하려면 실행에서 같은 상태로 이동하세요.')
+        if (!p.demo && [390, 768, 1280].includes(a.width)) {
+          s.w = a.width
+          s.h = a.width === 390 ? 794 : 800
+        }
+        if (p.automation) await this.refresh(false, signal, true)
+        else {
+          await this.preview.capture(p, s)
+          delete s.error
+        }
+        break
+      case 'live':
+        await this.preview.open(p, s, a.bounds)
+        return {}
+      case 'saveScene':
+      case 'keep': {
+        const adding = op === 'saveScene'
+        const target = await this.preview.keep(p, {
+          scene: adding,
+          title: trim(a.title, 60),
+          replace: !adding && !!s.scene && a.replace === true,
+        })
+        if (!adding) select(p, target.id, target === s ? f?.id : null)
+        else extra.savedScene = { id: target.id, title: target.title }
+        delete target.error
+        break
+      }
+      case 'proof':
+        if (!trim(a.note)) throw Error('확인한 결과를 작성하세요.')
+        if (a.id !== undefined && (a.id !== f.id || a.version !== f.version))
+          throw Error('조건이 바뀌었어요. 다시 확인하세요.')
+        const revision = scopeOf(p, f).key
+        await this.refresh()
+        if (a.pass && p.demo && p.features.slice(0, 3).includes(f))
+          throw Error('기본 예제는 실행 검사로 확인해 주세요.')
+        if (
+          (a.pass || a.id !== undefined) &&
+          (revision !== scopeOf(p, f).key || (a.scope && a.scope !== revision))
+        )
+          throw Error('확인하는 동안 연결 파일이 변경됐어요. 다시 분석한 뒤 동작을 확인하세요.')
+        if (a.pass && f.files.some((file) => !p.scan.files[file]))
+          throw Error('연결한 파일을 찾을 수 없어요. 기획 탭에서 파일 연결을 먼저 수정하세요.')
+        delete p.reviewSession
+        proof(p, f, !!a.pass, trim(a.note), '직접 확인')
+        break
+      case 'decide':
+        decide(p, f, a.kind)
+        break
+      case 'demoEdit':
+        await this.updated(f, installRetry(p, f), '재시도 버튼 구현')
+        break
+      case 'demoCheck':
+        await this.refresh()
+        await demoCheck(p, f, this.preview)
+        break
+      case 'imageTarget':
+        return { target: describeImage(this.folder, p, s, a.anchor) }
+      case 'imageCreate':
+        extra = { image: await createImage(this, s, f, a, signal) }
+        break
+      case 'imageRetarget':
+        extra = { image: retarget(this, s, a) }
+        break
+      case 'imageApply':
+        extra = await applyImage(this, s, a)
+        break
+      case 'imageDiscard':
+        removeDraft(s, a.id)
+        break
+      case 'ai':
+        extra = await this.ai(p, f, a, signal)
+        break
+      case 'moveDraft':
+        if (!s.chatDraft || a.id !== s.chatDraft.id || !inside(a.box))
+          throw Error('제안 영역을 다시 확인하세요.')
+        s.chatDraft.box = a.box
+        if (s.chatDraft.layout.collection) s.chatDraft.layout.collection.manual = true
+        delete s.chatDraft.layout.anchor
+        break
+      case 'apply': {
+        const changes = this.proposals.get(f.id)
+        if (!changes || a.diffKey !== this.review(f.id).diffKey) throw Error('변경안을 다시 요청하세요.')
+        const checks = this.chatChecks.get(changes)
+        if (
+          checks?.some(
+            (c) =>
+              !p.features.some(
+                (v) => v.id === c.id && v.condition === c.condition && v.check === c.check,
+              ),
+          )
+        )
+          throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
+        this.progress('검토한 코드를 저장하고 있어요')
+        applyChanges(p.root, changes)
+        if (consent) f.messages.push({ who: 'user', text: consent })
+        this.proposals.delete(f.id)
+        await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용')
+        if (checks) {
+          for (const c of checks) {
+            const v = p.features.find((x) => x.id === c.id)
+            if (!v || v === f || v.chatGroup !== f.chatGroup) continue
+            v.files = [...new Set([...v.files, ...changes.map((c) => c.file)])]
+            if (v.status === 'build') advance(v, 'check')
+            record(this.p, v, '같은 기획의 변경안 적용', { files: changes.map((c) => c.file) })
+          }
+          f.messages.at(-1).text = '검토한 변경안을 적용했어요.'
+          this.persist()
+          await runChecks(this, checks, signal, f.messages, true)
+        }
+        break
+      }
+      case 'source': {
+        if (!p.scan.files[a.file] || p.scan.files[a.file].type === 'asset')
+          throw Error('소스 파일만 확인할 수 있어요.')
+        return { text: readText(p.root, a.file).slice(0, 45000) }
+      }
+      default:
+        throw Error('지원하지 않는 동작입니다.')
+    }
+    if (this.p.agents && !['select', 'thread', 'agents', 'automate'].includes(op)) prepareQueue(this.p)
+    return {
+      ...this.persist(),
+      ...extra,
+      ...this.review(p.focus),
+    }
+  }
+}

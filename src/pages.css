@@ -1,0 +1,508 @@
+.surface[hidden] {
+  display: none;
+}
+.titlebar nav button {
+  padding-inline: 13px;
+  white-space: nowrap;
+}
+.configPage {
+  position: relative;
+  flex: 1;
+  margin: 0 9px 9px;
+  border-radius: 19px;
+  background:
+    radial-gradient(ellipse at 84% 0%, #fefaee88, transparent 40%), linear-gradient(#fff, #fffefa);
+  box-shadow: 0 3px 10px #8b6c3308;
+  display: flex;
+  flex-direction: column;
+}
+.configInner {
+  width: min(930px, calc(100% - 96px));
+  margin: 0 auto;
+  padding: clamp(26px, 5vh, 65px) 0 45px;
+  flex: 1;
+}
+.configPage:is(.preview, .projectGoal) .configInner {
+  max-width: 700px;
+}
+.pageHeading .backLink,
+.quiet {
+  color: #756b5b;
+  font-weight: 510;
+  font-size: 12.5px;
+  padding: 6px 9px;
+  border-radius: 9px;
+}
+.backLink {
+  margin-left: -9px;
+}
+.backLink:hover,
+.quiet:hover,
+.settingRow:hover,
+.projectDetails:hover,
+.recentItem:hover {
+  background: #fefaef;
+  color: var(--brand-strong);
+}
+.pageHeading h1 {
+  font-weight: 700;
+  font-size: 29px;
+  letter-spacing: -1.2px;
+  margin: 21px 0 8px;
+}
+.pageHeading p {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.sectionLine,
+.providerTop,
+.providerBottom,
+.pageNote,
+.settingRow,
+.projectDetails,
+.configFoot,
+.confirmReset,
+.gitLine,
+.recentItem,
+.destination button,
+.accountState,
+.useBadge,
+.configFoot span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sectionLine {
+  justify-content: space-between;
+  min-height: 26px;
+  margin: 31px 0 13px;
+}
+.sectionLine .quiet {
+  margin-right: -9px;
+}
+.sectionLine h2,
+.folderChoice h2 {
+  font-size: 16px;
+  font-weight: 640;
+}
+.providerGrid,
+.connectGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.providerCard,
+.settingsBlock,
+.connectCard,
+.stepCard {
+  border: 1px solid #ebe7e1;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow:
+    0 3px 10px #503a1105,
+    0 1px 2px #47320d05;
+}
+.providerCard {
+  padding: 21px 23px;
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+}
+.providerCard.selected {
+  border-color: #e0bf61;
+  background: linear-gradient(120deg, #fff 21%, #fffcf5);
+  box-shadow:
+    0 0 0 1px #e1c1654a,
+    0 4px 14px #9b763209;
+}
+.providerTop {
+  gap: 13px;
+}
+.pageIcon {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  flex: none;
+  color: var(--brand-strong);
+  background: #fefaed;
+}
+.providerCard .pageIcon {
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  color: white;
+  background: linear-gradient(135deg, #49536a, #232733);
+  box-shadow:
+    inset 0 1px 3px #ffffff36,
+    0px 3px 6px #322d2315;
+}
+.providerCard.claude .pageIcon {
+  background: linear-gradient(145deg, #f8a074, #d05736);
+}
+.claude .pageIcon svg {
+  stroke-width: 2.7;
+  width: 30px;
+  height: 30px;
+}
+.providerTop h3 {
+  font-size: 16px;
+  font-weight: 670;
+  margin-bottom: 3px;
+}
+.providerTop small,
+.recentItem small {
+  font-size: 12px;
+}
+.useBadge,
+.detailsText em,
+.count {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 580;
+  border-radius: 8px;
+  padding: 5px 8px;
+  color: var(--brand-strong);
+  background: #fef9eb;
+}
+.useBadge {
+  margin-left: auto;
+  gap: 3px;
+}
+.providerBottom {
+  justify-content: space-between;
+  min-height: 34px;
+}
+.accountState {
+  gap: 8px;
+  font-size: 12.5px;
+  color: #6d6978;
+}
+.accountState i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #aaa191;
+  flex: none;
+  margin-left: 3px;
+}
+.accountState i.online {
+  background: #1eb17d;
+}
+.providerHelp,
+.pageNote,
+.fieldNote,
+.folderChoice p {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #847966;
+  word-break: keep-all;
+}
+.providerHelp {
+  margin-top: -9px;
+  user-select: text;
+}
+.providerHelp button {
+  display: block;
+}
+.pageNote {
+  margin: 15px 2px;
+  align-items: flex-start;
+  gap: 7px;
+}
+.pageNote svg {
+  margin-top: 2px;
+  color: var(--brand-strong);
+}
+.settingsBlock {
+  overflow: hidden;
+}
+.projectDetails,
+.settingRow,
+.confirmReset,
+.gitLine {
+  width: 100%;
+  justify-content: start;
+  padding: 18px 22px;
+  gap: 14px;
+}
+.detailsText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.detailsText em {
+  background: #f5f4f2;
+  color: #726e7c;
+  padding: 3px 6px;
+  margin-left: 8px;
+}
+.detailsText b {
+  font-size: 14px;
+  letter-spacing: -0.35px;
+  font-weight: 615;
+}
+.detailsText small {
+  color: #817c8c;
+  line-height: 1.45;
+  font-size: 12px;
+}
+.settingRow,
+.confirmReset,
+.gitLine {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  gap: 10px;
+  padding: 15px 23px;
+}
+.confirmReset span,
+.settingRow svg:last-child {
+  margin-left: auto;
+}
+.confirmReset span {
+  margin: 0 auto 0 0;
+}
+.settingRow svg,
+.projectDetails > svg,
+.recentItem > svg {
+  color: #968b77;
+}
+.gitLine {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.configFoot {
+  justify-content: space-between;
+  font-size: 12px;
+  color: #888493;
+  margin-top: 20px;
+}
+.configFoot span {
+  gap: 7px;
+}
+.connectGrid {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 46px;
+  margin-top: 31px;
+}
+.connectCard {
+  padding: 23px 25px 25px;
+}
+.sourceTabs {
+  border-radius: 12px;
+  background: #f6f5f2;
+  display: flex;
+  padding: 4px;
+  gap: 3px;
+}
+.sourceTabs button {
+  flex: 1;
+  min-height: 37px;
+  font-weight: 580;
+  color: #77727f;
+}
+.sourceTabs button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--brand-ink);
+  box-shadow: 0 1px 4px #322c2117;
+}
+.gitForm label,
+.destination {
+  display: block;
+  font-size: 13px;
+  font-weight: 605;
+  margin: 22px 0 0;
+}
+.gitForm label small {
+  margin-left: 3px;
+}
+.gitForm input,
+.destination button {
+  display: block;
+  width: 100%;
+  height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #e9e5df;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 440;
+  margin-top: 8px;
+  font-size: 13px;
+  user-select: text;
+}
+.gitForm input::placeholder {
+  color: #aea697;
+}
+.destination button {
+  display: flex;
+  text-align: left;
+  justify-content: start;
+}
+.destination strong {
+  margin-left: auto;
+  color: var(--brand-ink);
+  flex: none;
+  font-size: 12.5px;
+}
+.fieldNote {
+  margin-top: 8px;
+  font-size: 12px;
+}
+button.submitProject {
+  width: 100%;
+  height: 42px;
+  margin: 25px 0 0;
+  border-radius: 11px;
+}
+.folderChoice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 355px;
+  text-align: center;
+  flex-direction: column;
+  gap: 13px;
+}
+.folderChoice p {
+  font-size: 13px;
+}
+.folderChoice .primary {
+  margin: 10px 0;
+  padding: 10px 22px;
+}
+.folderDrawing {
+  width: 94px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  margin-bottom: 8px;
+}
+.folderDrawing span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(130deg, #fef6df, #fffbf0 65%, #ffdfcc);
+  border-radius: 38% 62% 50% 50%;
+  transform: rotate(-10deg);
+}
+.folderDrawing svg {
+  position: relative;
+  color: var(--brand-strong);
+  fill: #fef1cf;
+}
+.recent .sectionLine {
+  margin: 5px 0 12px;
+  justify-content: start;
+}
+.count {
+  border-radius: 8px;
+  background: #f6f4f1;
+  padding: 3px 7px;
+  color: #897e6a;
+}
+.recentItem {
+  width: 100%;
+  gap: 12px;
+  padding: 15px 9px;
+  justify-content: start;
+  border-bottom: 1px solid #f2f0ec;
+  border-radius: 10px;
+}
+.recentItem .pageIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.recentItem .detailsText b {
+  font-size: 13.5px;
+}
+.recentItem .useBadge {
+  flex: none;
+}
+.stepCard {
+  margin-top: 25px;
+  padding: 27px 30px;
+}
+.later {
+  margin: 16px 0;
+  float: right;
+}
+.pageFeedback {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  z-index: 2;
+  background: #fffbf2;
+}
+@media (max-height: 760px) {
+  .configInner {
+    padding-block: 18px;
+  }
+  .pageHeading h1 {
+    margin: 9px 0 4px;
+    font-size: 25px;
+  }
+  .sectionLine,
+  .connectGrid,
+  .stepCard {
+    margin-top: 17px;
+  }
+  .providerCard {
+    gap: 11px;
+    padding: 15px 19px;
+  }
+  .projectDetails,
+  .settingRow,
+  .confirmReset {
+    padding-block: 13px;
+  }
+  .gitForm label,
+  .destination {
+    margin-top: 15px;
+  }
+  .connectCard {
+    padding: 17px 21px;
+  }
+  button.submitProject {
+    margin-top: 16px;
+  }
+  .folderChoice {
+    min-height: 318px;
+  }
+}
+@media (max-width: 1180px) {
+  .titlebar nav button {
+    padding-inline: 10px;
+  }
+  .connectGrid {
+    gap: 28px;
+  }
+  .configInner {
+    width: calc(100% - 80px);
+    max-width: 930px;
+  }
+}
+@media (max-width: 1020px) {
+  .titlebar nav button {
+    padding-inline: 8px;
+  }
+  .configInner {
+    width: calc(100% - 60px);
+  }
+  .configPage .providerCard {
+    padding-inline: 16px;
+  }
+}
+.destination button .ell {
+  direction: rtl;
+  min-width: 0;
+}
+.destination button svg {
+  flex: none;
+}

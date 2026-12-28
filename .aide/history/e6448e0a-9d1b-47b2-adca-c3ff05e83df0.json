@@ -1,0 +1,410 @@
+{
+  "refs": {
+    "planning": "e79f48680dfed02b9642",
+    "features": "1aa754df8e7607468d93",
+    "prototypes": "26e1ebdbfaa2056b62c2",
+    "decisions": "86848b70261f76ffd6ce",
+    "verification": "eeb6b7f91380c1eabc76"
+  },
+  "events": [
+    {
+      "feature": "89ccc988-1e41-4daa-a995-5bcd287fcfa6",
+      "id": "1407ed45-4ea4-44b2-b5ac-c2e7fcefda0e",
+      "at": 1798299887168,
+      "label": "체크리스트에서 예정 항목 연결",
+      "version": 1
+    },
+    {
+      "feature": "846fdb7b-ee3a-4fe0-a590-dd643ee2a2f7",
+      "id": "b4945e2b-12dd-445e-af0a-e18c7b622d74",
+      "at": 1798299887170,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "46e86152-4d45-453d-bd56-be0f959cf039",
+      "id": "0cf96c52-fcb2-485b-b289-aeeecfd79bc4",
+      "at": 1798299887170,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "0485af02-e03b-40e0-ba99-d8d121f6f1d9",
+      "id": "3a83b700-9870-406d-9275-1f1db8c763f0",
+      "at": 1798299887170,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "0fbbb364-fc35-4621-b132-3846f2352576",
+      "id": "276b2b97-4204-4131-b838-009de98de0b4",
+      "at": 1798299887171,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "0fbbb364-fc35-4621-b132-3846f2352576",
+      "id": "4e126df6-13d3-493a-b3b9-783a8f25ad8c",
+      "at": 1798299887171,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "156340bb-6fdb-41bb-a229-fa75b1091ef8",
+      "id": "728a6e04-6c7f-400c-ad21-03f1177beddb",
+      "at": 1798299887172,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "156340bb-6fdb-41bb-a229-fa75b1091ef8",
+      "id": "89e07f8c-5e89-47fe-a6f6-461f6a2d89c4",
+      "at": 1798299887172,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "55e8920d-f6fc-4bfe-8377-4a3b5e8bc279",
+      "id": "417f57dc-a967-4826-8b10-54986ad3e3f3",
+      "at": 1798299887173,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "55e8920d-f6fc-4bfe-8377-4a3b5e8bc279",
+      "id": "35e8caf8-ea90-48f4-9246-3437e849963c",
+      "at": 1798299887173,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "1daf214c-8350-4180-a52f-7172c31c20ed",
+      "id": "4ba90b52-9601-497f-be20-a485eab8d4d1",
+      "at": 1798299887173,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "2acfc27d-bc6e-46ed-a458-256959fc494d",
+      "id": "6eef5ea2-0ae0-4905-be55-ab6be18e7e89",
+      "at": 1798299887174,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "d9ad495c-1a22-4450-9bfe-b7dc17c5e9f4",
+      "id": "974d8c8c-708b-4cd4-aa19-25a319996dde",
+      "at": 1798299887174,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "d9ad495c-1a22-4450-9bfe-b7dc17c5e9f4",
+      "id": "fa680fab-0520-4efc-a630-419ff6d37cc5",
+      "at": 1798299887174,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "4ed2490d-bee9-46a8-958d-55aadf9ae673",
+      "id": "d4b0d1e3-3dfc-48ff-b495-28276d0f1496",
+      "at": 1798299887174,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "4ed2490d-bee9-46a8-958d-55aadf9ae673",
+      "id": "ebd1c6d0-4409-4dde-b124-7165d562c4b6",
+      "at": 1798299887174,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "968cd373-d044-4950-bc02-b296fcf455fe",
+      "id": "6cb5dec2-66bf-42c9-be8d-5302ea972bcc",
+      "at": 1798299887174,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "968cd373-d044-4950-bc02-b296fcf455fe",
+      "id": "5405c938-5b1f-4d6d-8bbd-5f7175129ede",
+      "at": 1798299887174,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "6501dc59-52af-4c74-9aa1-7968ecebe61e",
+      "id": "d268ad97-0456-4ce2-a6b4-e4743a761960",
+      "at": 1798299887175,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "6501dc59-52af-4c74-9aa1-7968ecebe61e",
+      "id": "fc72cd81-613a-4e35-9e19-5bd1155511c9",
+      "at": 1798299887175,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "d30079c0-7473-406e-abf3-17b99f1024ad",
+      "id": "d67bcd4c-56e6-435d-9dba-fcc6552a6a02",
+      "at": 1798299887175,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "2387434f-9a10-41e9-a1fc-d509478e6b37",
+      "id": "89f84221-f7b3-408a-8cb4-f237ef092219",
+      "at": 1798299887176,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "734fc10d-f87b-4fc3-8a6d-df975c187b05",
+      "id": "43001d3c-5765-4b9c-94dc-e91a396dbfeb",
+      "at": 1798299887176,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "720e139a-3d3a-46f2-a04a-9ae6b2f646c1",
+      "id": "b27a03a7-b13e-4e4f-94b6-4f4d62bf5e04",
+      "at": 1798299887176,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "720e139a-3d3a-46f2-a04a-9ae6b2f646c1",
+      "id": "1cd10c18-58ae-4152-9b39-c2a3283b1b0a",
+      "at": 1798299887177,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "6acbf3a6-e0dd-49cb-8204-1a75f28a18c7",
+      "id": "c35fce76-e90c-4a48-9db4-723290be1869",
+      "at": 1798299887177,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "dff12fc0-3e48-48ce-9aa9-8876d04b871e",
+      "id": "fc3f89a4-0aa6-4802-bf28-a3c3e0da84d4",
+      "at": 1798299887178,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "dff12fc0-3e48-48ce-9aa9-8876d04b871e",
+      "id": "bbf63a65-a8d9-4519-a64c-4e0a4d9d9cad",
+      "at": 1798299887178,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "ff661864-8e3d-4e68-9888-a57d088a732e",
+      "id": "3a92e720-00be-4266-8edc-0c9e6938dd23",
+      "at": 1798299887178,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "ff661864-8e3d-4e68-9888-a57d088a732e",
+      "id": "d67c8cc6-698e-4fa9-b796-7a1a56319574",
+      "at": 1798299887179,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "8de28fe8-0bfb-4eec-ba10-035fe43977a7",
+      "id": "a5facbf8-f430-498b-a458-550c6a620ad1",
+      "at": 1798299887179,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "8de28fe8-0bfb-4eec-ba10-035fe43977a7",
+      "id": "8361ed61-5050-4d85-a672-c649c3e1d91d",
+      "at": 1798299887179,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "86a80ce9-52d7-48b1-8cba-2209850fb109",
+      "id": "9567d517-03a3-4d32-a4e4-f1ea84dd4671",
+      "at": 1798299887180,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "86a80ce9-52d7-48b1-8cba-2209850fb109",
+      "id": "3d642a95-34f1-47a3-8397-a95ef21a0d4f",
+      "at": 1798299887180,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "ce9fd546-f07b-4381-9325-f374242df210",
+      "id": "44ea8d12-3cd3-4363-878b-779fe5b02fc6",
+      "at": 1798299887181,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "ce9fd546-f07b-4381-9325-f374242df210",
+      "id": "37509cd0-5506-4242-8ec5-f24453792c6e",
+      "at": 1798299887181,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "a9f4c15f-5cd2-440d-a588-c3a7bcdc2b98",
+      "id": "e00c1d03-9266-494a-8e88-3e69f1e0b289",
+      "at": 1798299887181,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "a9f4c15f-5cd2-440d-a588-c3a7bcdc2b98",
+      "id": "0f802d27-ddef-41cc-a97c-27956f9b25dc",
+      "at": 1798299887181,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "d7e24b80-486c-4823-8b7e-18d5db5c51ab",
+      "id": "db00c4ce-b504-47e3-8e38-0d0f89ed8a66",
+      "at": 1798299887182,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "d7e24b80-486c-4823-8b7e-18d5db5c51ab",
+      "id": "62065765-948c-4540-9552-e83e25ff1439",
+      "at": 1798299887182,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "834dec81-f83a-4026-9f4e-c0b05c3c0058",
+      "id": "d5caffd7-5023-45c2-8ee5-694cbe884f32",
+      "at": 1798299887182,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "834dec81-f83a-4026-9f4e-c0b05c3c0058",
+      "id": "5637abe9-314f-4693-902d-9ff0fba743a8",
+      "at": 1798299887182,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "db0bf490-a563-4a4b-bd37-6b4555c0d822",
+      "id": "e5fdfde1-82a1-4f1b-b2a1-cbbb53f45ab1",
+      "at": 1798299887183,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "db0bf490-a563-4a4b-bd37-6b4555c0d822",
+      "id": "69b84d6d-24fa-45c8-a3b4-70b642d8a579",
+      "at": 1798299887183,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "d1fb6518-fcd0-47be-98e2-9a7bb55153cd",
+      "id": "e5701d13-9678-41a7-a035-a6d59e454360",
+      "at": 1798299887183,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "d1fb6518-fcd0-47be-98e2-9a7bb55153cd",
+      "id": "55dee1b8-5777-4a3a-a58b-6683243a4478",
+      "at": 1798299887183,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "70ed49be-3dda-4639-96a2-3e83cab7b69c",
+      "id": "723ceaf1-05eb-4613-bf7b-e0c9b06ef45e",
+      "at": 1798299887183,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "70ed49be-3dda-4639-96a2-3e83cab7b69c",
+      "id": "946e006c-9782-43ea-b73e-b9ec6fb91b47",
+      "at": 1798299887183,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "5adf35f5-58e7-411f-8800-04a9b4bd0dee",
+      "id": "27812cc6-0d89-45d3-96f3-9d4f168de51c",
+      "at": 1798299887183,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "5adf35f5-58e7-411f-8800-04a9b4bd0dee",
+      "id": "dcb47231-6c41-4a8f-b950-61394168bb0a",
+      "at": 1798299887183,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "7e2805a3-6d6a-45e6-8d38-d5bba5496d44",
+      "id": "d3d423de-6e78-44c2-83c1-f2f0d9708a52",
+      "at": 1798299887183,
+      "label": "구현 코드 자동 연결",
+      "version": 2
+    },
+    {
+      "feature": "7e2805a3-6d6a-45e6-8d38-d5bba5496d44",
+      "id": "2836260c-422b-4208-8632-fcc477f79b96",
+      "at": 1798299887183,
+      "label": "Codex · 완료 조건 자동 설정",
+      "version": 1
+    },
+    {
+      "feature": "89ccc988-1e41-4daa-a995-5bcd287fcfa6",
+      "id": "4919dafb-ca06-4753-a08b-b304d72c69f2",
+      "at": 1798299965926,
+      "label": "화면·동작 설계 검토 완료",
+      "version": 2
+    },
+    {
+      "feature": "5547e511-9406-4715-a123-53631e607eab",
+      "id": "01f049bf-1acb-4338-9f85-c2d4fe1664a9",
+      "at": 1798303411897,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "5547e511-9406-4715-a123-53631e607eab",
+      "id": "c10496d6-df0c-4ac9-a179-0a3af63d9d88",
+      "at": 1798303483434,
+      "label": "Codex 변경안 적용",
+      "version": 2
+    },
+    {
+      "feature": "5547e511-9406-4715-a123-53631e607eab",
+      "id": "bf9bd599-21be-44cb-b605-86f1d22a871a",
+      "at": 1798303616300,
+      "label": "Codex 변경안 적용",
+      "version": 3
+    },
+    {
+      "feature": "5547e511-9406-4715-a123-53631e607eab",
+      "id": "32a3f9fa-9e7e-4337-810d-906ee98f8ea9",
+      "at": 1798303772259,
+      "label": "동작 확인 통과",
+      "version": 4
+    }
+  ]
+}

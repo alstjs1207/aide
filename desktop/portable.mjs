@@ -1,0 +1,398 @@
+import { purposes } from './review.mjs'
+import { sceneKey } from './explore.mjs'
+import { validSlot } from './collections.mjs'
+// Only portable, declarative data crosses the project boundary. The app profile
+// still owns credentials, chats, raw evidence, captures, jobs and executable steps.
+import fs from 'node:fs'
+import path from 'node:path'
+import { feature, hash, id, safeName, states } from './analyze.mjs'
+import { designData } from './prototype.mjs'
+import { inside, kinds, layoutFor, visual } from './layout.mjs'
+import { secret } from './discovery.mjs'
+
+const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
+const categories = ['planning', 'features', 'prototypes', 'decisions', 'verification']
+const check = (ok) => {
+  if (!ok) throw Error('프로젝트 기록 형식 또는 경로를 확인하세요.')
+}
+const text = (v, n = 800) => (typeof v === 'string' ? v.slice(0, n) : '')
+const clean = (_, v) =>
+  typeof v === 'string' && (secret.test(v) || /\/(Users|home)\/[^/]+\//.test(v)) ? '[비공개]' : v
+const encode = (data) => JSON.stringify(data, clean, 2) + '\n'
+const stat = (file) => fs.lstatSync(file, { throwIfNoEntry: false })
+function directory(parent, name, create) {
+  const file = path.join(parent, name)
+  if (!stat(file) && create) fs.mkdirSync(file, { mode: 0o700 })
+  check(stat(file)?.isDirectory() && fs.realpathSync(file) === file)
+  return file
+}
+function read(file) {
+  const entry = stat(file)
+  if (!entry) return
+  check(entry.isFile() && entry.size < 32 * 1024 * 1024)
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW)
+  try {
+    return fs.readFileSync(fd, 'utf8')
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+function write(file, body, previous) {
+  const old = read(file)
+  if (old === body) return
+  check(old === previous && Buffer.byteLength(body) < 32 * 1024 * 1024)
+  const tmp = path.join(path.dirname(file), '.' + id() + '.tmp')
+  fs.writeFileSync(tmp, body, { flag: 'wx', mode: 0o600, flush: true })
+  try {
+    check(read(file) === old)
+    fs.renameSync(tmp, file)
+  } finally {
+    fs.rmSync(tmp, { force: true })
+  }
+}
+const ignore = '/agents/\n/local/\n*.tmp\n'
+function recordFolder(root) {
+  if (stat(path.join(root, '.aide'))) return '.aide'
+  return stat(path.join(root, '.sideflow')) ? '.sideflow' : '.aide'
+}
+function open(p, create) {
+  check(fs.realpathSync(p.root) === p.root)
+  const name = recordFolder(p.root)
+  const format = name.slice(1)
+  const dir = directory(p.root, name, create)
+  const file = path.join(dir, 'project.json')
+  const raw = read(file)
+  const manifest = raw ? JSON.parse(raw) : { format, version: 1 }
+  check(
+    manifest.format === format &&
+      manifest.version === 1 &&
+      (!manifest.latest || uuid.test(manifest.latest)),
+  )
+  if (!raw) check(fs.readdirSync(dir).length === 0)
+  return { dir, file, raw, manifest }
+}
+function snapshot(p) {
+  const screens = new Map(p.screens.map((s) => [s.id, s.url]))
+  const features = [],
+    prototypes = [],
+    decisions = [],
+    verification = []
+  for (const f of p.features) {
+    const { id, title, condition, files, check, box, status } = f
+    const layout = f.layout && {
+      kind: f.layout.kind,
+      label: f.layout.label,
+      collection: f.layout.collection,
+    }
+    features.push({
+      id,
+      title,
+      condition,
+      files,
+      check,
+      box,
+      status,
+      url: screens.get(f.screen),
+      reviewKind: f.reviewKind,
+      chatGroup: f.chatGroup,
+      layout,
+      sources: f.planSources?.map(({ file, line }) => ({ file, line })),
+      flow: f.flow && { action: f.flow.action, result: f.flow.result, exception: f.flow.exception },
+    })
+    if (f.prototype)
+      prototypes.push({ id, design: designData(f.prototype), provider: f.prototype.provider })
+    if (f.plan) decisions.push({ id, plan: f.plan })
+    if (f.proof || f.portableResult)
+      verification.push(
+        f.proof
+          ? { id, pass: !!f.proof.pass, at: f.proof.at, version: f.proof.version }
+          : f.portableResult,
+      )
+  }
+  const scenes =
+    p.sharedScenes ||
+    p.screens
+      .filter((s) => s.auto && s.pic && !s.outdated && !s.error)
+      .map((s) => ({
+        key: sceneKey(s.url, s.steps, s.pic),
+        title: s.title,
+        features: p.features.filter((f) => f.screen === s.id).map((f) => f.id),
+      }))
+  return {
+    planning: {
+      goal: p.goal,
+      scenes: scenes.length ? scenes : undefined,
+      screenPlans: p.screenPlans?.length
+        ? cleanObservation(
+            p.screenPlans.map(({ id, screen, url, title, plan, elements, sources }) => ({
+              id,
+              screen,
+              url,
+              title,
+              plan,
+              elements,
+              sources,
+            })),
+          )
+        : undefined,
+    },
+    features,
+    prototypes,
+    decisions,
+    verification,
+  }
+}
+export function savePortable(p) {
+  if (p.demo || p.offline || (p.pendingSetup && !p.features.length) || p.portable?.blocked) return
+  try {
+    const data = snapshot(p)
+    // Merely opening a shared record must not replace the author's richer snapshot.
+    if (p.portable?.baseline && p.portable.baseline === hash(encode(data))) return
+    const { dir, file, raw, manifest } = open(p, true)
+    const record = p.portable?.id || p.id
+    check(uuid.test(record))
+    const ignored = path.join(dir, '.gitignore')
+    if (!stat(ignored)) write(ignored, ignore)
+    const history = path.join(directory(dir, 'history', true), record + '.json')
+    const old = read(history)
+    check((old && hash(old)) === p.portable?.head)
+    const previous = old && JSON.parse(old)
+    const refs = {}
+    for (const name of categories) {
+      const body = encode(data[name])
+      refs[name] = hash(body)
+      write(path.join(directory(dir, name, true), refs[name] + '.json'), body)
+    }
+    const events = [...(previous?.events || [])]
+    const known = new Set(events.map((e) => e.id))
+    for (const f of p.features)
+      for (const e of f.history) {
+        if (!known.has(e.id))
+          events.push({ feature: f.id, id: e.id, at: e.at, label: e.label, version: e.version })
+      }
+    events.sort((a, b) => a.at - b.at)
+    const body = encode({ refs, events })
+    if (body !== old) {
+      write(history, body, old)
+      if (!old || !manifest.latest) write(file, encode({ ...manifest, latest: record }), raw)
+    }
+    p.portable = { id: record, head: hash(body), restored: p.portable?.restored }
+    // This mirror contains counters only. Never hydrate jobs from a repository.
+    if (p.agents && read(ignored) === ignore) {
+      const checkpoint = path.join(directory(dir, 'agents', true), record + '.json')
+      const existing = read(checkpoint)
+      const format = manifest.format + '-jobs'
+      if (existing) check(JSON.parse(existing).format === format)
+      write(
+        checkpoint,
+        encode({
+          format,
+          paused: p.agents.paused,
+          jobs: p.agents.jobs.map(({ id, key, state, attempts }) => ({ id, key, state, attempts })),
+        }),
+        existing,
+      )
+    }
+  } catch {
+    p.portable = {
+      ...p.portable,
+      warning: '프로젝트 기록을 쓸 수 없어 이 Mac에만 저장했어요. 기록 폴더의 권한과 충돌을 확인하세요.',
+    }
+  }
+}
+// Reconstitute only validated user-facing fields on screens discovered locally.
+// An untrusted checkout cannot supply paths to open, proof, IPC, commands or jobs.
+export function restorePortable(p) {
+  if (!stat(path.join(p.root, recordFolder(p.root)))) return
+  try {
+    const { dir, manifest } = open(p, false)
+    const record = manifest.latest
+    if (!record) return
+    const raw = read(path.join(directory(dir, 'history'), record + '.json'))
+    const { refs, events } = JSON.parse(raw)
+    check(Array.isArray(events))
+    const data = {}
+    for (const key of categories) {
+      check(/^[0-9a-f]{20}$/.test(refs[key]))
+      const body = read(path.join(directory(dir, key), refs[key] + '.json'))
+      check(hash(body) === refs[key])
+      data[key] = JSON.parse(body)
+    }
+    const index = (items) => new Map(items.map((i) => [i.id, i]))
+    const designs = index(data.prototypes),
+      plans = index(data.decisions),
+      results = index(data.verification)
+    const seen = new Set(),
+      history = new Map()
+    for (const e of events) {
+      check(
+        uuid.test(e.id) &&
+          uuid.test(e.feature) &&
+          Number.isFinite(e.at) &&
+          Number.isSafeInteger(e.version),
+      )
+      const list = history.get(e.feature) || []
+      list.push({ id: e.id, label: text(e.label, 150), at: e.at, version: e.version })
+      history.set(e.feature, list)
+    }
+    const features = data.features.map((v) => {
+      check(uuid.test(v.id) && !seen.has(v.id) && text(v.title) && text(v.condition))
+      seen.add(v.id)
+      const s = p.screens.find((s) => s.url === v.url) || p.screens[0]
+      const status = states.slice(0, 7).includes(v.status) ? v.status : 'stale'
+      const f = feature({
+        title: text(v.title, 90),
+        condition: text(v.condition, 4000),
+        check: text(v.check, 1000),
+        files: v.files.filter((k) => safeName(k, true) && Object.hasOwn(p.scan.files, k)),
+        status,
+        screen: s.id,
+        plan: text(plans.get(v.id)?.plan, 32000),
+        box: inside(v.box) ? v.box : null,
+      })
+      f.id = v.id
+      if (typeof v.reviewKind === 'string' && Object.hasOwn(purposes, v.reviewKind))
+        f.reviewKind = v.reviewKind
+      if (uuid.test(v.chatGroup)) f.chatGroup = v.chatGroup
+      f.history = (history.get(v.id) || []).slice(-80).reverse()
+      f.version = Math.max(0, ...f.history.map((e) => e.version))
+      if (v.sources)
+        f.planSources = v.sources
+          .filter((x) => safeName(x.file) && Number.isSafeInteger(x.line))
+          .map((x) => ({ file: x.file, line: x.line, text: f.condition }))
+      if (v.flow)
+        f.flow = {
+          action: text(v.flow.action),
+          result: text(v.flow.result),
+          exception: text(v.flow.exception),
+        }
+      if (v.layout && kinds.includes(v.layout.kind) && text(v.layout.label)) {
+        f.layout = {
+          kind: v.layout.kind,
+          label: text(v.layout.label, 58),
+          items: [],
+          detail: f.condition,
+        }
+        const c = v.layout.collection
+        if (validSlot(c) && Number.isSafeInteger(c.columns) && c.columns > 0 && c.columns <= c.count) {
+          f.layout.collection = {
+            index: c.index,
+            count: c.count,
+            columns: c.columns,
+            fingerprint: c.fingerprint,
+            position: c.position,
+            ...(c.manual === true ? { manual: true } : {}),
+          }
+        }
+        if (visual(f) && s.pic) {
+          const position = layoutFor(f, s)
+          if (position.layout?.anchor || !f.box) Object.assign(f, position)
+        }
+        const source = designs.get(v.id),
+          design = designData(source?.design)
+        if (design)
+          f.prototype = {
+            ...design,
+            provider: ['codex', 'claude'].includes(source.provider) ? source.provider : '',
+          }
+      }
+      const result = results.get(v.id)
+      if (result)
+        f.portableResult = {
+          id: f.id,
+          pass: result.pass === true,
+          at: Number(result.at),
+          version: Number(result.version),
+        }
+      return f
+    })
+    p.features = features
+    p.goal = text(data.planning.goal, 4000)
+    if (Array.isArray(data.planning.screenPlans)) {
+      p.screenPlans = data.planning.screenPlans.flatMap((v) =>
+        uuid.test(v?.id) &&
+        text(v.screen) &&
+        text(v.url) &&
+        text(v.title) &&
+        text(v.plan) &&
+        Array.isArray(v.elements)
+          ? [
+              {
+                id: v.id,
+                screen: text(v.screen),
+                url: text(v.url, 2048),
+                title: text(v.title, 90),
+                plan: text(v.plan, 4000),
+                ...(Array.isArray(v.sources)
+                  ? {
+                      sources: v.sources
+                        .slice(0, 7)
+                        .flatMap((r) =>
+                          safeName(r?.file) &&
+                          /^[a-f0-9]{20}$/.test(r.digest) &&
+                          Number.isSafeInteger(r.start) &&
+                          r.start > 0 &&
+                          Number.isSafeInteger(r.end) &&
+                          r.end >= r.start &&
+                          r.end - r.start < 500
+                            ? [{ file: r.file, start: r.start, end: r.end, digest: r.digest }]
+                            : [],
+                        ),
+                    }
+                  : {}),
+                elements: v.elements
+                  .slice(0, 40)
+                  .map((name) => text(name, 200))
+                  .filter(Boolean),
+              },
+            ]
+          : [],
+      )
+    }
+    if (Array.isArray(data.planning.scenes)) {
+      p.sharedScenes = data.planning.scenes.slice(0, 12).flatMap((v) =>
+        /^[a-f0-9]{20}$/.test(v?.key) && text(v.title, 48) && Array.isArray(v.features)
+          ? [
+              {
+                key: v.key,
+                title: text(v.title, 48),
+                features: v.features.filter((id) => seen.has(id)),
+              },
+            ]
+          : [],
+      )
+    }
+    p.portable = { id: record, head: hash(raw), restored: true, baseline: hash(encode(snapshot(p))) }
+    return true
+  } catch {
+    p.portable = {
+      blocked: true,
+      warning: '기존 프로젝트 기록을 보존하고 이 Mac에만 저장합니다. 형식과 권한을 확인하세요.',
+    }
+  }
+}
+
+// Independent sidecar: observing a control must never change planning history or scores.
+export function observationFile(p, create = false) {
+  const record = p.portable?.id || p.id
+  check(uuid.test(record) && !p.portable?.blocked)
+  if (!create && !stat(path.join(p.root, recordFolder(p.root), 'observations'))) return
+  const { dir } = open(p, create)
+  const file = path.join(directory(dir, 'observations', create), record + '.json')
+  return {
+    read: () => read(file),
+    write: (body, previous) => write(file, body, previous),
+  }
+}
+export function cleanObservation(data) {
+  return JSON.parse(
+    JSON.stringify(data, (k, v) => {
+      if (
+        typeof v === 'string' &&
+        /[\w.+-]+@[\w.-]+\.[a-z]{2,}|\bbearer\s+\S+|\b01[016789]-?\d{3,4}-?\d{4}\b/i.test(v)
+      )
+        return '[비공개]'
+      return clean(k, v)
+    }),
+  )
+}

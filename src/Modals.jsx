@@ -1,0 +1,808 @@
+import React, { useState, useEffect, useRef } from 'react'
+import { createTwoFilesPatch } from 'diff'
+import {
+  X,
+  ChevronRight,
+  FileCode2,
+  Plus,
+  PanelTop,
+  Sparkles,
+  TriangleAlert,
+  Play,
+  ScanLine,
+  Camera,
+} from 'lucide-react'
+import {
+  useDesk,
+  State,
+  Dialog,
+  IconBtn,
+  Spin,
+  stamp,
+  states,
+  displayProvider,
+  displayHistory,
+} from './ui'
+
+import { EvidenceLedger } from './Evidence'
+import { Proposal } from './Layout'
+function Feature() {
+  const { p, s, f, modal: m, run, close, setSelection } = useDesk()
+  const start = m.edit ? f : null,
+    page = p.screens.find((x) => x.id === m.screen) || s
+  const [v, set] = useState(
+    start || {
+      title: m.title || '',
+      condition: '',
+      files: page.file && p.scan.files[page.file] ? [page.file] : [],
+      screen: page.id,
+      box: m.box || null,
+      plan: '',
+      check: '',
+      status: 'plan',
+    },
+  )
+  const [search, find] = useState(''),
+    [link, linkTo] = useState('')
+  const bind = (k) => ({ value: v[k] || '', onChange: (e) => set({ ...v, [k]: e.target.value }) })
+  const matches = [...new Set([...v.files, ...Object.keys(p.scan.files)])].filter((k) =>
+    k.toLowerCase().includes(search.trim().toLowerCase()),
+  )
+  const selected = new Set(v.files)
+  const all = matches.every((k) => selected.has(k))
+  function toggleMatches() {
+    for (const file of matches) {
+      if (all) selected.delete(file)
+      else if (p.scan.files[file]) selected.add(file)
+    }
+    set({ ...v, files: [...selected] })
+  }
+  function toggle(k) {
+    set({ ...v, files: v.files.includes(k) ? v.files.filter((x) => x !== k) : [...v.files, k] })
+  }
+  async function submit(e) {
+    e.preventDefault()
+    if (link) {
+      if (await run('link', { id: link, box: m.box })) close()
+      return
+    }
+    if (
+      await run(m.edit ? 'update' : 'add', {
+        ...v,
+        box: v.screen === (start?.screen || page.id) ? v.box : null,
+      })
+    ) {
+      setSelection(null)
+      close()
+    }
+  }
+  return (
+    <form onSubmit={submit}>
+      {m.box && !!p.features.length && (
+        <label>
+          영역 연결
+          <select value={link} onChange={(e) => linkTo(e.target.value)}>
+            <option value="">새 조건 만들기</option>
+            {p.features.map((q) => (
+              <option key={q.id} value={q.id}>
+                {q.title} · 기존 조건 연결
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {link ? (
+        <p>
+          이 영역에서도 선택한 조건의 기획과 검증 이력을 볼 수 있어요. 같은 화면의 기존 위치는 새 위치로
+          바뀝니다.
+        </p>
+      ) : (
+        <>
+          <label>
+            기능 이름
+            <input {...bind('title')} maxLength={90} required placeholder="결제 재시도" />
+          </label>
+          <label>
+            어떤 동작을 할 수 있어야 하나요?
+            <input
+              {...bind('condition')}
+              maxLength={800}
+              placeholder="결제 실패 후 같은 주문으로 다시 시도할 수 있다"
+            />
+          </label>
+          <div className="pair">
+            <label>
+              연결 화면
+              <select {...bind('screen')}>
+                {p.screens.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              현재 상태
+              <select
+                value={Object.keys(states).slice(0, 7).includes(v.status) ? v.status : 'check'}
+                onChange={bind('status').onChange}
+              >
+                {Object.entries(states)
+                  .slice(0, 7)
+                  .map(([key, [title]]) => (
+                    <option key={key} value={key}>
+                      {title}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </div>
+          <div className="issueList">
+            {Object.entries(states)
+              .slice(0, 5)
+              .filter(([k]) => v.status !== k)
+              .map(([k, [name]]) => (
+                <button
+                  type="button"
+                  key={k}
+                  aria-pressed={!!v.issues?.includes(k)}
+                  onClick={() =>
+                    set({
+                      ...v,
+                      issues: v.issues?.includes(k)
+                        ? v.issues.filter((i) => i !== k)
+                        : [...(v.issues || []), k],
+                    })
+                  }
+                >
+                  {v.issues?.includes(k) ? '✓ ' : '+ '}
+                  {name}
+                </button>
+              ))}
+          </div>
+          <label>
+            기획과 이유
+            <textarea {...bind('plan')} rows={2} placeholder="결정한 내용이나 열린 질문" />
+          </label>
+          <label>
+            확인 방법
+            <input {...bind('check')} placeholder="확인할 동작과 예상 결과" />
+          </label>
+          {v.box && (
+            <button className="text" type="button" onClick={() => set({ ...v, box: null })}>
+              선택 영역 연결 해제
+            </button>
+          )}
+          <label>
+            관련 파일 · {v.files.length}개
+            <input
+              placeholder="파일을 검색해 연결하세요"
+              value={search}
+              onChange={(e) => find(e.target.value)}
+            />
+          </label>
+          {!!search.trim() && matches.length > 0 && (
+            <button type="button" className="text fileBatch" onClick={toggleMatches}>
+              검색 결과 {matches.length}개 {all ? '연결 해제' : '모두 연결'}
+            </button>
+          )}
+          {matches.length > 100 && (
+            <small className="hint fileLimit">검색 결과 {matches.length}개 중 100개 표시</small>
+          )}
+          <div className="filecheck overflow">
+            {matches.slice(0, 100).map((k) => (
+              <label key={k}>
+                <input type="checkbox" checked={v.files.includes(k)} onChange={() => toggle(k)} />
+                {k}
+              </label>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="footer">
+        <button className="primary" disabled={!link && !v.title.trim()}>
+          {link ? '기존 조건 연결' : m.edit ? '수정 저장' : '완료 조건 추가'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export function Goals({ onDone }) {
+  const { p, run, busy, auth, modalOpen, close: closeModal } = useDesk()
+  const close = onDone || closeModal
+  const [name, change] = useState(p.goal)
+  const store = async () => name.trim() === p.goal || (await run('goal', { name }))
+  async function propose() {
+    if (!(await store())) return
+    if (!auth.ready) {
+      modalOpen('settings')
+      return
+    }
+    await run('ai', { mode: 'plan', text: name, provider: auth.provider }, 'AI가 목표를 분석하는 중')
+  }
+  return (
+    <>
+      <label>
+        이번에 완성할 사용자 경험
+        <textarea
+          rows={2}
+          maxLength={160}
+          value={name}
+          onChange={(e) => change(e.target.value)}
+          placeholder="예) 방문자가 일정을 골라 예약을 완료할 수 있다."
+        />
+      </label>
+      <div className="footer">
+        <button className="secondary" disabled={!name.trim() || !!busy} onClick={propose}>
+          <Sparkles size={15} />
+          AI로 조건 제안받기
+        </button>
+        <button
+          className="primary"
+          disabled={!name.trim() || !!busy}
+          onClick={async () => {
+            if (await store()) close()
+          }}
+        >
+          목표 저장
+        </button>
+      </div>
+      <p className="hint">
+        AI가 기획 문서와 코드를 읽고 누락된 화면 요소의 위치와 진척을 제안합니다. 채택한 조건만 진척에
+        반영해요.
+      </p>
+      {p.advice && (
+        <p>
+          <b>{displayProvider(p.advisor) || 'AI'} </b>
+          {p.advice}
+        </p>
+      )}
+      {p.proposals.map((q) => (
+        <Proposal key={q.id} q={q} onOpen={close} />
+      ))}
+      <h4>포함한 조건 · {p.features.length}</h4>
+      {p.features.map((q) => (
+        <button
+          className="listitem"
+          key={q.id}
+          onClick={async () => {
+            if (await run('select', { screen: q.screen, focus: q.id })) close()
+          }}
+        >
+          <State mini status={q.status} />
+          <span>{q.condition}</span>
+          <ChevronRight size={14} />
+        </button>
+      ))}
+      <button
+        className="text"
+        onClick={async () => {
+          if (!name.trim() || (await store())) modalOpen('feature')
+        }}
+      >
+        <Plus size={14} />
+        직접 조건 추가
+      </button>
+      {!!p.archived?.length && <h4>제외한 조건</h4>}
+      {p.archived?.map((q) => (
+        <button className="listitem" key={q.id} onClick={() => run('restore', { id: q.id })}>
+          <span>{q.title}</span>복원
+        </button>
+      ))}
+    </>
+  )
+}
+function Proof() {
+  const { f, run, close, setTab, rowsByID } = useDesk()
+  const [pass, toggle] = useState(true),
+    [note, input] = useState('')
+  return (
+    <>
+      <b>{f.condition}</b>
+      <p>{f.check || '실행 화면에서 동작을 확인한 뒤 결과를 기록해 주세요.'}</p>
+      <div className="segment">
+        <button aria-pressed={pass} onClick={() => toggle(true)}>
+          통과
+        </button>
+        <button aria-pressed={!pass} onClick={() => toggle(false)}>
+          실패
+        </button>
+      </div>
+      <label>
+        확인한 결과
+        <textarea
+          rows={4}
+          value={note}
+          onChange={(e) => input(e.target.value)}
+          placeholder="테스트 환경, 확인한 입력과 결과"
+        />
+      </label>
+      <div className="footer">
+        <button
+          className="primary"
+          disabled={!note.trim()}
+          onClick={async () => {
+            if (
+              await run(
+                'proof',
+                { pass, note, id: f.id, version: f.version, scope: rowsByID.get(f.id).scope },
+                '확인 기록 중',
+              )
+            ) {
+              close()
+              setTab('proof')
+            }
+          }}
+        >
+          확인 결과 저장
+        </button>
+      </div>
+    </>
+  )
+}
+function Screen() {
+  const { run, close } = useDesk()
+  const [title, name] = useState(''),
+    [url, path] = useState('/')
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (await run('screen', { title, url })) close()
+      }}
+    >
+      <label>
+        화면 이름
+        <input value={title} required onChange={(e) => name(e.target.value)} placeholder="결제 결과" />
+      </label>
+      <label>
+        화면 경로
+        <input value={url} required onChange={(e) => path(e.target.value)} placeholder="/checkout" />
+      </label>
+      <p className="hint">같은 경로가 있으면 이름을 수정해요. 아직 없는 화면도 추가할 수 있습니다.</p>
+      <div className="footer">
+        <button className="primary">화면 저장</button>
+      </div>
+    </form>
+  )
+}
+export function PreviewSettings() {
+  const { p, s, run, navigate } = useDesk()
+  const close = () => navigate(null)
+  const [address, write] = useState(p.origin),
+    [width, size] = useState(s.w)
+  return (
+    <>
+      <p>
+        실행 중인 로컬 웹앱을 연결하세요. 현재 경로는 <b>{s.url}</b>입니다. 정적 HTML은 주소를 비워 두면
+        폴더에서 열어요.
+      </p>
+      {p.scan.dev && (
+        <p className="hint">
+          프로젝트 실행 스크립트 <code>{p.scan.dev}</code>
+        </p>
+      )}
+      <label>
+        서버 주소
+        <input
+          placeholder="http://localhost:5173"
+          value={address}
+          onChange={(e) => write(e.target.value)}
+        />
+      </label>
+      <label>
+        {s.scene ? '저장한 장면은 실행에서 직접 갱신하세요.' : '화면 크기'}
+        <select disabled={!!s.scene} value={width} onChange={(e) => size(Number(e.target.value))}>
+          {[...new Set([s.w, 390, 768, 1280])].map((w) => (
+            <option key={w} value={w}>
+              {w} px
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="hint">
+        다른 주소로 변경하면 해당 주소에서 화면을 다시 실행합니다. 같은 서버의 리소스만 표시해요.
+      </p>
+      <div className="footer">
+        <button
+          className="primary"
+          onClick={async () => {
+            if (p.origin !== address && !(await run('origin', { origin: address }, '주소 연결 중')))
+              return
+            if (!address && s.kind !== 'html') {
+              close()
+              return
+            }
+            if (s.scene) {
+              close()
+              return
+            }
+            if (await run('capture', { width }, '화면 가져오는 중')) close()
+          }}
+        >
+          {s.scene ? '연결 설정 저장' : '연결하고 화면 확인'}
+        </button>
+      </div>
+    </>
+  )
+}
+function Analytics() {
+  const { p, modalOpen, refresh } = useDesk(),
+    scan = p.scan
+  const files = Object.keys(scan.files)
+  return (
+    <>
+      <b>
+        {scan.framework} · {files.length}개 파일 · {scan.screens.length}개 화면 경로
+      </b>
+      <p>분석 시점 {stamp(scan.at)}</p>
+      {(scan.truncated || scan.skipped > 0) && (
+        <p className="warn">
+          일부 파일만 확인했어요. {scan.skipped}개 건너뜀 {scan.truncated && '· 분석 범위 상한 도달'}
+        </p>
+      )}
+      <p className="hint">
+        파일 경로, 화면 이름과 직접 참조를 분석합니다. 내 프로젝트는 앱을 다시 활성화하거나 작업 중
+        1분마다 새로 확인해요.
+      </p>
+      {!!scan.checklists?.length && (
+        <section className="projectLists">
+          <h4>문서에 기록된 작업표</h4>
+          <p className="hint">체크 표시만 집계합니다. 구현률과 동작 확인률에는 반영하지 않아요.</p>
+          {scan.checklists.map(({ file, done, total, pending }) => (
+            <details key={file}>
+              <summary>
+                <b>
+                  {done} / {total}
+                </b>{' '}
+                {file}
+              </summary>
+              {pending.map(({ line, text }) => (
+                <p key={line}>
+                  <small>{line}행</small> {text}
+                </p>
+              ))}
+              <button className="text" onClick={() => modalOpen('source', { file })}>
+                작업표 원문 보기
+              </button>
+            </details>
+          ))}
+        </section>
+      )}
+      <h4>최근 커밋</h4>
+      {scan.commits.length ? (
+        scan.commits.map((c) => <p key={c}>{c}</p>)
+      ) : (
+        <p className="hint">확인한 커밋 없음</p>
+      )}
+      <h4>기획 문서와 테스트</h4>
+      {files
+        .filter((k) => ['doc', 'test'].includes(scan.files[k].type))
+        .slice(0, 25)
+        .map((k) => (
+          <button key={k} className="fileline" onClick={() => modalOpen('source', { file: k })}>
+            <FileCode2 size={14} />
+            {k}
+          </button>
+        ))}
+      {!files.some((k) => ['doc', 'test'].includes(scan.files[k].type)) && (
+        <p className="hint">확인한 문서와 테스트 없음</p>
+      )}
+      {scan.todo.length > 0 && <h4>코드의 미완료 메모</h4>}
+      {scan.todo.map((m, i) => (
+        <button className="fileline" key={i} onClick={() => modalOpen('source', { file: m.file })}>
+          {m.text}
+        </button>
+      ))}
+      <h4>최근 작업</h4>
+      {p.activity.slice(0, 8).map((v, i) => (
+        <p key={i}>
+          {v.name && v.name + ' · '}
+          {displayHistory(v.label)} <small>{stamp(v.at)}</small>
+        </p>
+      ))}
+      <div className="footer">
+        <button className="secondary" onClick={() => refresh(false)}>
+          다시 분석
+        </button>
+      </div>
+    </>
+  )
+}
+function Find() {
+  const { p, modal, pick, close, modalOpen } = useDesk(),
+    [value, search] = useState('')
+  const items = [
+    ...p.screens.map((s) => ({ title: s.title, detail: s.url, screen: s.id })),
+    ...(modal.name === 'screenList'
+      ? []
+      : p.features.map((f) => ({ title: f.title, detail: f.condition, screen: f.screen, focus: f.id }))),
+  ]
+  const results = items.filter((m) =>
+    (m.title + ' ' + m.detail).toLowerCase().includes(value.toLowerCase()),
+  )
+  const jump = (t) => {
+    close()
+    pick(t.screen, t.focus, true)
+  }
+  return (
+    <>
+      <input
+        type="search"
+        aria-label="이름 검색"
+        placeholder="이름이나 경로를 입력하세요"
+        value={value}
+        onChange={(e) => search(e.target.value)}
+        onKeyDown={(e) => {
+          if (!e.nativeEvent.isComposing && e.key === 'Enter' && results[0]) jump(results[0])
+        }}
+      />
+      {results.map((m, i) => (
+        <button className="listitem" key={i} onClick={() => jump(m)}>
+          {m.focus ? <ScanLine size={16} /> : <PanelTop size={16} />}
+          <span>
+            {m.title}
+            <small>{m.detail}</small>
+          </span>
+        </button>
+      ))}
+      {!results.length && <p>검색 결과가 없어요.</p>}
+      <button className="text" onClick={() => modalOpen('screen')}>
+        <Plus size={15} />새 화면 추가
+      </button>
+    </>
+  )
+}
+function Live() {
+  const { s, run, close, error, busy } = useDesk(),
+    rect = useRef()
+  const bounds = () => {
+    const { x, y, width, height } = rect.current.getBoundingClientRect()
+    return { x, y, width, height }
+  }
+  const stop = () => {
+    window.aide.request('close')
+    close()
+  }
+  const [ready, show] = useState(false),
+    [title, name] = useState(''),
+    [saved, setSaved] = useState('')
+  const saveScene = async () => {
+    const result = await run('saveScene', { title }, '장면 저장 중')
+    if (result?.savedScene) {
+      setSaved(result.savedScene.title + ' 저장됨')
+      name('')
+    }
+  }
+  useEffect(
+    () =>
+      window.aide.onNavigate((action) => {
+        if (action === 'saveScene' && ready && !busy) saveScene()
+      }),
+    [ready, busy, title],
+  )
+  useEffect(() => {
+    let mounted = true
+    run('live', { bounds: bounds() }, '불러오는 중').then((r) => {
+      if (mounted && r) show(true)
+    })
+    const ro = new ResizeObserver(() => {
+      if (rect.current) window.aide.request('resize', { bounds: bounds() })
+    })
+    ro.observe(rect.current)
+    const key = (e) => {
+      if (e.key === 'Escape') stop()
+    }
+    window.addEventListener('keydown', key)
+    return () => {
+      mounted = false
+      ro.disconnect()
+      window.removeEventListener('keydown', key)
+      window.aide.request('close')
+    }
+  }, [])
+  return (
+    <div className="live">
+      <header>
+        <Play size={15} />
+        직접 써보기{' '}
+        <span className="ell" role="status">
+          {(ready && error) ||
+            saved ||
+            (s.scene ? '시작 화면에서 ' + s.title + ' 장면으로 이동하세요' : s.title)}
+        </span>
+        {ready && (
+          <>
+            <input
+              aria-label="장면 이름"
+              maxLength={60}
+              placeholder="장면 이름 (선택)"
+              value={title}
+              onChange={(e) => {
+                name(e.target.value)
+                setSaved('')
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && !busy) saveScene()
+              }}
+            />
+            <button
+              className="secondary"
+              disabled={!!busy}
+              onClick={saveScene}
+              title="실행을 유지하고 새 장면으로 저장"
+              aria-label="장면 추가"
+            >
+              <Plus size={15} /> 장면 추가 <kbd>⇧⌘S</kbd>
+            </button>
+            <button
+              className="primary"
+              disabled={!!busy}
+              onClick={async () => {
+                if (await run('keep', { replace: !!s.scene }, '화면 가져오는 중')) close()
+              }}
+            >
+              <Camera size={15} />
+              {s.scene ? '이 장면 갱신' : '이 화면 가져오기'}
+            </button>
+          </>
+        )}
+        <IconBtn label="실행 종료" icon={X} onClick={stop} />
+      </header>
+      <div className="liveArea" ref={rect} style={{ width: s.pic?.w || s.w, height: s.pic?.h || s.h }}>
+        {error ? (
+          <div>
+            <p>{error}</p>
+            <button className="secondary" onClick={stop}>
+              닫기
+            </button>
+          </div>
+        ) : (
+          <Spin />
+        )}
+      </div>
+    </div>
+  )
+}
+function Source() {
+  const { run, modal } = useDesk(),
+    [txt, update] = useState('')
+  useEffect(() => {
+    run('source', { file: modal.file }).then((r) => {
+      if (r) update(r.text)
+    })
+  }, [modal.file])
+  return (
+    <>
+      <b>{modal.file}</b>
+      <pre>{txt}</pre>
+    </>
+  )
+}
+function Diff() {
+  const { run, close, f, forecast, fileChanges, diffKey } = useDesk()
+  if (!fileChanges) return <p>변경안이 없어요.</p>
+  return (
+    <>
+      <p>적용하면 프로젝트의 아래 파일이 바뀝니다. 원본이 달라지면 적용을 중단해요.</p>
+      {forecast && f && (
+        <div className="forecast">
+          <strong>적용 전 · AI 예상 작업 진척</strong>
+          <p>{forecast.reason}</p>
+          <small>
+            제안은 집계에 포함되지 않아요. 적용 후 새로 나타난 요소나 검토한 코드, 동작 기록을 근거로
+            집계합니다.
+          </small>
+        </div>
+      )}
+      {fileChanges.map((c) => (
+        <div key={c.file}>
+          <h4>{c.file}</h4>
+          <pre>
+            {createTwoFilesPatch(c.file, c.file, c.before ?? '', c.after)
+              .split('\n')
+              .map((l, i) => (
+                <div
+                  className={l.startsWith('+') ? 'added' : l.startsWith('-') ? 'removed' : ''}
+                  key={i}
+                >
+                  {l}
+                </div>
+              ))}
+          </pre>
+        </div>
+      ))}
+      <div className="footer">
+        <button
+          className="text"
+          onClick={async () => {
+            if (await run('discard')) close()
+          }}
+        >
+          변경안 폐기
+        </button>
+        <button className="secondary" onClick={close}>
+          나중에
+        </button>
+        <button
+          className="primary"
+          onClick={async () => {
+            if (await run('apply', { diffKey }, '코드 적용 중')) close()
+          }}
+        >
+          변경안 적용
+        </button>
+      </div>
+    </>
+  )
+}
+function Version() {
+  const {
+    modal: { h },
+  } = useDesk()
+  return (
+    <div className="pair">
+      {[h.before, h.after].map((url, i) => (
+        <div key={i}>
+          <h4>변경 {i ? '후' : '전'}</h4>
+          <img className="versionImg" src={url} alt={i ? '변경 후' : '변경 전'} />
+        </div>
+      ))}
+    </div>
+  )
+}
+function Confirm() {
+  const { run, close } = useDesk()
+  return (
+    <>
+      <p>완료 조건과 이력을 보관하고 이번 목표에서 제외합니다. 목표 설정에서 복원할 수 있어요.</p>
+      <div className="footer">
+        <button className="secondary" onClick={close}>
+          취소
+        </button>
+        <button
+          className="primary"
+          onClick={async () => {
+            if (await run('remove', {}, '저장 중')) close()
+          }}
+        >
+          목표에서 제외
+        </button>
+      </div>
+    </>
+  )
+}
+export function Modals() {
+  const { modal, close, error, busy, progress } = useDesk()
+  if (modal.name === 'diff' && busy === '코드 적용 중') return null
+  if (modal.name === 'live') return <Live />
+  const [title, Comp, wide] = {
+    ledger: ['진척 판단 근거', EvidenceLedger, true],
+    feature: [modal.edit ? '기획·연결 수정' : '완료 조건 추가', Feature],
+    goals: ['이번 목표', Goals],
+    proof: ['동작 확인 기록', Proof],
+    screen: ['화면 추가', Screen],
+    analysis: ['프로젝트 분석', Analytics],
+    search: ['화면과 조건 검색', Find],
+    screenList: ['화면 선택', Find],
+    source: ['코드 확인', Source, true],
+    diff: ['코드 변경안', Diff, true],
+    version: ['화면 버전 비교', Version, true],
+    archive: ['목표에서 제외', Confirm],
+  }[modal.name]
+  return (
+    <Dialog key={modal.name} title={title} close={close} wide={wide}>
+      <div className="modalContent overflow">
+        <Comp />
+      </div>
+      {(error || busy) && (
+        <div className={'feedback ' + (error ? 'bad' : '')} role="status">
+          {error ? <TriangleAlert size={16} /> : <Spin />}
+          {error || progress || busy}
+          {busy.includes('AI') && <button onClick={() => window.aide.request('stop')}>중지</button>}
+        </div>
+      )}
+    </Dialog>
+  )
+}

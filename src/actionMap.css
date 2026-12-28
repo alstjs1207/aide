@@ -1,0 +1,591 @@
+.atlas-map .screenCard {
+  display: grid;
+  grid-template-columns: 87px minmax(0, 1fr);
+  grid-template-rows: 24px 1fr 19px 5px;
+  gap: 5px 12px;
+  padding: 10px;
+}
+.atlas-map .sceneArt {
+  grid-area: 1/1/-1/2;
+  background: #f4f0e8;
+}
+.atlas-map .artSize {
+  width: min(100%, calc(92px * var(--ar)));
+}
+.atlas-map .sceneHeading {
+  gap: 5px;
+}
+.atlas-map .sceneHeading strong {
+  font-size: 15px;
+}
+.atlas-map .sceneTrack {
+  margin: 0;
+}
+.sceneActions {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--brand-ink);
+  gap: 3px;
+}
+.atlas-map .atlasFloor {
+  --link-hot: #bc860b;
+  --link-normal: #aa9e8a;
+}
+.mapTrail {
+  font-weight: 650;
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.actExpand {
+  background: var(--brand-fill);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 7px 11px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.actExpand:hover {
+  background: var(--brand-fill-hover);
+}
+.actExpand span {
+  border-radius: 5px;
+  background: #ffffffa8;
+  padding: 1px 4px;
+}
+.actionMap {
+  min-height: 0;
+  flex: 1;
+  outline-offset: -3px;
+}
+.actionMap:focus {
+  outline: none;
+}
+.actionInner {
+  max-width: 1150px;
+  margin: auto;
+  padding: 18px 22px 24px;
+}
+.actionInner :is(h3, h4, p) {
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.actionHeading,
+.actionHeading h3,
+.actionPages,
+.actionLocation,
+.actionPosition,
+.actionStep h4,
+.actionCode h4,
+.actionControls,
+.actionPlan,
+.actionFoot,
+.actionRoutes,
+.actionWait {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.actionHeading {
+  margin-bottom: 15px;
+}
+.actionHeading h3 {
+  font-size: 14px;
+  margin-right: auto;
+  white-space: nowrap;
+}
+.actionHeading em,
+.actionCode h4 small {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 550;
+  color: var(--sub);
+}
+.actionHeading select {
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  width: clamp(125px, 28cqw, 264px);
+  background: white;
+}
+.actionPages {
+  font-size: 12px;
+  gap: 3px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.actionNetwork {
+  display: grid;
+  grid-template-columns: 45% 49%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+}
+.actionScene,
+.actionReport,
+.actionIn,
+.actionOut {
+  background: white;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 10px #44350a08;
+  min-width: 0;
+}
+.actionScene {
+  padding: 9px 9px 6px;
+}
+.actionPicture {
+  position: relative;
+  width: min(100%, calc(395px * var(--ratio)));
+  margin: auto;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.actionHot {
+  position: absolute;
+  border: 1.5px dashed #fff9dd;
+  box-shadow: 0 0 0 1px #3025137d;
+  border-radius: 7px;
+  padding: 0;
+}
+.actionHot:hover,
+.actionHot[aria-pressed='true'] {
+  border: 2px solid #ffdb58;
+  background: #ffcf4a29;
+  box-shadow: 0 0 0 2px #3727108c;
+}
+.actionHot span,
+.actionIn i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  font:
+    650 11px 'Inter Variable',
+    sans-serif;
+  color: #644915;
+  background: #fff5d7;
+}
+.actionHot span {
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  background: white;
+  box-shadow: 0 1px 4px #33241255;
+}
+.actionHot[aria-pressed='true'] span,
+.actionBranch[aria-pressed='true'] i {
+  background: var(--brand-fill);
+  color: var(--text);
+}
+.actionPosition,
+.actionLocation {
+  padding: 0 5px;
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.actionPosition {
+  margin: 11px 0 4px;
+}
+.actionPosition b {
+  font-size: 14px;
+  color: var(--text);
+}
+.actionLocation button,
+.actRetry,
+.actionFoot button,
+.actionStep button {
+  gap: 5px;
+  color: var(--brand-ink);
+  font-weight: 600;
+  padding: 4px;
+}
+.actionLocation button:hover,
+.actRetry:hover,
+.actionFoot button:hover,
+.actionStep button:hover {
+  background: var(--brand-soft);
+}
+.actionList {
+  display: grid;
+  gap: 14px;
+}
+.actionBranch {
+  width: 100%;
+  padding: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8% minmax(0, 1fr);
+  align-items: stretch;
+  text-align: left;
+  --join: #cfc6b5;
+}
+.actionBranch[aria-pressed='true'] {
+  --join: #ce9617;
+}
+.actionIn,
+.actionOut {
+  min-height: 78px;
+  padding: 11px 12px;
+  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.actionIn {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+}
+.actionIn > span {
+  min-width: 0;
+}
+.actionBranch b {
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 630;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.actionBranch small,
+.actionControls small,
+.actionStep small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.actionIn small,
+.actionStep small {
+  display: block;
+  margin-top: 4px;
+}
+.actionOut small {
+  font-size: 11px;
+}
+.actionBranch:hover .actionIn,
+.actionBranch[aria-pressed='true'] .actionIn {
+  border-color: #dea92c;
+  background: var(--brand-soft);
+}
+.actionBranch[aria-pressed='true'] .actionOut {
+  border-color: #d4b564;
+}
+.actionOut[data-live='true'] {
+  background: #edfaf4;
+  border-color: #b8e6d5;
+}
+.actionOut[data-live='true'] small {
+  color: #157055;
+}
+.actionBranch[aria-pressed='true'] .actionOut[data-live='true'] {
+  border-color: #2ea47f;
+}
+.actionArrow {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--join);
+  position: relative;
+}
+.actionArrow:before {
+  position: absolute;
+  content: '';
+  height: 1.5px;
+  left: 0;
+  right: 6px;
+  background: var(--join);
+}
+.actionBranch:before {
+  position: absolute;
+  content: '';
+  height: 1.5px;
+  right: 100%;
+  top: 50%;
+  background: var(--join);
+  width: 12.25%;
+}
+.actionReport {
+  padding: 16px 18px;
+  margin-top: 19px;
+}
+.actionControls {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.actionControls .traceGestures {
+  margin: 0 auto 0 0;
+  flex: 0 1 302px;
+}
+.actRetry,
+.actionFoot {
+  font-size: 12px;
+}
+.actionPlan {
+  background: var(--brand-soft);
+  border-radius: 9px;
+  color: var(--brand-ink);
+  padding: 9px 11px;
+  margin-top: 12px !important;
+  font-size: 13px;
+}
+.actionPlan b {
+  white-space: nowrap;
+}
+.actionWait {
+  justify-content: center;
+  color: var(--sub);
+  font-size: 13px;
+  padding: 30px 8px;
+}
+.actionSteps {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr 1.2fr;
+  margin: 20px 0;
+  gap: 24px;
+}
+.actionStep {
+  position: relative;
+  min-width: 0;
+}
+.actionStep h4,
+.actionCode h4 {
+  font-size: 13px;
+  color: #694e1b;
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+.actionStep h4:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: #eadbbb;
+}
+.actionStep:not(:last-child) h4:before {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 7px;
+  transform: rotate(45deg);
+  width: 6px;
+  height: 6px;
+  border: solid #c29c4f;
+  border-width: 1.5px 1.5px 0 0;
+}
+.actionStep p {
+  margin-top: 4px;
+}
+.actionStep strong {
+  font-weight: 570;
+}
+.actionStep:last-child h4 {
+  color: #146c53;
+}
+.actionStep:last-child h4:after {
+  background: #cce9df;
+}
+.actionCode {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.actionFiles,
+.actionRoutes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.actionFile,
+.actionRoutes button {
+  min-width: 0;
+  max-width: 100%;
+  background: #fff;
+  border: 1px solid var(--line);
+  gap: 6px;
+  font-size: 12px;
+  padding: 6px 8px;
+}
+.actionFile small {
+  font-size: 11px;
+  color: var(--brand-ink);
+  white-space: nowrap;
+}
+.actionFile small[data-live='true'] {
+  color: #136950;
+}
+.actionFile[aria-pressed='true'],
+.actionFile:hover,
+.actionRoutes button:hover {
+  background: #fff9e7;
+  border-color: #dbb34c;
+}
+.actionCode .excerpt {
+  user-select: text;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.actionCode .excerpt pre {
+  margin: 7px 0;
+  padding: 12px;
+  background: #f8f7f4;
+  max-height: 190px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font:
+    12px/1.7 Menlo,
+    monospace;
+  border-radius: 10px;
+}
+.actionRoutes {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.actionFoot {
+  justify-content: space-between;
+  margin-top: 15px;
+  color: var(--sub);
+}
+@container (max-width:810px) {
+  .actionInner {
+    padding: 14px;
+  }
+  .actionIn,
+  .actionOut {
+    padding: 9px 8px;
+    min-height: 66px;
+  }
+  .actionIn {
+    gap: 5px;
+  }
+  .actionList {
+    gap: 9px;
+  }
+  .actionReport {
+    padding: 13px;
+  }
+  .actionSteps {
+    gap: 16px;
+  }
+  .actionBranch b {
+    font-size: 12px;
+  }
+}
+@container (max-width:675px) {
+  .actionNetwork {
+    display: flex;
+    flex-direction: column;
+  }
+  .actionScene {
+    width: min(100%, 430px);
+  }
+  .actionList {
+    width: 100%;
+  }
+  .actionBranch:before {
+    display: none;
+  }
+  .actionControls .traceGestures {
+    flex-basis: 100%;
+  }
+  .actionSteps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .actionStep:last-child {
+    grid-column: 1/-1;
+  }
+  .actionHeading {
+    flex-wrap: wrap;
+  }
+  .actionPosition,
+  .actionFoot,
+  .actionLocation {
+    flex-wrap: wrap;
+  }
+}
+@container (max-width:510px) {
+  .atlas-map .atlasBar > strong:has(+ .actExpand) {
+    display: none;
+  }
+  .actExpand {
+    padding: 7px;
+  }
+  .actionInner {
+    padding: 12px;
+  }
+  .actionHeading select {
+    max-width: 44%;
+  }
+  .actionSteps {
+    grid-template-columns: 1fr;
+  }
+  .mapTrail {
+    display: none;
+  }
+}
+.actionHeading select {
+  border: 1px solid #ded8cd;
+  border-radius: 9px;
+  padding: 7px 10px;
+  box-shadow: 0 1px 3px #402a0008;
+}
+.actionPicture {
+  isolation: isolate;
+}
+.actionCode .excerpt pre > span {
+  display: block;
+}
+.actionCode .excerpt [data-highlight] {
+  background: #ffe7a4;
+  border-radius: 4px;
+}
+.actionChange strong {
+  font-weight: 630;
+  color: #14684d;
+}
+.actionChange span {
+  color: var(--sub);
+}
+.actionTimes p {
+  position: relative;
+  padding-left: 14px;
+}
+.actionTimes p:before {
+  content: '';
+  background: #d8a437;
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.actionTimes p:not(:last-child):after {
+  content: '';
+  position: absolute;
+  left: 2.5px;
+  top: 13px;
+  height: calc(100% - 2px);
+  border-left: 1px solid #ead7b0;
+}
+.actionTimes b {
+  font-weight: 650;
+  color: var(--brand-ink);
+  font-variant-numeric: tabular-nums;
+}
+.actionBranch .actionIn {
+  cursor: pointer;
+}

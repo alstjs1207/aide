@@ -1,0 +1,91 @@
+import { id } from './analyze.mjs'
+import { planningDocuments } from './planning-documents.mjs'
+
+// A heading alone is never a binding. Only explicitly scoped service plans participate.
+const documents = new WeakMap()
+function documentPlans(p) {
+  if (!p.scan || !p.root || p.offline) return []
+  if (!documents.has(p.scan)) {
+    const notes = []
+    for (const { title, body, file } of planningDocuments(p).planning) {
+      const [header, ...sections] = body.split(/^## +/m)
+      const screen = /^화면 · ([^\r\n]+)\r?$/m.exec(header)?.[1]?.trim()
+      if (!screen) continue
+      for (const part of sections) {
+        const [heading, line, ...content] = part.split(/\r?\n/)
+        const plan = content.join('\n').trim()
+        if (!heading || !line?.startsWith('관련 요소 · ') || !plan) continue
+        const elements = line
+          .slice('관련 요소 · '.length)
+          .split('|')
+          .map((v) => v.trim())
+          .filter(Boolean)
+        notes.push({ screen, title: title + ' · ' + heading.trim(), elements, plan, file })
+      }
+    }
+    documents.set(p.scan, notes)
+  }
+  return documents.get(p.scan)
+}
+
+export function screenPlans(p, s) {
+  if (!s) return []
+  const namesakes = p.screens.filter((page) => page.title === s.title)
+  const saved = (p.screenPlans || []).filter((v) => v.screen === s.title && v.url === s.url)
+  const original = namesakes.length === 1 ? documentPlans(p).filter((v) => v.screen === s.title) : []
+  return [
+    ...saved.filter(
+      (v) =>
+        v.screenId === s.id || (!v.screenId && namesakes.filter((x) => x.url === s.url).length === 1),
+    ),
+    ...original,
+  ]
+}
+
+export function saveScreenPlan(p, s, out, selection) {
+  const plan = out.plan?.trim().slice(0, 4000)
+  if (!plan) return
+  const title = out.title?.trim().slice(0, 90) || s.title + ' 기획'
+  const nodes = s.pic?.nodes || []
+  const requested = new Set(out.layout?.items || [])
+  const elements = new Set()
+  for (const { key, label } of nodes) {
+    if (!label) continue
+    const attached = selection === key + ' ' + label
+    const byId = key?.startsWith('#') && (attached || requested.has(key))
+    const ref = byId ? key : label
+    if (
+      !attached &&
+      !byId &&
+      !requested.has(label) &&
+      !(requested.size === 0 && label.length >= 3 && plan.includes(label))
+    )
+      continue
+    if (nodes.filter((node) => (byId ? node.key : node.label) === ref).length === 1) elements.add(ref)
+    if (elements.size === 40) break
+  }
+  const notes = (p.screenPlans ??= [])
+  const previous = notes.find(
+    (v) =>
+      !v.sources &&
+      v.screen === s.title &&
+      v.url === s.url &&
+      (!v.screenId || v.screenId === s.id) &&
+      v.plan === plan,
+  )
+  if (previous) {
+    previous.elements = [...new Set([...previous.elements, ...elements])].slice(0, 40)
+    return previous
+  }
+  const note = {
+    id: id(),
+    screenId: s.id,
+    screen: s.title,
+    url: s.url,
+    title,
+    plan,
+    elements: [...elements],
+  }
+  notes.unshift(note)
+  return note
+}

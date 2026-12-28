@@ -1,0 +1,474 @@
+[
+  {
+    "id": "89ccc988-1e41-4daa-a995-5bcd287fcfa6",
+    "title": "기획·정책 메뉴",
+    "condition": "상단 메뉴의 마일스톤과 프로젝트 사이에 ‘기획·정책’ 메뉴 추가 (개발 예정, 현재 미구현). 클릭하면 프로젝트 전체의 서비스 기획, 기능 명세, 운영 정책과 의사결정 이력을 확인하는 별도 페이지를 연다.",
+    "files": [
+      "index.html",
+      "TASKS.md"
+    ],
+    "check": "기획·정책 메뉴의 위치와 선택 후 결과를 실행 화면에서 확인하세요.",
+    "box": [
+      0.56875,
+      0.018421052631578946,
+      0.07109375,
+      0.038157894736842106
+    ],
+    "status": "build",
+    "url": "/",
+    "layout": {
+      "kind": "button",
+      "label": "기획·정책"
+    },
+    "sources": [
+      {
+        "file": "TASKS.md",
+        "line": 3
+      }
+    ],
+    "flow": {
+      "action": "프로젝트 연결 화면의 상단 메뉴에서 ‘마일스톤’과 ‘프로젝트’ 사이에 있는 ‘기획·정책’을 클릭합니다.",
+      "result": "별도 기획·정책 페이지로 전환해 프로젝트 전체의 서비스 기획을 카드로, 기능 명세와 의사결정 이력을 표로 표시하고, 운영 정책 목록에서는 현행 정책의 명칭·내용·적용 범위와 검토 중인 정책 제안을 ‘적용 중’과 ‘제안’으로 구분해 표시합니다.",
+      "exception": "등록된 현행 운영 정책이 없으면 ‘현재 적용 중인 정책’ 항목의 정책 상세 정보 대신 등록된 정책이 없다는 안내를 표시합니다."
+    }
+  },
+  {
+    "id": "846fdb7b-ee3a-4fe0-a590-dd643ee2a2f7",
+    "title": "프로젝트 연결 화면 열기",
+    "condition": "프로젝트 연결 제목과 저장소 연결, 폴더 추가, 최근 프로젝트 영역이 표시된다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "앱을 처음 열고 제목과 연결 수단, 최근 프로젝트 영역을 확인한다.",
+    "box": [
+      0.1328125,
+      0.14736842105263157,
+      0.7265625,
+      0.042105263157894736
+    ],
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "46e86152-4d45-453d-bd56-be0f959cf039",
+    "title": "프로젝트 폴더 추가",
+    "condition": "선택한 폴더의 파일과 화면 경로가 분석되고 첫 화면이 선택된다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "웹 프로젝트 폴더를 선택하고 분석 결과의 파일과 경로를 원본과 대조한다.",
+    "box": null,
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "0485af02-e03b-40e0-ba99-d8d121f6f1d9",
+    "title": "Git 저장소 연결",
+    "condition": "지정한 저장소와 브랜치를 가져오며 같은 저장소의 기존 폴더는 재사용하고 다른 폴더는 덮어쓰지 않는다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "접근 가능한 저장소를 연결한 뒤 같은 위치에서 다시 연결하고 다른 저장소와의 이름 충돌도 확인한다.",
+    "box": null,
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "0fbbb364-fc35-4621-b132-3846f2352576",
+    "title": "AI 계정 연결 상태 확인",
+    "condition": "선택한 Codex 또는 Claude의 인증 상태에 따라 사용 가능 여부와 연결 안내가 구분된다.",
+    "files": [
+      "desktop/providers.mjs",
+      "src/Modals.jsx",
+      "index.html"
+    ],
+    "check": "각 제공자의 로그인 상태와 로그아웃 상태에서 연결을 확인하고 CLI가 없는 경우 설치 안내를 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "156340bb-6fdb-41bb-a229-fa75b1091ef8",
+    "title": "새 프로젝트 자동 설정 시작",
+    "condition": "완료 조건이 없는 프로젝트에서 실행 화면 탐색과 AI 조건 설정을 거쳐 재검증 결과가 집계된다.",
+    "files": [
+      "src/Pages.jsx",
+      "desktop/automation.mjs",
+      "index.html"
+    ],
+    "check": "AI 연결 후 자동화 방식을 선택하고 진행 단계와 생성된 조건, 실행 검사 결과를 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "55e8920d-f6fc-4bfe-8377-4a3b5e8bc279",
+    "title": "AI 기능 제안 검토하기",
+    "condition": "기존 조건과 중복된 제안이 구분되고 유효한 코드 후보만 검토 대상으로 남는다.",
+    "files": [
+      "desktop/discovery.mjs",
+      "index.html"
+    ],
+    "check": "제안 검토 방식을 선택하고 기존 조건과 신규 제안, 코드 후보를 비교한 뒤 중복 항목의 채택을 시도한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "1daf214c-8350-4180-a52f-7172c31c20ed",
+    "title": "중단한 AI 분석 다시 시작",
+    "condition": "분석 중지 후 기존 프로젝트를 유지한 채 새 분석을 요청할 수 있다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "분석 도중 중지하고 동일 프로젝트에서 재시도해 새로운 분석 결과가 도착하는지 확인한다.",
+    "box": null,
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "2acfc27d-bc6e-46ed-a458-256959fc494d",
+    "title": "최근 프로젝트 작업 재개",
+    "condition": "앱을 다시 열어 기존 프로젝트를 선택하면 저장했던 목표와 조건, 검증 이력이 복원된다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "목표와 결과를 기록한 뒤 앱을 종료하고 최근 프로젝트에서 다시 열어 이전 기록과 비교한다.",
+    "box": null,
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "d9ad495c-1a22-4450-9bfe-b7dc17c5e9f4",
+    "title": "기능 맵에서 화면과 조건 선택",
+    "condition": "화면별 완료 조건과 상태가 표시되고 선택한 조건이 강조된다.",
+    "files": [
+      "src/Graphs.jsx",
+      "index.html"
+    ],
+    "check": "기능 맵을 열어 서로 다른 화면과 조건을 선택하고 해당 조건의 선택 표시가 바뀌는지 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "4ed2490d-bee9-46a8-958d-55aadf9ae673",
+    "title": "아키텍처에서 연결 파일 찾기",
+    "condition": "파일 경로 입력에 따라 검색 결과가 좁혀지고 파일 선택 시 기준 파일과 관련 조건이 바뀐다.",
+    "files": [
+      "src/Graphs.jsx",
+      "desktop/analyze.mjs",
+      "desktop/references.mjs",
+      "index.html"
+    ],
+    "check": "아키텍처를 열고 경로 일부를 입력한 뒤 연결 조건이 있는 파일을 선택해 기준 파일과 조건을 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "968cd373-d044-4950-bc02-b296fcf455fe",
+    "title": "마일스톤에서 진행 상태 확인",
+    "condition": "완료 조건이 상태별로 분류되고 전체 확인 수와 단계별 조건 수가 표시된다.",
+    "files": [
+      "src/Graphs.jsx",
+      "src/Atlas.jsx",
+      "index.html"
+    ],
+    "check": "마일스톤을 열고 서로 다른 상태의 조건이 해당 단계에 표시되는지 확인한 뒤 조건을 선택한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "6501dc59-52af-4c74-9aa1-7968ecebe61e",
+    "title": "마일스톤의 조건 배정 변경",
+    "condition": "선택한 조건이 기존 목표에서 빠지고 지정한 목표에 한 번만 배정된다.",
+    "files": [
+      "desktop/journey.mjs",
+      "src/GoalEditor.jsx",
+      "index.html"
+    ],
+    "check": "기존 조건을 새 목표로 옮긴 뒤 이전 목표의 조건 수 감소와 새 목표의 조건 수 증가를 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "d30079c0-7473-406e-abf3-17b99f1024ad",
+    "title": "프로젝트 목표로 조건 제안받기",
+    "condition": "입력한 목표로 조건 제안을 요청하고 AI 연결이 준비되지 않으면 설정 화면이 열린다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "목표를 입력해 제안을 요청하고 연결 상태에 따라 제안 결과 또는 설정 화면을 확인한다.",
+    "box": null,
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "2387434f-9a10-41e9-a1fc-d509478e6b37",
+    "title": "프로젝트 실행 화면 열기",
+    "condition": "지원하는 프로젝트의 실행 화면이 준비되고 자체 빌드에 실패하면 로컬 미리보기 연결 안내가 표시된다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "지원하는 웹 프로젝트를 열어 실행 화면을 확인하고 빌드할 수 없는 프로젝트에서 연결 안내를 확인한다.",
+    "box": null,
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "734fc10d-f87b-4fc3-8a6d-df975c187b05",
+    "title": "실행 중인 장면 저장과 재진입",
+    "condition": "실행 중 도달한 장면을 별도로 보관하고 다시 선택하면 해당 상태가 재현된다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "프로젝트 내부에서 상태를 변경하고 장면을 저장한 뒤 다른 화면으로 이동했다가 해당 장면을 다시 연다.",
+    "box": null,
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "720e139a-3d3a-46f2-a04a-9ae6b2f646c1",
+    "title": "시안 입력 결과 미리보기",
+    "condition": "시안 폼 제출 시 저장되지 않은 입력 결과가 표시되고 다시 입력하면 폼으로 돌아간다.",
+    "files": [
+      "src/Prototype.jsx",
+      "index.html"
+    ],
+    "check": "폼 시안에 값을 입력해 제출한 뒤 미리보기 안내를 확인하고 다시 입력을 선택한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "6acbf3a6-e0dd-49cb-8204-1a75f28a18c7",
+    "title": "AI 코드 변경안 미리보기",
+    "condition": "적용 전에 변경 대상 파일과 수정 전후 내용을 비교할 수 있으며 원본은 유지된다.",
+    "files": [
+      "index.html"
+    ],
+    "check": "AI에 코드 변경을 요청하고 적용 전에 변경안과 실제 프로젝트 파일을 비교한다.",
+    "box": null,
+    "status": "unknown",
+    "url": "/"
+  },
+  {
+    "id": "dff12fc0-3e48-48ce-9aa9-8876d04b871e",
+    "title": "검토한 변경안 적용",
+    "condition": "검토한 변경안과 현재 원본이 일치할 때만 파일을 수정하고 같은 변경안의 재적용을 차단한다.",
+    "files": [
+      "desktop/projects.mjs",
+      "desktop/agent.mjs",
+      "index.html"
+    ],
+    "check": "검토한 변경안을 적용해 파일 내용을 대조하고 동일 변경안을 다시 적용해 거부되는지 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "ff661864-8e3d-4e68-9888-a57d088a732e",
+    "title": "동작 확인 결과 기록",
+    "condition": "결과를 입력하고 통과 또는 실패로 저장하면 선택한 상태와 메모가 이력에 반영되고 확인 기록 탭이 열린다.",
+    "files": [
+      "src/Modals.jsx",
+      "desktop/projects.mjs",
+      "desktop/analyze.mjs",
+      "index.html"
+    ],
+    "check": "빈 메모에서 저장이 비활성인지 확인한 뒤 통과와 실패를 차례로 기록하고 최신 상태와 이전 이력을 비교한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "8de28fe8-0bfb-4eec-ba10-035fe43977a7",
+    "title": "완료 조건을 목표에서 제외",
+    "condition": "선택한 조건이 활성 목록에서 빠지고 기존 이력과 함께 보관된다.",
+    "files": [
+      "src/Modals.jsx",
+      "desktop/projects.mjs",
+      "desktop/analyze.mjs",
+      "index.html"
+    ],
+    "check": "일반 프로젝트의 조건을 제외하고 활성 조건 수가 감소하며 보관된 조건에 이전 이력이 남는지 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "86a80ce9-52d7-48b1-8cba-2209850fb109",
+    "title": "변경된 프로젝트 자동 재검증",
+    "condition": "저장된 조작을 다시 실행해 통과와 실패를 집계하고 로컬 화면이나 API를 확인할 수 없으면 해당 검사를 대기로 분류한다.",
+    "files": [
+      "desktop/automation.mjs",
+      "index.html"
+    ],
+    "check": "의도한 동작을 변경해 재검증하고 실패 수 증가를 확인한 뒤 필요한 로컬 API를 중단해 대기 수 증가와 이전 통과 보류를 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "ce9fd546-f07b-4381-9325-f374242df210",
+    "title": "Next.js 프로젝트 구조 분석",
+    "condition": "Next.js 프로젝트의 화면 제목과 직접 참조 파일, 테스트와 기획 문서가 구분되고 제외 대상은 분석 목록에 포함되지 않는다.",
+    "files": [
+      "desktop/analyze.mjs",
+      "test/core.test.mjs",
+      "test/fixtures.mjs",
+      "desktop/agent.mjs",
+      "desktop/store.mjs",
+      "index.html"
+    ],
+    "check": "화면과 참조 모듈, 테스트, 기획 문서 및 제외 대상이 있는 프로젝트를 분석해 분류와 목록을 대조한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "a9f4c15f-5cd2-440d-a588-c3a7bcdc2b98",
+    "title": "연결 파일 변경 후 검증 상태 갱신",
+    "condition": "관련 파일이 바뀐 조건은 재확인 상태로 전환되고 이전 메모가 유지되며 원본을 되돌려도 통과가 자동 복원되지 않는다.",
+    "files": [
+      "desktop/analyze.mjs",
+      "test/core.test.mjs",
+      "test/fixtures.mjs",
+      "desktop/agent.mjs",
+      "desktop/store.mjs",
+      "index.html"
+    ],
+    "check": "검증한 조건의 연결 파일을 바꿔 다시 분석하고 이력과 상태를 확인한 뒤 원본 복구 후 다시 분석한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "d7e24b80-486c-4823-8b7e-18d5db5c51ab",
+    "title": "프로젝트 밖의 변경안 차단",
+    "condition": "프로젝트 외부 경로나 보호 파일을 대상으로 하는 변경안은 준비 단계에서 거부된다.",
+    "files": [
+      "desktop/agent.mjs",
+      "desktop/analyze.mjs",
+      "index.html"
+    ],
+    "check": "외부 경로와 보호 파일을 대상으로 각각 변경안을 준비해 거부 여부를 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "834dec81-f83a-4026-9f4e-c0b05c3c0058",
+    "title": "모호하거나 원본이 달라진 변경안 거부",
+    "condition": "교체 위치가 여러 곳이거나 검토 후 대상 파일이 바뀌면 변경안이 거부되고 기존 파일 내용이 유지된다.",
+    "files": [
+      "desktop/agent.mjs",
+      "test/core.test.mjs",
+      "test/fixtures.mjs",
+      "desktop/analyze.mjs",
+      "desktop/store.mjs",
+      "index.html"
+    ],
+    "check": "중복 문자열을 대상으로 교체를 요청한 뒤 여러 파일의 변경안을 준비하고 그중 하나를 외부에서 수정해 적용을 시도한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "db0bf490-a563-4a4b-bd37-6b4555c0d822",
+    "title": "특수문자와 한글이 포함된 변경 적용",
+    "condition": "기존 파일을 수정하거나 새 파일을 만들 때 한글과 달러 기호가 포함된 교체 문자열이 그대로 기록된다.",
+    "files": [
+      "desktop/agent.mjs",
+      "test/core.test.mjs",
+      "test/fixtures.mjs",
+      "desktop/analyze.mjs",
+      "desktop/store.mjs",
+      "index.html"
+    ],
+    "check": "한글과 달러 기호가 포함된 변경안을 적용한 뒤 기존 파일과 새 파일의 내용을 예상 문자열과 비교한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "d1fb6518-fcd0-47be-98e2-9a7bb55153cd",
+    "title": "손상된 작업 기록 복구",
+    "condition": "기본 기록이 손상되면 정상 백업에서 복구하고 다시 저장해도 마지막 정상 백업을 유지한다.",
+    "files": [
+      "desktop/store.mjs",
+      "test/core.test.mjs",
+      "test/fixtures.mjs",
+      "desktop/analyze.mjs",
+      "desktop/agent.mjs",
+      "index.html"
+    ],
+    "check": "정상 백업이 있는 작업 기록의 기본 파일을 손상시킨 뒤 불러오기와 재저장을 수행해 복구 내용과 백업을 대조한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "70ed49be-3dda-4639-96a2-3e83cab7b69c",
+    "title": "동일 파일의 중복 변경 경로 차단",
+    "condition": "한 변경안 안에서 대소문자나 정규화 차이로 같은 파일을 가리키는 별도 경로가 거부된다.",
+    "files": [
+      "desktop/agent.mjs",
+      "index.html"
+    ],
+    "check": "동일 파일을 가리키는 표기가 다른 두 경로를 한 변경안에 넣고 준비 단계에서 거부되는지 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "5adf35f5-58e7-411f-8800-04a9b4bd0dee",
+    "title": "구현된 화면을 기존 계획에 연결",
+    "condition": "기존 임시 화면과 같은 경로의 HTML이 추가되면 화면 수와 식별자는 유지되고 실제 파일과 화면 유형이 갱신된다.",
+    "files": [
+      "desktop/analyze.mjs",
+      "test/core.test.mjs",
+      "test/fixtures.mjs",
+      "desktop/agent.mjs",
+      "desktop/store.mjs",
+      "index.html"
+    ],
+    "check": "임시 첫 화면이 있는 프로젝트에 해당 HTML을 추가하고 다시 분석해 화면 수, 식별자, 유형과 연결 파일을 비교한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "7e2805a3-6d6a-45e6-8d38-d5bba5496d44",
+    "title": "Vite 프로젝트 진입 화면 분류",
+    "condition": "Vite 프로젝트의 최초 소스 분석 결과에서 진입 화면이 웹 화면으로 분류된다.",
+    "files": [
+      "desktop/analyze.mjs",
+      "test/core.test.mjs",
+      "test/fixtures.mjs",
+      "desktop/agent.mjs",
+      "desktop/store.mjs",
+      "index.html"
+    ],
+    "check": "Vite 의존성과 HTML 진입점이 있는 프로젝트를 분석하고 자체 빌드 전 화면 유형을 확인한다.",
+    "box": null,
+    "status": "check",
+    "url": "/"
+  },
+  {
+    "id": "5547e511-9406-4715-a123-53631e607eab",
+    "title": "미구현 영역의 시각적 구분 개선",
+    "condition": "목표 시안의 미구현 버튼과 메뉴를 더 연하게 표시하고, 호버·키보드 포커스·선택 시 강조한다. 연결 화면은 배경이 은은하게 비치고 본문을 읽을 수 있어야 한다.",
+    "files": [
+      "src/progress.css",
+      "src/prototype.css"
+    ],
+    "check": "기본 45%, 호버·포커스·선택 65%, 페이지 배경 60%를 비교하고 실제 화면의 탭 전환과 현재 모드를 확인한다.",
+    "box": null,
+    "status": "verified",
+    "url": "/"
+  }
+]
