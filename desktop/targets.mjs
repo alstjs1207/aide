@@ -47,3 +47,43 @@ export function visibleTargets(bounds) {
     }))
     .sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])
 }
+
+// Text and small panels the list above leaves out, such as a caption in a span. They can be picked
+// for a conversation only. The analysis and the checks keep reading visibleTargets.
+export function visibleParts(bounds) {
+  const listed =
+    'button,a[href],input,textarea,select,[role=button],[role=tab],[role=menuitem],[role=img],[role=progressbar],[role=status],li,label,h1,h2,h3,img,video,strong[id],output,p'
+  const owner =
+    'button,a,select,label,textarea,[role=button],[role=tab],[role=menuitem],[contenteditable]'
+  const text = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())
+  const modal = document.querySelector('dialog:modal,[role=dialog][aria-modal=true]')
+  const found = []
+  for (const el of document.body.querySelectorAll('*')) {
+    if (found.length >= 160) break
+    if (el.matches(listed) || el.matches('script,style,template,noscript,option,br')) continue
+    if (el.parentElement.closest(owner + ',svg')) continue
+    if (modal?.checkVisibility() && !modal.contains(el)) continue
+    const panel = el.matches('aside,footer,figure,svg,[role=group],[role=region]')
+    // A styled word belongs to its sentence.
+    const word =
+      el.parentElement !== document.body &&
+      text(el.parentElement) &&
+      getComputedStyle(el).display.startsWith('inline')
+    if (!panel && (!text(el) || word)) continue
+    const box = bounds(el)
+    if (box[2] <= 8 || box[3] <= 8) continue
+    if (!el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) continue
+    const label = (el.getAttribute('aria-label') || el.innerText || el.id || el.localName)
+      .trim()
+      .replace(/\s+/g, ' ')
+      .slice(0, 65)
+    if (!label) continue
+    found.push({
+      box,
+      label,
+      tag: el.localName,
+      key: (el.id ? '#' + el.id : el.localName).slice(0, 100),
+    })
+  }
+  return found
+}

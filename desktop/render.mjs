@@ -1,5 +1,5 @@
 import { scanCollections, validSlot } from './collections.mjs'
-import { visibleTargets, viewportBox } from './targets.mjs'
+import { visibleParts, visibleTargets, viewportBox } from './targets.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { experimentEntry, mountFor } from './static-paths.mjs'
@@ -238,7 +238,11 @@ function instrument(html, s) {
     '<script>(()=>{const freeze=(' +
     String(installClock) +
     ')();' +
-    'const signal=(ok,geometry)=>{freeze();parent.postMessage({kind:"aide-render",ok,geometry},"*")};' +
+    'const signal=(ok,geometry)=>{let parts=[];try{if(ok)parts=(' +
+    String(visibleParts) +
+    ')(' +
+    String(viewportBox) +
+    ')}catch{}freeze();parent.postMessage({kind:"aide-render",ok,geometry:{...geometry,parts}},"*")};' +
     'addEventListener("load",async()=>{try{await ' +
     script +
     ';await new Promise(r=>setTimeout(r,90));signal(true,' +

@@ -36,10 +36,22 @@ function collectionTargets(raw, pic) {
   })
 }
 
+// Found again each time the scene is drawn, so older captures have them too.
+function pieces(raw, pic) {
+  if (!Array.isArray(raw)) return []
+  return raw.slice(0, 160).flatMap((part) => {
+    if (!Array.isArray(part?.box) || !part.box.every(Number.isFinite)) return []
+    const { tag, key, label } = part
+    if (![tag, key, label].every((v) => typeof v === 'string' && v && v.length <= 100)) return []
+    const box = bounded(part.box.map((v, i) => v / (i % 2 ? pic.h : pic.w)))
+    return box ? [{ box, tag, key, label }] : []
+  })
+}
+
 function measure(geometry, page, slots, item) {
-  if (!slots.length && item === 'null') return null
   return {
     item,
+    parts: pieces(geometry?.parts, page.pic),
     collection: bounded(geometry?.collection),
     targets: collectionTargets(geometry?.targets, page.pic),
     boxes: slots.map((_, i) => bounded(geometry?.boxes?.[i])),

@@ -117,28 +117,10 @@
 .picture .touchOutline {
   z-index: 5;
   pointer-events: none;
-  outline: 2px solid #f6a213;
-  box-shadow: 0 0 0 3px #ffffff80;
-  background: #ffce501c;
+  outline: 2.5px dashed var(--pick);
+  box-shadow: 0 0 0 2.5px var(--pick-gap);
+  background: #ffdf782b;
   border-radius: 3px;
-}
-.touchOutline i {
-  position: absolute;
-  left: -5px;
-  top: -5px;
-  background: white;
-  border: 1.5px solid #ee9800;
-  border-radius: 2px;
-  width: 9px;
-  height: 9px;
-}
-.touchOutline i:nth-child(even) {
-  left: auto;
-  right: -5px;
-}
-.touchOutline i:nth-child(n + 3) {
-  top: auto;
-  bottom: -5px;
 }
 .areaMenu {
   position: absolute;

@@ -2,7 +2,7 @@ import { Inspector } from './Inspector'
 import { Atlas } from './Atlas'
 import { List, Share2 } from 'lucide-react'
 import { Surface } from './Surface'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   ArrowRight,
   ChevronRight,
@@ -183,8 +183,11 @@ function Tree() {
   )
 }
 export function Graphs() {
-  const { view, f, s, pick, right } = useDesk()
+  const { view, f, s, pick, right, spot } = useDesk()
   const [list, setList] = useState(false)
+  useEffect(() => {
+    if (spot?.view === view) setList(false)
+  }, [spot])
   const [title, Icon, Graph] = {
     map: ['기능 맵', Workflow, FeatureMap],
     arch: ['아키텍처', Network, Arch],

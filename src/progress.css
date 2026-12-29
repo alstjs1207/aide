@@ -212,9 +212,10 @@
   display: block;
   cursor: move;
   touch-action: none;
-  border: 1px dashed var(--draft-line);
+  --guide: var(--new-ink);
+  border: 1px dashed var(--new-line);
   border-radius: 7px;
-  background: var(--paper);
+  background: #f1fbf6;
   min-height: 0;
   min-width: 0;
 }
@@ -233,7 +234,7 @@
   height: 16px;
   color: white;
   cursor: nwse-resize;
-  background: var(--brand-ink);
+  background: var(--new-line);
   border-radius: 5px;
 }
 .coords {
@@ -582,20 +583,20 @@
 
 :is(.picture, .positionPreview) .hot.blank.planned {
   --planned-alpha: 0.45;
-  --planned-edge: rgba(139, 103, 23, var(--planned-alpha));
-  background: rgba(255, 235, 171, var(--planned-alpha));
+  --planned-edge: rgba(20, 122, 94, var(--planned-alpha));
+  background: rgba(215, 243, 231, var(--planned-alpha));
   background-clip: padding-box;
   border-color: var(--planned-edge);
-  color: #8f713b;
+  color: #17654f;
   opacity: 0.9;
   animation: none;
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease, opacity 140ms ease;
 }
 :is(.picture, .positionPreview) .hot.blank.planned:is(:hover, :focus-visible, .on) {
   --planned-alpha: 0.65;
-  --planned-edge: rgba(128, 91, 15, var(--planned-alpha));
-  background-color: rgba(255, 218, 113, var(--planned-alpha));
-  color: #7b5818;
+  --planned-edge: rgba(15, 104, 79, var(--planned-alpha));
+  background-color: rgba(178, 233, 212, var(--planned-alpha));
+  color: #0f5a45;
   opacity: 0.95;
 }
 :is(.picture, .positionPreview) .hot.blank.planned .sketch {

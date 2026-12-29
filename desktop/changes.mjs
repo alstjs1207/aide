@@ -47,6 +47,10 @@ export class ChangeBook {
     const { changes, states, revisions, ...rest } = entry
     return { ...rest, files: changes.map((c) => c.file) }
   }
+  // The conditions the last applied change implemented.
+  recent(key) {
+    return (this.open(key).applied[0]?.states || []).map((s) => s.feature)
+  }
   // Called before the project files change. A failed apply removes its entry again.
   remember(key, f, changes, revisions = [], others = []) {
     const data = this.open(key)

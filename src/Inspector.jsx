@@ -32,6 +32,7 @@ import { useDesk, State, IconBtn, stamp, demoBase, Mark, displayProvider, displa
 import { canPreview, destinationSelection } from './Prototype'
 import { Interaction } from './Interaction'
 import { ChatModels } from './ChatModels'
+import { Answer } from './Places'
 import { ImagePanel } from './ImagePanel'
 import { EvidenceSummary } from './Evidence'
 import { RevisionList } from './Modals'
@@ -332,7 +333,7 @@ const ChatHistory = React.memo(function ChatHistory({ history }) {
         </div>
       ) : (
         <Assistant name={m.who === 'error' ? '변경안 오류' : 'Aide'}>
-          {m.text}
+          <Answer message={m} />
           {m.screenPlanId && <SavedPlan id={m.screenPlanId} />}
           {m.pending?.length > 0 && <PendingList titles={m.pending} />}
         </Assistant>

@@ -243,6 +243,11 @@ export function StageProgress() {
           )}
         </button>
       )}
+      {busy.includes('진척 분석') && (
+        <button className="text" onClick={() => window.aide.request('stop')}>
+          분석 중지
+        </button>
+      )}
       {edit && (
         <div className="phaseActions">
           <button className="text" onClick={reset} disabled={!!busy}>

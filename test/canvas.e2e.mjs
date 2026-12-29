@@ -177,7 +177,7 @@ desktop(
     cli.set({ wait: true })
     await click('AI로 진척 분석')
     await text('.estimateButton', '관련 파일')
-    await click('중지')
+    await click('분석 중지')
     await text('.toast.bad', '중지했어요')
     assert.deepEqual((await state()).features[0], f)
     await click('배점 조정')

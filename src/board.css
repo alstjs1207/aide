@@ -371,9 +371,10 @@
 .area:focus-visible,
 .highlight,
 .hot.on:not(.blank) {
-  background: #d8b14316;
-  outline: 1.7px solid #d3a627;
+  background: #ffdf781f;
+  outline: 2px dashed var(--pick);
   outline-offset: 0;
+  box-shadow: 0 0 0 2px var(--pick-gap);
 }
 .area:hover {
   pointer-events: auto;
@@ -382,30 +383,43 @@
   cursor: crosshair;
   background: transparent;
   outline: none;
+  box-shadow: none;
 }
 .hot:not(.blank):not(.on) {
-  outline: 1.5px solid transparent;
+  outline: 2px dashed transparent;
 }
 .hot:not(.blank):not(.on):hover {
-  outline-color: #d6ae3d;
-  background: #d5a7270c;
+  outline-color: var(--pick);
+  background: #ffdf7814;
+  box-shadow: 0 0 0 2px var(--pick-gap);
 }
 .hot.blank {
   gap: 5px;
   font-weight: 600;
-  border: 1.6px dashed #d9ac2e;
+  border: 1.6px dashed var(--new-line);
   border-radius: 12px;
-  color: var(--brand-strong);
-  background: #fffbf1;
+  color: var(--new-ink);
+  background: #f1fbf6;
   white-space: nowrap;
   overflow: hidden;
   font-size: 13px;
 }
 .hot.blank:hover {
-  background: #fef8e5;
+  background: #e2f6ed;
 }
 .highlight {
   pointer-events: none;
+}
+/* Passing over an element is a thinner hint than having picked it. */
+.area:hover,
+.hot:not(.blank):not(.on):hover {
+  outline-width: 1.5px;
+  box-shadow: 0 0 0 1.5px #35270659;
+}
+.highlight.drawn {
+  background: #d7f3e766;
+  outline-color: var(--new-line);
+  box-shadow: 0 0 0 2px #ffffffb8;
 }
 .suggestion {
   position: absolute;

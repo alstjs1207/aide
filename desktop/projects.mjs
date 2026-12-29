@@ -40,6 +40,7 @@ import { discover, discoveryKey, decisions } from './discovery.mjs'
 import { mergeMismatches, resolveMismatch, syncMismatches } from './mismatch.mjs'
 import { demoProject, decide, installRetry, demoCheck } from './demo.mjs'
 import { approves, converse, runChecks } from './chat.mjs'
+import { documentList, readPlaces, withoutMarks } from './places.mjs'
 import { applyChanges, prepare, infer } from './agent.mjs'
 import { ChangeBook, undoes } from './changes.mjs'
 import { applyRevisions, collectRevisions, revisable, undoRevisions } from './revisions.mjs'
@@ -429,6 +430,7 @@ export class Projects {
       text:
         '변경 사항을 적용했어요. ' +
         (s.error ? '미리보기를 다시 연결하고 동작을 확인하세요.' : '이제 실제 동작을 확인해 보세요.'),
+      links: [{ kind: 'condition', id: f.id }],
     })
   }
   async ai(p, f, a, signal) {
@@ -483,10 +485,13 @@ export class Projects {
     const fast = a.fast === true
     if (a.fast !== undefined && a.fast !== Boolean(this.connections.fast))
       throw Error('패스트 모드 설정이 변경됐어요. 연결을 다시 확인하세요.')
+    // Numbers in the reply refer to this list, so it is read once for the question and the answer.
+    const docs = ['chat', 'ask', 'edit'].includes(mode) ? documentList(planningDocuments(p)) : []
     const out = await infer({
       provider,
       model,
       fast,
+      where: { docs, recent: this.changes.recent(p.id) },
       p,
       mode,
       query,
@@ -499,6 +504,11 @@ export class Projects {
       progress: this.progress,
     })
     if (signal.aborted) throw Error('요청을 중지했어요.')
+    if (['chat', 'ask', 'edit'].includes(mode)) {
+      const { text, places } = readPlaces(p, out.reply.slice(0, 8000), docs)
+      Object.assign(out, { reply: text, places })
+      for (const key of ['title', 'plan', 'reason']) if (out[key]) out[key] = withoutMarks(out[key])
+    }
     if (mode === 'chat')
       return converse(this, p, f, row(p.screens, p.selected), out, query, selection, name, signal, add)
     if (mode === 'prototype') {
@@ -577,7 +587,13 @@ export class Projects {
     const messages = f ? f.messages : (row(p.screens, p.selected).messages ??= [])
     messages.push(
       { who: 'user', text: query, selection: picked },
-      { who: 'ai', text: out.reply, provider: name, ...(model ? { model } : {}) },
+      {
+        who: 'ai',
+        text: out.reply,
+        provider: name,
+        ...(model ? { model } : {}),
+        ...(out.places?.length && { places: out.places }),
+      },
     )
     if (mode === 'edit' && out.edits.length) {
       try {
@@ -1213,6 +1229,8 @@ export class Projects {
               files: changes.map((c) => c.file),
             })
           }
+          // The check results below list every condition of this change.
+          delete f.messages.at(-1).links
           f.messages.at(-1).text = '검토한 변경안을 적용했어요.'
           this.persist()
           await runChecks(this, checks, signal, f.messages, true)
@@ -1243,6 +1261,7 @@ export class Projects {
         messages.push({
           who: 'guide',
           text: '적용하기 전 코드로 되돌렸어요. ' + files.join(', '),
+          ...(target && { links: [{ kind: 'condition', id: target.id }] }),
         })
         break
       }

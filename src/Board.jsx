@@ -174,6 +174,15 @@ function ChatRegion({ draft, placement }) {
     </button>
   )
 }
+// Everything that can be picked lies in one stack, the smallest on top. The outline of a condition
+// that covers a whole panel must not cover the buttons inside it.
+const extent = ([, , w, h]) => Math.round(w * h * 1e5)
+const stacked = (layers) => [...layers].sort((a, b) => extent(b.box) - extent(a.box) || a.rank - b.rank)
+const within = ([x, y, w, h], [a, b, c, d]) => {
+  const cx = x + w / 2,
+    cy = y + h / 2
+  return cx >= a && cx <= a + c && cy >= b && cy <= b + d
+}
 function AreaMenu({ left, top, w, h, W, H }) {
   const { selection, inspectArea, busy, drafts, draftKey } = useDesk()
   const added = picksOf(drafts[draftKey]).some((m) => same(m.area, selection))
@@ -282,7 +291,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     return geometry.moved[index] || q.box
   }
   function click(node, e, feature, target) {
-    const index = target ? target.index : pic.nodes.indexOf(node)
+    const index = target ? (target.index ?? -1) : pic.nodes.indexOf(node)
     const original = pic.nodes[index]
     let box = target?.box || geometry?.moved[index] || normalized(node, pic)
     let sourceBox = original && normalized(original, pic)
@@ -328,14 +337,14 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
       key: node.key,
       box,
       index: original ? index : undefined,
-      ...(target && { collectionId: item.id, sourceBox }),
+      ...(target && collection && { collectionId: item.id, sourceBox }),
       touchPoint,
       pic: pic.src,
       tag: node.tag,
     }
     // With Shift or the command key held the element goes straight to the message, next to the
     // ones picked before it.
-    const add = (e.shiftKey || e.metaKey || e.ctrlKey) && !target && tab !== 'image'
+    const add = (e.shiftKey || e.metaKey || e.ctrlKey) && !(target && collection) && tab !== 'image'
     inspectArea(
       { ...area, featureId: feature?.id || match?.id, frameKind: kind },
       add ? 'chat' : undefined,
@@ -364,6 +373,53 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     (!selection.collectionId || selection.collectionId === item?.id) &&
     (!useCompare || !selection.frameKind || selection.frameKind === kind)
   const targets = collection ? (placed ? geometry.targets : []) : pic?.nodes
+  const pickable =
+    pic && active && (!preview || current.prototype.kind !== 'modal') && tool === 'pointer' && targets
+  // Behind an open dialog nothing can be seen or pressed.
+  const dialog = !collection && pic?.nodes?.find((n) => n.tag === 'dialog')
+  const behind = (node) =>
+    dialog &&
+    !node.inDialog &&
+    node !== dialog &&
+    extent(node.box) < extent(dialog.box) &&
+    within(node.box, dialog.box)
+  const areas = pickable
+    ? targets.flatMap((target, n) => {
+        const node = collection ? pic.nodes[target.index] || target : target
+        if (behind(node)) return []
+        const box = collection ? target.box : geometry?.moved[n] || normalized(node, pic)
+        return { rank: 0, box, node, target: collection ? target : null, key: 'n' + n }
+      })
+    : []
+  const parts =
+    pickable && tab !== 'image'
+      ? (geometry?.parts || []).map((part, n) => ({
+          // An element the analysis knows wins over a wrapper of the same size.
+          rank: -1,
+          box: part.box,
+          node: part,
+          target: part,
+          key: 'p' + n,
+        }))
+      : []
+  const conditions = goal
+    ? feats.flatMap((q) => {
+        if (!q.box || (preview && !q.layout?.anchor)) return []
+        if (collection ? q.id !== item.id || !placed : q.layout?.collection) return []
+        const blank = !pic || (visual(q) && !renderedBox(q, pic))
+        const slot = blank && q.layout?.anchor
+        const box = collection
+          ? placed
+          : slot
+            ? geometry?.boxes[slots.findIndex((s) => s.id === q.id)]
+            : movedBox(q)
+        return box ? { rank: 1, box, q, blank, slot, key: q.id } : []
+      })
+    : []
+  const layers = [
+    ...stacked([...areas, ...parts, ...conditions.filter((v) => !v.blank)]),
+    ...conditions.filter((v) => v.blank),
+  ]
   // Every element named in the message stays outlined while its name stands in the sentence.
   const marks =
     active && tab !== 'image'
@@ -405,87 +461,61 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
         ) : (
           <Empty page={page} active={active} />
         )}
-        {pic &&
-          active &&
-          (!preview || current.prototype.kind !== 'modal') &&
-          tool === 'pointer' &&
-          targets.map((target, n) => {
-            const node = collection ? pic.nodes[target.index] || target : target
+        {layers.map(({ node, target, key, q, blank, slot, box }) => {
+          if (!q)
             return (
               <button
-                key={n}
+                key={key}
                 className={
                   'area' + (node.tag === 'img' ? ' imageArea' : node.canvas ? ' canvasPoint' : '')
                 }
                 aria-label={'영역 선택 ' + node.label}
                 title={node.label}
-                style={pos(collection ? target.box : geometry?.moved[n] || normalized(node, pic))}
-                onClick={(e) => click(node, e, null, collection ? target : null)}
+                style={pos(box)}
+                onClick={(e) => click(node, e, null, target)}
               />
             )
-          })}
-        {goal &&
-          feats.map((q) => {
-            if (!q.box || (preview && !q.layout?.anchor)) return null
-            if (collection ? q.id !== item.id || !placed : q.layout?.collection) return null
-            const blank = !pic || (visual(q) && !renderedBox(q, pic))
-            const slot = blank && q.layout?.anchor
-            const box = collection
-              ? placed
-              : slot
-                ? geometry?.boxes[slots.findIndex((s) => s.id === q.id)]
-                : movedBox(q)
-            if (!box) return null
-            return (
-              <button
-                key={q.id}
-                title={q.title}
-                className={
-                  'hot ' +
-                  (slot ? 'navDraft ' : '') +
-                  (blank ? (q.layout ? 'blank planned ' : 'blank ') : '') +
-                  (q.id === f?.id && (!selection || preview) ? 'on' : '')
-                }
-                aria-label={q.title + ' 선택'}
-                style={pos(box)}
-                onClick={(e) => {
-                  const node =
-                    !blank &&
-                    pic.nodes.find((n) =>
-                      normalized(n, pic).every((v, i) => Math.abs(v - q.box[i]) < 0.001),
-                    )
-                  if (node) return click(node, e, q)
-                  if (!canPreview(q, page))
-                    return inspectArea({
-                      label: q.title,
-                      key: '완료 조건',
-                      box,
-                      pic: pic?.src,
-                      featureId: q.id,
-                      frameKind: kind,
-                    })
-                  pick(
-                    page.id,
-                    q.id,
-                    false,
-                    blank && canPreview(q, page) ? destinationSelection(q) : null,
+          return (
+            <button
+              key={q.id}
+              title={q.title}
+              className={
+                'hot ' +
+                (slot ? 'navDraft ' : '') +
+                (blank ? (q.layout ? 'blank planned ' : 'blank ') : '') +
+                (q.id === f?.id && (!selection || preview) ? 'on' : '')
+              }
+              aria-label={q.title + ' 선택'}
+              style={pos(box)}
+              onClick={(e) => {
+                const node =
+                  !blank &&
+                  pic.nodes.find((n) =>
+                    normalized(n, pic).every((v, i) => Math.abs(v - q.box[i]) < 0.001),
                   )
-                }}
-              >
-                {slot ? (
-                  <span>{q.layout.label}</span>
-                ) : (
-                  blank && q.layout && <Sketch layout={q.layout} />
-                )}
-                {blank && !q.layout && (
-                  <>
-                    <Plus size={16} />
-                    {p.demo && q === p.features[1] ? '다시 시도하기' : q.title}
-                  </>
-                )}
-              </button>
-            )
-          })}
+                if (node) return click(node, e, q)
+                if (!canPreview(q, page))
+                  return inspectArea({
+                    label: q.title,
+                    key: '완료 조건',
+                    box,
+                    pic: pic?.src,
+                    featureId: q.id,
+                    frameKind: kind,
+                  })
+                pick(page.id, q.id, false, blank && canPreview(q, page) ? destinationSelection(q) : null)
+              }}
+            >
+              {slot ? <span>{q.layout.label}</span> : blank && q.layout && <Sketch layout={q.layout} />}
+              {blank && !q.layout && (
+                <>
+                  <Plus size={16} />
+                  {p.demo && q === p.features[1] ? '다시 시도하기' : q.title}
+                </>
+              )}
+            </button>
+          )
+        })}
         {active && pic && !collection && !preview && !draft && tab !== 'image' && tool === 'pointer' && (
           <ReviewMarkers page={page} />
         )}
@@ -505,18 +535,10 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
         )}
         {selected && (
           <div
-            className="highlight touchOutline"
+            key={selection.located}
+            className={'highlight touchOutline' + (selection.located ? ' located' : '')}
             style={{ ...pos(selection.box), borderRadius: selection.ellipse ? '50%' : undefined }}
-          >
-            {!selection.ellipse && (
-              <>
-                <i />
-                <i />
-                <i />
-                <i />
-              </>
-            )}
-          </div>
+          />
         )}
         {marks.map(({ area: a }, n) => (
           <div className="highlight picked" style={pos(a.box)} key={n + ':' + a.box} />
@@ -567,7 +589,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
               setRect(null)
             }}
           >
-            {rect && <div className="highlight" style={pos(rect)} />}
+            {rect && <div className="highlight drawn" style={pos(rect)} />}
           </div>
         )}
       </div>
@@ -681,6 +703,8 @@ export function Board() {
     busy,
     selection,
     setSelection,
+    spot,
+    setSpot,
   } = useDesk()
   const showFlow = p.screens.length > 1 || p.features.some((q) => canPreview(q, s))
   const ref = useRef(),
@@ -704,6 +728,12 @@ export function Board() {
     shift([0, 0])
   }
   useLayoutEffect(reset, [s.id, mode])
+  // A link in an answer shows the whole screen again, however it was zoomed or moved.
+  useLayoutEffect(() => {
+    if (spot?.view !== 'board') return
+    reset()
+    setSpot(null)
+  }, [spot])
   const measure = (page) => [page.pic?.w || page.w, page.pic?.h || page.h]
   const [w, h] = measure(s)
   const fit = Math.max(

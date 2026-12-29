@@ -77,7 +77,11 @@ test('policy tables · shipping tiers, dependent item names, exact literals, no 
   assert.deepEqual(restored.screenPlans.at(-1).sources, fast.sources)
   write('rates.js', 'export const price=0')
   applyScan(p, await analyze(p.root))
-  assert.doesNotMatch(promptFor(p, 'chat', '비용 확인'), /배송 조건/)
+  // The old rule is not sent. Only where it is written, as something to check again.
+  const later = promptFor(p, 'chat', '비용 확인')
+  assert.ok(!later.includes(fast.plan.split('\n')[0]))
+  assert.doesNotMatch(later.replace(/"notesToRecheck":(\[\[.*?\]\])/, ''), /배송 조건/)
+  assert.match(later, /"notesToRecheck":\[\[2,"운영 정책",[^\]]*배송 조건/)
   assert.match(promptFor(p, 'chat', '비용 확인'), /직접 작성한 결정/)
 })
 

@@ -1,6 +1,6 @@
 import { needsReview } from '../desktop/review.mjs'
 import { ObservationShelf, ScreenChecks } from './ObservationHistory'
-import React, { useState, useMemo, useRef } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -596,7 +596,7 @@ function GoalInfo({ n, model, go, edit }) {
 }
 
 export function Atlas({ title, icon: Icon, switcher }) {
-  const { p, view, report, s, f, right, toggleRight, modalOpen, observations } = useDesk()
+  const { p, view, report, s, f, right, toggleRight, modalOpen, observations, spot, setSpot } = useDesk()
   const [expanded, expand] = useState(false)
   const [restore, targetRecord] = useState(null)
   const [file, selectFile] = useState('')
@@ -643,6 +643,21 @@ export function Atlas({ title, icon: Icon, switcher }) {
     expand(true)
     return true
   }
+  // Opened from a link in an answer: select what it names, and its control when it has one.
+  useEffect(() => {
+    if (spot?.view !== view) return
+    setSpot(null)
+    if (!spot.id) return
+    const node = map
+      ? model.nodes.find((x) => x.id === spot.id)
+      : model.nodes.find((x) => !x.root && x.items?.some((item) => item.id === spot.id))
+    if (!node) return
+    if (map && actions && targets.get(node.id)?.some((t) => t.index === spot.index))
+      return void openActions(node.id)
+    expand(false)
+    choose(node.id)
+    aim({ id: node.id })
+  }, [spot])
   const mode = current ? 'file' : view
   const storage = current ? 'file:' + file : map ? 'map-wide' : view
   const go = (id, locate = false) => {

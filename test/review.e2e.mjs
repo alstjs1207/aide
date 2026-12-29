@@ -69,6 +69,12 @@ desktop(
     await click('검증', page.locator('.inspector'))
     await text('.reviewDetail', '사용자 확인 중')
     await page.locator('.reviewMark').waitFor()
+    // Its outline lets the element through. Only the badge opens the check.
+    await click('대화')
+    await page.locator('.reviewMark span').click()
+    await text('.reviewDetail', '사용자 확인 중')
+    await page.getByRole('button', { name: '영역 선택 푸시 알림', exact: true }).click({ timeout: 4000 })
+    await page.locator('.touchOutline').waitFor()
     await click('로컬 화면 실행')
     await page.getByRole('button', { name: '이 화면 가져오기' }).waitFor()
     assert.equal(

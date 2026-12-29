@@ -16,6 +16,7 @@ export async function reviewChat(service, p, f, intent, text, signal) {
       text:
         '확인할 기능을 하나 골라 이름과 함께 다시 요청하세요. ' +
         intent.choices.map((x) => x.title).join(' · '),
+      links: intent.choices.map(({ id }) => ({ kind: 'condition', id })),
     })
     return
   }

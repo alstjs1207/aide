@@ -49,7 +49,8 @@ desktop(
       }))
       assert.ok(box.y >= header.y + header.height && box.y < height / 4)
       assert.ok(Math.abs(box.x + box.width / 2 - width / 2) < 1)
-      assert.equal(background, 'rgb(255, 223, 120)')
+      assert.equal(background, 'rgb(255, 242, 197)')
+      assert.equal(await notice.getByRole('button').count(), 0)
       assert.equal(color, 'rgb(53, 39, 6)')
     }
     await checkNotice()
@@ -58,7 +59,7 @@ desktop(
     await checkNotice()
     assert.match(cli.last().raw, /#buy Buy/)
     assert.match((await ipc('boot')).error, /진행 중/)
-    await click('중지', notice)
+    await click('생성 중지')
     await text('.toast.bad', '중지했어요')
     assert.equal(await notice.count(), 0)
     assert.equal(await input.inputValue(), '@Buy 이 영역 설명해줘')

@@ -478,8 +478,8 @@
   z-index: 2;
 }
 .picture .area.imageArea:hover {
-  background: #c79d251c;
-  outline: 2px solid #c79c24;
+  background: #ffdf782b;
+  outline: 2px dashed var(--pick);
 }
 .picture .hot.blank {
   z-index: 3;

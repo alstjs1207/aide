@@ -1,6 +1,6 @@
 import { PolicySource } from './PolicySource'
 import { MismatchNotice, decided } from './Mismatch'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useDesk, State, stamp, Spin } from './ui'
 import './planning.css'
 
@@ -9,7 +9,7 @@ const decisionLabel = '기획에 결정을 저장했어요.'
 
 function Document({ document }) {
   return (
-    <details className="planningDocument">
+    <details className="planningDocument" data-place={'document:' + document.file}>
       <summary>{document.title}</summary>
       <small>{document.file}</small>
       <div className="planningBody">{document.body}</div>
@@ -30,7 +30,7 @@ function FeatureTable({ features, documents }) {
       </thead>
       <tbody>
         {features.map((f) => (
-          <tr key={f.id}>
+          <tr key={f.id} data-place={'spec:' + f.id}>
             <th scope="row">{f.title}</th>
             <td>
               {f.condition}
@@ -108,8 +108,11 @@ function DecisionTable({ features, documents, mismatches }) {
 }
 
 export function Planning() {
-  const { p } = useDesk()
-  const [section, setSection] = useState(sections[0])
+  const { p, spot, setSpot } = useDesk()
+  const target = useRef(spot?.view === 'planning' ? spot : null)
+  const panel = useRef()
+  const [missing, miss] = useState(false)
+  const [section, setSection] = useState(target.current?.section || sections[0])
   const [result, setResult] = useState(null)
   useEffect(() => {
     let active = true
@@ -125,6 +128,20 @@ export function Planning() {
       active = false
     }
   }, [p.id])
+  // Opened from a link in an answer: unfold the entry it names and bring it into view.
+  useEffect(() => {
+    const key = target.current?.key
+    if (!key || !result) return
+    target.current = null
+    setSpot(null)
+    const entry = [...panel.current.querySelectorAll('[data-place]')].find(
+      (el) => el.dataset.place === key,
+    )
+    if (!entry) return miss(true)
+    if (entry.tagName === 'DETAILS') entry.open = true
+    entry.classList.add('located')
+    entry.scrollIntoView({ block: 'center' })
+  }, [result])
 
   const docs = result?.documents
   const policies = p.screenPlans?.filter((n) => n.sources) || []
@@ -138,14 +155,22 @@ export function Planning() {
             className="secondary"
             key={title}
             aria-pressed={section === title}
-            onClick={() => setSection(title)}
+            onClick={() => {
+              miss(false)
+              setSection(title)
+            }}
           >
             {title}
           </button>
         ))}
       </div>
       <MismatchNotice />
-      <section className="planningPanel" aria-label={section}>
+      {missing && (
+        <p className="hint" role="status">
+          답변에 나온 항목을 찾지 못해 분류만 열었어요. 이름이나 파일이 바뀌었을 수 있어요.
+        </p>
+      )}
+      <section className="planningPanel" aria-label={section} ref={panel}>
         {!result ? (
           <p role="status">
             <Spin /> 프로젝트 기록을 읽는 중
@@ -166,7 +191,7 @@ export function Planning() {
                 {p.screenPlans
                   ?.filter((n) => !n.sources)
                   .map((note) => (
-                    <details className="planningDocument" key={note.id}>
+                    <details className="planningDocument" key={note.id} data-place={'note:' + note.id}>
                       <summary>
                         {note.screen} · {note.title}
                       </summary>
@@ -229,7 +254,7 @@ export function Planning() {
                     </div>
                   )}
                   {policies.map((note) => (
-                    <details className="planningDocument" key={note.id}>
+                    <details className="planningDocument" key={note.id} data-place={'note:' + note.id}>
                       <summary>
                         {note.screen} · {note.title}
                       </summary>

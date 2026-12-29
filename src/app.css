@@ -26,6 +26,11 @@
   --brand-soft: #fff9e8;
   --brand-shell: #fff3cd;
   --brand-mint: #d7f3e7;
+  /* What is picked is butter yellow, what is being added is mint. */
+  --pick: var(--brand-fill);
+  --pick-gap: #3527068c;
+  --new-line: #2aa583;
+  --new-ink: #0f5a45;
   --hover: #f7f3e9;
   --shadow: 0 1px 3px #4d3d200c, 0 5px 16px #4940310b;
   --titlebar-height: 56px;
@@ -563,9 +568,9 @@ i.online {
 .toast.aiProgress {
   top: calc(var(--titlebar-height) + var(--head) + 10px);
   bottom: auto;
-  background: var(--brand-fill);
+  background: var(--brand-tint);
   color: var(--brand-on-fill);
-  padding: 7px 8px 7px 15px;
+  padding: 9px 15px;
   font-size: 13.5px;
   font-weight: 560;
   box-shadow:
@@ -574,16 +579,6 @@ i.online {
 }
 .toast.aiProgress .spinning {
   flex: none;
-}
-.toast.aiProgress button {
-  margin-left: 4px;
-  padding: 6px 11px;
-  background: var(--brand-soft);
-  font-size: 13px;
-  text-decoration: none;
-}
-.toast.aiProgress button:hover {
-  background: white;
 }
 .warning {
   min-height: 37px;

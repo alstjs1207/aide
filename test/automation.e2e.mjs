@@ -259,7 +259,7 @@ desktop(
     await click('폴더 추가')
     await click('폴더 선택')
     await page.locator('.autoStage').waitFor()
-    await click('중지', page.locator('.toast'))
+    await click('설정 중지', page.locator('.autoStage'))
     await page.locator('.toast.bad').waitFor()
     assert.equal((await state()).features.length, 0)
     cli.set({ answer })

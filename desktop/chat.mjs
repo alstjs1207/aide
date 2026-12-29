@@ -12,7 +12,9 @@ import { prototypeFor } from './prototype.mjs'
 const clean = (v, n = 800) => v?.trim().slice(0, n) || ''
 const group = (p, f) =>
   p.features.filter((v) => v === f || (f?.chatGroup && v.chatGroup === f.chatGroup))
-const guide = (messages, text) => messages.push({ who: 'guide', text })
+const pointers = (features) => features.map(({ id }) => ({ kind: 'condition', id }))
+const guide = (messages, text, links = []) =>
+  messages.push({ who: 'guide', text, ...(links.length && { links }) })
 const approval =
   /^(?:(?:이|해당|지금|그대로|검토한)\s*)?(?:(?:변경안|변경\s*사항|코드|수정안)(?:을|를)?\s*)?적용(?:하고\s*(?:실행\s*)?(?:검증|확인|테스트)(?:까지|도)?)?(?:해\s*(?:줘|주세요|줘요)?|하자|해주세요)?[.!]*$/u
 export const approves = (text) => approval.test(text.trim())
@@ -438,6 +440,7 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
             ') 때문에 화면 검사를 마치지 못했어요.'
           : '') +
         (refused.size ? '\n근거로 쓰지 못한 단위 테스트: ' + [...refused].slice(0, 2).join(' / ') : ''),
+      pointers(results.map((r) => r.f)),
     )
     if (p.automation && units?.length && results.some((r) => r.unit))
       p.automation.audit = { ...p.automation.audit, ...unitSummary(units) }
@@ -490,7 +493,8 @@ export async function converse(service, p, f, s, out, query, selection, name, si
   if (action !== 'record' && out.reply.trim())
     messages.push({
       who: 'ai',
-      text: clean(out.reply, 8000),
+      text: out.reply,
+      ...(out.places?.length && { places: out.places }),
       provider: name,
       ...(service.connections?.model ? { model: service.connections.model } : {}),
     })
@@ -513,7 +517,11 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     return result
   }
   if (action === 'register' && f) {
-    guide(messages, '이미 등록된 조건이에요. 이 조건의 시안을 만들거나 구현을 요청할 수 있어요.')
+    guide(
+      messages,
+      '이미 등록된 조건이에요. 이 조건의 시안을 만들거나 구현을 요청할 수 있어요.',
+      pointers([f]),
+    )
     return result
   }
   if (action === 'record') {
@@ -530,13 +538,14 @@ export async function converse(service, p, f, s, out, query, selection, name, si
       f.plan = [f.plan, plan].filter(Boolean).join('\n')
       if (f.status === 'verified') f.status = 'stale'
       record(p, f, '기획에 결정을 저장했어요.', { note: plan })
-      guide(messages, '「' + f.title + '」의 기획과 결정에 저장했어요.\n' + plan)
+      guide(messages, '「' + f.title + '」의 기획과 결정에 저장했어요.\n' + plan, pointers([f]))
     } else {
       const note = saveScreenPlan(p, s, out, selection)
       messages.push({
         who: 'guide',
         text: '기획에 저장했어요.\n기획·정책 → 서비스 기획 → ' + note.screen + ' · ' + note.title,
         screenPlanId: note.id,
+        links: [{ kind: 'note', id: note.id }],
       })
     }
     return result
@@ -561,7 +570,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
       }
       created = true
       messages = f.messages
-      guide(messages, '완료 조건 ' + group(p, f).length + '개를 등록했어요.')
+      guide(messages, '완료 조건 ' + group(p, f).length + '개를 등록했어요.', pointers(group(p, f)))
     } else return result
   }
   if (!created && action === 'plan') {

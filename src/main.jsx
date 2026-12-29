@@ -6,6 +6,7 @@ import { Elapsed, rememberDuration } from './Work'
 import React, { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react'
 import { CanvasCache } from './canvasCache.mjs'
 import { insert, single } from './attachments.mjs'
+import { locateElement, noteSection } from '../desktop/place-targets.mjs'
 import { createRoot } from 'react-dom/client'
 import {
   PanelLeft,
@@ -32,7 +33,19 @@ import {
   Settings,
   CloudOff,
 } from 'lucide-react'
-import { Desk, State, useDesk, Mark, Jelly, IconBtn, Summary, Spin, forScreen, EvidenceLink } from './ui'
+import {
+  Desk,
+  State,
+  useDesk,
+  Mark,
+  Jelly,
+  IconBtn,
+  Summary,
+  Spin,
+  forScreen,
+  EvidenceLink,
+  normalized,
+} from './ui'
 import { Board } from './Board'
 import { Graphs } from './Graphs'
 import { Inspector } from './Inspector'
@@ -299,6 +312,9 @@ function AutoStage({ name, text, job }) {
         ))}
       </ol>
       <Elapsed job={job} />
+      <button className="text" onClick={() => api.request('stop')}>
+        설정 중지
+      </button>
       <small>원본 파일을 유지하며 격리된 환경에서 확인합니다. 다른 메뉴를 봐도 계속 진행돼요.</small>
     </section>
   )
@@ -322,6 +338,8 @@ function App() {
   const [tool, setTool] = useState('pointer'),
     [mode, setMode] = useState('goal')
   const [studio, setStudio] = useState(null)
+  // The place a link in an answer opened last. Each view takes the one meant for it once.
+  const [spot, setSpot] = useState(null)
   const active = connections.provider
   const auth = {
     ...connections.accounts[active],
@@ -686,6 +704,64 @@ function App() {
     )
       await run('capture', {}, '화면 불러오는 중')
   }
+  // Follow a link in an answer. The message being written moves along with the selection.
+  async function goPlace(to) {
+    if (blocker.current) return
+    const { kind, id } = to
+    const go = async (screen, focus, area) => {
+      const from = draftKey(p)
+      const next = draftKey({ ...p, selected: screen, focus })
+      await pick(screen, focus, true, area)
+      if (from !== next)
+        setDrafts((prev) => {
+          if (!prev[from]?.text || prev[next]?.text) return prev
+          const { [from]: moved, ...rest } = prev
+          return { ...rest, [next]: moved }
+        })
+      setSpot({ view: 'board' })
+    }
+    const page = p.screens.find((x) => x.id === id)
+    const index = to.name && page ? locateElement(page, to) : -1
+    const node = page?.pic?.nodes?.[index]
+    const area = node && {
+      label: node.label,
+      key: node.key,
+      box: normalized(node, page.pic),
+      index,
+      pic: page.pic.src,
+      tag: node.tag,
+      frameKind: 'current',
+      located: Date.now(),
+    }
+    if (kind === 'condition') {
+      const feature = p.features.find((x) => x.id === id)
+      if (!feature) return
+      await go(feature.screen, id)
+      setMode('goal')
+      setTab('plan')
+    } else if (kind === 'screen' || kind === 'element') {
+      if (!page) return
+      await go(id, null, area)
+      setMode('current')
+      if (kind === 'element' && !area) notify('「' + to.name + '」 위치가 바뀌어 화면만 열었어요.')
+    } else if (kind === 'map' || kind === 'goal') {
+      navigate(null)
+      setRight(true)
+      if (area) setSelection(area)
+      setSpot({ view: kind === 'map' ? 'map' : 'tree', id, index: area ? index : -1 })
+      setView(kind === 'map' ? 'map' : 'tree')
+    } else if (kind === 'file') modalOpen('source', { file: to.file })
+    else {
+      const note = kind === 'note' && p.screenPlans?.find((n) => n.id === id)
+      if (kind === 'note' && !note) return
+      setSpot({
+        view: 'planning',
+        section: note ? noteSection(note) : kind === 'spec' ? '기능 명세' : to.section,
+        key: kind + ':' + (id || to.file),
+      })
+      navigate('planning')
+    }
+  }
   const connect = () => navigate('projects')
   const analyzeProject = (force = false) =>
     run('discover', { provider: active, force }, 'AI가 기능을 분석하는 중')
@@ -800,6 +876,9 @@ function App() {
     fail,
     run,
     pick,
+    goPlace,
+    spot,
+    setSpot,
     changeThread,
     inspectArea,
     drafts,
@@ -853,7 +932,6 @@ function App() {
           {busy ? <Spin /> : error ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}
           {error || progress || busy || tip}
           {!error && aiBusy && !(job?.op === 'automate' && view === 'board') && <Elapsed job={job} />}
-          {aiBusy && <button onClick={() => api.request('stop')}>중지</button>}
           {error && <button onClick={() => fail('')}>닫기</button>}
         </div>
       )}
