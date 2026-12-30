@@ -108,7 +108,7 @@ desktop(
     await click('이 영역에 완료 조건 추가')
     await dialog.locator('.primary').click()
     await done()
-    await page.locator('.sidebar .navrow[title="/status.html"]').click()
+    await page.locator('.sidebar .navrow[data-screen="/status.html"]').click()
     await click('영역 선택 Success')
     await click('대화에 추가')
     await click('이 영역에 완료 조건 추가')

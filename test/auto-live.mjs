@@ -13,6 +13,7 @@ const output = process.env.AIDE_REPORT || '.tmp/v17'
 fs.mkdirSync(output, { recursive: true })
 const { app, page, errors } = await launch(data, { cli: null })
 const button = (name, scope = page) => scope.getByRole('button', { name, exact: true }).first()
+const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const click = async (name, scope) => button(name, scope).click()
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const status = () => page.evaluate(() => window.aide.request('boot'))
@@ -186,7 +187,7 @@ try {
     p.features.find((f) => f.autoTest?.rules.some((r) => r.kind === 'increase') && f.proof?.pass) ||
     p.features.find((f) => f.proof?.pass)
   assert.ok(item)
-  await click(item.title + ' 판단 근거', page.locator('.sidebar'))
+  await click(new RegExp(' · ' + escaped(item.title) + ' 판단 근거 보기$'), page.locator('.sidebar'))
   await page.locator('dialog[open] .ledgerFormula').waitFor()
   await shot('evidence')
   await click('닫기', page.locator('dialog[open]'))
@@ -230,7 +231,7 @@ try {
   for (const f of p.features) {
     if (!f.supplement || modes.has(f.supplement.kind)) continue
     modes.add(f.supplement.kind)
-    await click(f.title + ' 판단 근거', page.locator('.sidebar'))
+    await click(new RegExp(' · ' + escaped(f.title) + ' 판단 근거 보기$'), page.locator('.sidebar'))
     await page.locator('.ledgerDetail').waitFor()
     if (f.proof?.pass)
       assert.ok((await page.locator('.ledgerDetail').innerText()).includes(f.proof.method))

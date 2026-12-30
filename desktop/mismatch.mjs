@@ -2,7 +2,8 @@ import { maxText, maxCount, patterns } from './limits.mjs'
 import { hash, id, needsRecheck, readText, record, relocate } from './analyze.mjs'
 import { choiceBlocked, isOpen, openMismatches } from './mismatch-rules.mjs'
 import { recordImplementation, sourceRange } from './evidence.mjs'
-import { canonical } from './planned.mjs'
+import { canonical, formerCanonical } from './planned.mjs'
+import { numbersIn } from './readings.mjs'
 import { secret } from './discovery.mjs'
 
 // A plan and its code disagree. Neither side becomes a completion condition
@@ -15,12 +16,30 @@ const clean = (value, max) =>
     .trim()
     .replace(/\s+/g, ' ')
     .slice(0, max)
-export const plain = (line) =>
-  line
-    .replace(/^\s*(?:[-*+>]|\d+[.)]|#{1,6})\s+/, '')
-    .replace(/[`*_~]/g, '')
+// Takes the formatting away and nothing else. A mark between digits or inside a name belongs to
+// what the sentence says: 1~200, 3*4, MAP_KEY. Text in backticks is kept as written.
+const marker = /^\s*(?:[-*+>]|\d+[.)]|#{1,6})\s+/
+const emphasis = [
+  /(?<!\*)\*\*(?=\S)(.+?)(?<=\S)\*\*(?!\*)/g,
+  // __init__ is a name, not a word in bold.
+  /(?<![\p{L}\p{N}_])__(?=\S)(?![a-z_]+__)(.+?)(?<=\S)__(?![\p{N}_a-z])/giu,
+  /~~(?=\S)(.+?)(?<=\S)~~/g,
+  /(?<![\p{L}\p{N}*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\p{N}*])/gu,
+  /(?<![\p{L}\p{N}_])_(?=[^\s_])(.+?)(?<=[^\s_])_(?![\p{N}_a-z])/giu,
+]
+export const plain = (line) => {
+  const kept = []
+  let text = line
+    .replace(marker, '')
+    .replace(/(`+)(.+?)\1/g, (_, ticks, code) => '\u0000' + (kept.push(code.trim()) - 1) + '\u0001')
+  for (const mark of emphasis) text = text.replace(mark, '$1')
+  // Half of a pair is left when a quote starts or ends inside it.
+  text = text.replace(/(?<!\d)(?:\*\*|~~)|(?:\*\*|~~)(?!\d)|`/g, '')
+  return text
+    .replace(/\u0000(\d+)\u0001/g, (_, i) => kept[i])
     .replace(/\s+/g, ' ')
     .trim()
+}
 export const sentences = (body) => body.split(/(?<=[.!?。])\s+/)
 
 // The model must cite text it was shown. Keep the whole sentence, so a later
@@ -55,6 +74,7 @@ export function locate(plans, quote) {
       }
 }
 export const keyFor = (found) => hash(found.file + '\n' + canonical(found.planned))
+const formerKey = (found) => hash(found.file + '\n' + formerCanonical(found.planned))
 
 // Cited code counts only while it is what the current files say.
 export function sourcesFor(p, ranges, evidence) {
@@ -72,11 +92,26 @@ export function sourcesFor(p, ranges, evidence) {
     }
   })
 }
+// The condition a decision creates has to ask for what the plan says. A number the plan does
+// not have comes from the model, so the sentence of the plan is used in its place.
+function conditionFrom(doc, raw) {
+  const said = numbersIn([doc.planned, doc.given, doc.section].filter(Boolean).join('\n'))
+  const condition = clean(raw.condition, maxText.condition)
+  const check = clean(raw.check, maxText.check)
+  if (numbersIn(condition).every((n) => said.includes(n))) return { condition, check }
+  const planned = clean(
+    doc.planned.replace(/^\s*\||\|\s*$/g, '').replaceAll('|', '·'),
+    maxText.condition,
+  )
+  return {
+    condition: planned,
+    check: check && clean('기획대로 동작하는지 확인: ' + planned, maxText.check),
+  }
+}
 export function mismatchFrom(p, { raw, doc, sources, provider, screen, existing }) {
   const title = clean(raw.title, maxText.title),
     actual = clean(raw.actual, maxText.actual),
-    condition = clean(raw.condition, maxText.condition),
-    check = clean(raw.check, maxText.check)
+    { condition, check } = doc ? conditionFrom(doc, raw) : {}
   if (
     !doc ||
     !sources.length ||
@@ -198,7 +233,60 @@ export const repeats = (items, { title, condition }) =>
       canonical(m.condition) === canonical(condition),
   )
 
+// Every sentence of a document under its present and its former key.
+const read = new WeakMap()
+function sentencesOf(p, file) {
+  if (!read.has(p.scan)) read.set(p.scan, new Map())
+  const files = read.get(p.scan)
+  if (files.has(file)) return files.get(file)
+  const found = { now: new Map(), former: new Map() }
+  try {
+    const lines = p.scan.files[file] ? readText(p.root, file).split(/\r?\n/).map(plain) : []
+    for (let i = 0; i < lines.length; i++)
+      for (let span = 1; span <= 4 && i + span <= lines.length; span++)
+        for (const planned of sentences(
+          lines
+            .slice(i, i + span)
+            .join(' ')
+            .trim(),
+        )) {
+          const doc = { file, planned: planned.slice(0, maxText.planned) }
+          if (!found.now.has(keyFor(doc))) found.now.set(keyFor(doc), doc)
+          if (!found.former.has(formerKey(doc))) found.former.set(formerKey(doc), doc)
+        }
+  } catch {
+    /* An unreadable document restores nothing. */
+  }
+  files.set(file, found)
+  return found
+}
+// Older records lost the marks between digits and inside names. Find the sentence again under
+// its former key. A decision about an intact sentence is carried over; one about a number that
+// was damaged says something the plan never did.
+function restoreSentences(p) {
+  const damaged = new Set()
+  for (const m of p.mismatches || [])
+    for (const row of [m, ...(m.also || [])]) {
+      const file = row.file || m.doc.file
+      const { now, former } = sentencesOf(p, file)
+      const doc = now.get(row.key) || former.get(row.key)
+      if (!doc) continue
+      if (row === m && numbersIn(doc.planned).join() !== numbersIn(row.planned).join()) damaged.add(m)
+      row.planned = doc.planned
+      row.key = keyFor(doc)
+    }
+  for (const m of damaged) {
+    const f = m.state === 'plan' && p.features.find((x) => x.id === m.feature)
+    if (!f) continue
+    // The condition is the user's by now. Point at the original instead of rewriting it.
+    needsRecheck(f)
+    record(p, f, '기획 원문의 숫자와 다시 대조 필요', { note: citation(m) })
+  }
+  if (damaged.size) p.mismatches = p.mismatches.filter((m) => !damaged.has(m) || m.state === 'plan')
+}
+
 export function mergeMismatches(p, found) {
+  restoreSentences(p)
   const kept = []
   const fresh = new Set(found)
   for (const m of p.mismatches || []) {
@@ -226,6 +314,7 @@ export function mergeMismatches(p, found) {
 // Unrelated edits only move a citation. An edited sentence or code block means
 // the described difference may no longer exist.
 export function syncMismatches(p) {
+  restoreSentences(p)
   for (const m of openMismatches(p)) {
     let stale = null
     try {

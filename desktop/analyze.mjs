@@ -1,9 +1,11 @@
-import { maxFile, maxScan } from './limits.mjs'
+import { maxFile, maxScan, maxText, patterns } from './limits.mjs'
 import { builtInExample, filesPresent } from './condition-rules.mjs'
 import { archivedHTML, mountFor } from './static-paths.mjs'
 import { aliasesFrom, references, resolveReference } from './references.mjs'
+import { declaredRoutes, drawsScreen, flatConfig, flatRoute } from './routes.mjs'
 import { completed, hasResult } from './progress.mjs'
 import { readOnlyGit } from './git.mjs'
+import { runStands } from './impact.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -174,7 +176,16 @@ function nameFor(route) {
   const leaf = route.split('/').filter(Boolean).at(-1)
   return leaf ? leaf.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ') : '홈'
 }
-const clean = (s) => s?.replace(/\s+/g, ' ').trim().slice(0, 70)
+// The last two names of an address, or the part after the last named one: "orders / edit".
+const fullName = (route) => {
+  const parts = route.split('/').filter(Boolean)
+  const from = Math.max(
+    0,
+    parts.findLastIndex((x, i) => i < parts.length - 1 && !/^[:[]/.test(x)),
+  )
+  return clean(parts.slice(from).map(nameFor).join(' / ')) || '홈'
+}
+const clean = (s) => s?.replace(/\s+/g, ' ').trim().slice(0, maxText.pageTitle)
 async function commits(root) {
   try {
     const { stdout } = await execFile(
@@ -208,13 +219,16 @@ export async function analyze(root) {
   if (fs.realpathSync(root) !== root || !fs.statSync(root).isDirectory())
     throw Error('연결한 폴더가 이동했어요. 폴더를 다시 선택하세요.')
   const files = {},
+    standalone = new Set(),
     routes = new Map(),
     queue = [''],
     links = [],
     aliases = [],
     checklists = [],
+    declared = [],
     todo = []
-  let count = 0
+  let count = 0,
+    flat = null
   let framework = '웹 프로젝트',
     budget = 48 * 1024 * 1024,
     truncated = false,
@@ -304,6 +318,7 @@ export async function analyze(root) {
             continue
           }
           framework = found
+          if (Object.keys(deps).some((name) => name.startsWith('@remix-run/'))) flat ??= 'app'
           dev = String(pkg.scripts?.dev || pkg.scripts?.start || '').slice(0, 200)
           test = String(pkg.scripts?.test || '').slice(0, 200)
         } catch {}
@@ -320,16 +335,16 @@ export async function analyze(root) {
           text.match(/<title[^>]*>([^<{}]+)</i)?.[1] || text.match(/<h1[^>]*>([^<{}]+)</i)?.[1],
         )
         const html = /\.html?$/i.test(rel)
+        // A Vite repository may include separate HTML examples with plain scripts.
+        if (html && /^examples?\//.test(rel) && !/<script\b[^>]*\btype\s*=\s*['"]?module\b/i.test(text))
+          standalone.add(rel)
         route(rel, url, title, html ? 'html' : 'web')
         if (html && routes.get(url)?.file === rel && portraitCanvas(text))
           routes.get(url).portrait = true
       }
-      if (/\.[jt]sx?$/.test(rel)) {
-        for (const r of text.matchAll(
-          /(?:<Route\b[^>]{0,300}\bpath\s*=\s*|\bpath:\s*)['"](\/[^'"]{0,100})['"]/g,
-        ))
-          route(rel, r[1], null, 'web')
-      }
+      for (const { url, module } of declaredRoutes(rel, text)) declared.push([rel, url, module])
+      if (/(?:^|\/)app\/routes\.[jt]s$/.test(rel) && flatConfig.test(text))
+        flat = path.posix.dirname(rel)
       if (todo.length < maxScan.todo)
         for (const m of text.matchAll(/(?:\/\/|<!--|\/\*)\s*(?:TODO|FIXME)[:\s]+([^\n]{2,120})/gi)) {
           todo.push({ file: rel, text: clean(m[1].replace(/-->|\*\//g, '')) })
@@ -346,6 +361,19 @@ export async function analyze(root) {
       }
     }
     if (truncated && (seen > maxScan.entries || budget <= 0 || count >= maxScan.files)) break
+  }
+  // The module a route names is the screen. It is known once every file has been seen.
+  if (flat !== null)
+    for (const file of Object.keys(files).sort()) {
+      const url = file.startsWith(flat + '/routes/') && files[file].type !== 'test' && flatRoute(file)
+      if (url) declared.push([file, url])
+    }
+  for (const [file, url, module] of declared) {
+    const known = module && [module, ...['.tsx', '.jsx', '.ts', '.js'].map((x) => module + x)]
+    const from = known ? known.find((name) => files[name]) : flat !== null && flatRoute(file) && file
+    // The address people start from stays, also when it only leads on to another one.
+    if (url !== '/' && from && patterns.script.test(from) && !drawsScreen(readText(root, from))) continue
+    route(from || file, url, null, 'web')
   }
   // A real directory at the root wins over an inferred nested application.
   for (const [url, page] of routes) {
@@ -365,8 +393,14 @@ export async function analyze(root) {
       edges.push([from, target])
   }
   const screens = [...routes.values()].sort((a, b) => (a.url !== '/') - (b.url !== '/'))
+  // "edit" and ":id" name nothing when several addresses end the same way.
+  const same = (title) => screens.filter((s) => s.title === title).length > 1
+  const unclear = screens.filter(
+    (s) => s.title === nameFor(s.url) && (same(s.title) || /^:/.test(s.title)),
+  )
+  for (const s of unclear.map((s) => [s, fullName(s.url)])) s[0].title = s[1]
   if (['Vite', 'Next.js', 'React', 'Vue', 'SvelteKit'].includes(framework))
-    for (const s of screens) s.kind = 'web'
+    for (const s of screens) if (framework !== 'Vite' || !standalone.has(s.file)) s.kind = 'web'
   return {
     framework:
       framework === '웹 프로젝트' && screens.some((s) => s.kind === 'html') ? 'HTML' : framework,
@@ -390,7 +424,7 @@ export function signature(files, scan) {
 // Bind positive AND negative observations to their scope, not to a model estimate.
 // Empty file selections use the project inventory so that an unbound pass cannot live forever.
 const linksByScan = new WeakMap()
-function importsFor(scan) {
+export function importsFor(scan) {
   if (!linksByScan.has(scan)) {
     const imports = new Map()
     for (const [from, to] of scan.edges || []) {
@@ -446,6 +480,7 @@ export function proofIsCurrent(p, f, scope = scopeOf(p, f)) {
   // A 1.3 record with no tracked file has no verifiable revision.
   const same = proof.hash === signature(f.files, p.scan)
   if (!proof.scope) return same && !!f.files.length
+  if (proof.run && !runStands(p, proof.run)) return false
   if (same && proof.scope.key === scope.key) return true
   const equivalent = f.autoTest?.equivalent
   return (
@@ -652,7 +687,8 @@ export function feature(values) {
     proof: null,
   }
 }
-export function proof(p, f, pass, note, method) {
+// `run` is what a replay depended on, beyond the files the condition names.
+export function proof(p, f, pass, note, method, run) {
   const result = {
     pass,
     note,
@@ -662,6 +698,7 @@ export function proof(p, f, pass, note, method) {
     scope: scopeOf(p, f),
     files: [...f.files],
     version: f.version + 1,
+    ...(run && { run }),
   }
   if (pass) {
     f.issues = []

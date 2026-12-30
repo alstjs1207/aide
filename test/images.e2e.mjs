@@ -79,7 +79,7 @@ desktop(
     )
     for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(base[key] - working[key]) < 1)
     await click('이미지 생성 중지')
-    await text('.toast.bad', '중지')
+    await text('.toast:not(.bad)', '중지했어요')
     assert.equal(await page.locator('.workArea').count(), 0)
     assert.equal(await input.inputValue(), '유지할 요청')
     cli.set({ error: 'quota exceeded' })

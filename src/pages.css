@@ -406,12 +406,30 @@ button.submitProject {
   padding: 3px 7px;
   color: var(--sub);
 }
+.recentRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid #f2f0ec;
+}
+.disconnectProject {
+  flex: none;
+  gap: 5px;
+  padding: 8px;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 540;
+}
+.disconnectProject:hover:not(:disabled) {
+  color: #963338;
+  background: #fff1ee;
+}
 .recentItem {
-  width: 100%;
-  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  gap: 10px;
   padding: 15px 9px;
   justify-content: start;
-  border-bottom: 1px solid #f2f0ec;
   border-radius: 10px;
 }
 .recentItem .pageIcon {
@@ -424,6 +442,47 @@ button.submitProject {
 }
 .recentItem .useBadge {
   flex: none;
+}
+.detached {
+  margin-top: 26px;
+}
+.detached .hint {
+  margin: 0 0 6px;
+}
+.detachedCount {
+  font-size: 11.5px;
+  font-weight: 580;
+  border-radius: 8px;
+  background: #f6f4f1;
+  padding: 3px 7px;
+  color: var(--sub);
+}
+.detachedItem {
+  width: 100%;
+  gap: 10px;
+  padding: 11px 9px;
+  justify-content: start;
+  border-radius: 10px;
+  border-bottom: 1px solid #f2f0ec;
+}
+.detachedItem:hover {
+  background: #fefaef;
+}
+.detachedItem .pageIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #f6f4f1;
+  color: var(--sub);
+}
+.detachedItem .detailsText b {
+  font-size: 13px;
+}
+.reopen {
+  flex: none;
+  font-size: 12px;
+  font-weight: 580;
+  color: var(--brand-ink);
 }
 .stepCard {
   margin-top: 25px;

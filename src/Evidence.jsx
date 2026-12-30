@@ -5,34 +5,34 @@ import {
   ChevronRight,
   Check,
   Code2,
-  CircleHelp,
   FileCode2,
   RotateCw,
   ShieldCheck,
   Scale,
   ScanLine,
-  MinusCircle,
-  CircleX,
 } from 'lucide-react'
-import { useDesk, Nothing, verdicts, stamp, demoBase, pos, forScreen, displayProvider } from './ui'
+import {
+  useDesk,
+  Nothing,
+  verdicts,
+  verdictIcons,
+  stamp,
+  demoBase,
+  pos,
+  forScreen,
+  displayProvider,
+} from './ui'
 import { sourceEligible } from '../desktop/condition-rules.mjs'
 import { metrics, sizes, summarize } from '../desktop/progress.mjs'
 
-const icons = {
-  verified: ShieldCheck,
-  implemented: Code2,
-  unknown: CircleHelp,
-  missing: MinusCircle,
-  failed: CircleX,
-}
 const explanation = {
   implemented:
-    '‘구현 확인’은 구현한 근거는 있지만 아직 동작을 검증하지 않은 상태입니다. AI 또는 사용자가 연결한 구현 코드, 적용 후 확인된 새 요소, 통과한 동작 중 하나 이상이 있는 조건입니다.',
-  verified: '현재 버전에서 직접 확인하거나 실행 검사에 통과한 조건입니다. 구현률에도 포함됩니다.',
+    '구현율에는 ‘구현 확인’과 ‘검증 통과’를 모두 포함해요. ‘구현 확인’은 관련 코드나 화면 요소를 확인했지만 동작 검증을 통과하지 않은 상태예요.',
+  verified: '현재 버전에서 직접 확인하거나 실행 검사에 통과한 조건입니다. 구현율에도 포함됩니다.',
   unknown: '근거가 없거나 이전 근거가 유효하지 않은 조건입니다. 미구현과 검증 실패는 따로 구분합니다.',
 }
 function Badge({ state }) {
-  const Icon = icons[state]
+  const Icon = verdictIcons[state]
   return (
     <span className={'verdict ' + state}>
       <Icon size={13} />
@@ -131,9 +131,13 @@ function EvidenceEditor({ item, row, mode, cancel }) {
     sourceEligible(p.scan, k),
   )
   const suggested = candidate && p.scan.files[candidate.file]?.hash === candidate.digest
-  const [file, choose] = useState(suggested ? candidate.file : sources[0] || '')
-  const [start, from] = useState(suggested ? candidate.start : 1),
-    [end, to] = useState(suggested ? candidate.end : 1)
+  // Nothing is chosen for the user without a suggestion. The first line of the first file is no
+  // evidence for any condition.
+  const linked = sources.filter((k) => item.files.includes(k))
+  const others = sources.filter((k) => !item.files.includes(k))
+  const [file, choose] = useState(suggested ? candidate.file : '')
+  const [start, from] = useState(suggested ? candidate.start : 0),
+    [end, to] = useState(suggested ? candidate.end : 0)
   const [note, type] = useState('')
   const range = useLines({ file: code ? file : null, start, end })
   const valid = note.trim() && (!code || (range?.valid && range.digest === p.scan.files[file]?.hash))
@@ -169,19 +173,35 @@ function EvidenceEditor({ item, row, mode, cancel }) {
           )}
           {sources.length ? (
             <>
+              {!suggested && (
+                <p>추천할 코드 위치가 없어요. 이 조건을 구현한 파일과 행을 직접 선택하세요.</p>
+              )}
               <label>
                 구현 파일
                 <select
                   value={file}
                   onChange={(e) => {
                     choose(e.target.value)
-                    from(1)
-                    to(1)
+                    from(0)
+                    to(0)
                   }}
                 >
-                  {sources.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
+                  <option value="" disabled>
+                    파일을 선택하세요
+                  </option>
+                  {[
+                    ['이 조건에 연결한 파일', linked],
+                    ['프로젝트의 다른 파일', others],
+                  ].map(
+                    ([name, files]) =>
+                      files.length > 0 && (
+                        <optgroup key={name} label={name}>
+                          {files.map((k) => (
+                            <option key={k}>{k}</option>
+                          ))}
+                        </optgroup>
+                      ),
+                  )}
                 </select>
               </label>
               <div className="rowPick">
@@ -190,6 +210,7 @@ function EvidenceEditor({ item, row, mode, cancel }) {
                   <input
                     type="number"
                     min={1}
+                    disabled={!file}
                     value={start || ''}
                     onChange={(e) => {
                       const n = Number(e.target.value)
@@ -202,14 +223,21 @@ function EvidenceEditor({ item, row, mode, cancel }) {
                   끝 행
                   <input
                     type="number"
-                    min={start}
+                    min={start || 1}
                     max={lastLine(start)}
+                    disabled={!start}
                     value={end || ''}
                     onChange={(e) => to(Number(e.target.value))}
                   />
                 </label>
               </div>
-              <Excerpt range={range} />
+              {file && start > 0 ? (
+                <Excerpt range={range} />
+              ) : (
+                <small>
+                  {file ? '시작 행을 입력하면 코드가 여기에 보여요.' : '먼저 구현 파일을 선택하세요.'}
+                </small>
+              )}
               {range?.valid === false && (
                 <p className="ledgerWarn">주석과 빈 줄은 근거로 쓸 수 없습니다.</p>
               )}
@@ -565,7 +593,7 @@ export function EvidenceLedger() {
       <div className="ledgerFoot">
         <span>
           최근 분석 {stamp(p.scan.at)}
-          {p.scan.truncated || p.scan.skipped ? ' · 일부 파일 제외' : ''} · 검증률은 구현률에 포함됩니다.
+          {p.scan.truncated || p.scan.skipped ? ' · 일부 파일 제외' : ''} · 검증률은 구현율에 포함됩니다.
         </span>
         <button
           className="text"

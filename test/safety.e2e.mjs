@@ -19,7 +19,7 @@ desktop(
     await dialog.waitFor()
     await dialog.locator('input').first().fill('버튼 이름')
     await page.mouse.click(5, 300)
-    await text('.leaveNotice', '저장하지 않은 내용')
+    await text('.leaveNotice', '작성한 내용을 저장하지 않았어요')
     await click('계속 작성')
     assert.equal(await dialog.locator('input').first().inputValue(), '버튼 이름')
     await page.keyboard.press('Escape')

@@ -1,4 +1,4 @@
-import { maxText, patterns } from './limits.mjs'
+import { maxCount, maxText, patterns } from './limits.mjs'
 import { hash, isChecklist, readText } from './analyze.mjs'
 import { inventory, pagesOf, planFiles, secret } from './discovery.mjs'
 import { redact, REDACTED } from './workspace.mjs'
@@ -171,14 +171,51 @@ const short = (text, max) =>
     .replace(/\s+/g, ' ')
     .slice(0, max)
 
+// Taking the first sentences would leave whole documents out. Every section gives one in turn,
+// and the chosen ones keep the order of the plan.
+export function spread(list, limit) {
+  if (list.length <= limit) return list
+  const sections = new Map()
+  for (const r of list) {
+    const key = r.file + '\n' + r.section
+    sections.set(key, [...(sections.get(key) || []), r])
+  }
+  const chosen = new Set()
+  for (let i = 0; chosen.size < limit; i++)
+    for (const rows of sections.values()) if (rows[i] && chosen.size < limit) chosen.add(rows[i])
+  return list.filter((r) => chosen.has(r))
+}
+// The parts whose code speaks of the same things. Asking about every sentence in every part
+// would use up the room for the other sentences.
+const wordsOf = (text) =>
+  new Set(
+    (text.match(/[가-힣]{2,}|[A-Za-z]{3,}|\d{2,}/g) || []).map((w) =>
+      /[가-힣]/.test(w) ? w.slice(0, 2) : w.toLowerCase(),
+    ),
+  )
+export function nearest(batch, codes, count) {
+  if (codes.length <= count) return codes
+  const texts = codes.map(
+    (c) => (c.words ??= wordsOf(c.snippets.map((s) => s.file + '\n' + s.code).join('\n'))),
+  )
+  const asked = [...wordsOf(batch.map((r) => r.section + ' ' + r.planned).join('\n'))]
+  // A word every part has tells nothing about where the sentence belongs.
+  const weights = asked.map((w) => 1 - texts.filter((t) => t.has(w)).length / texts.length)
+  const scores = texts.map((t) => asked.reduce((n, w, i) => n + (t.has(w) ? weights[i] : 0), 0))
+  return codes
+    .map((code, i) => ({ code, i }))
+    .sort((a, b) => scores[b.i] - scores[a.i] || a.i - b.i)
+    .slice(0, count)
+    .map((x) => x.code)
+}
+
 // Compares the plan with the code of the project, or of each part of a large one.
 export async function compare(p, { provider, data, signal, parts, execute = infer, onProgress }) {
   const all = requirementsOf(p)
   const documents = [...new Set(all.map((r) => r.file))]
   const base = { at: Date.now(), provider, documents, total: all.length, items: [] }
   if (!all.length) return { items: [], comparison: base }
-  const limit = parts ? 200 : 240
-  const chosen = all.slice(0, limit)
+  const chosen = spread(all, parts ? maxCount.comparedWide : maxCount.compared)
   const pages = pagesOf(p).slice(0, 50)
   const codes = (parts || [null]).map((part) => {
     const { request, ranges } = inventory(p, true, null, part || undefined)
@@ -190,7 +227,9 @@ export async function compare(p, { provider, data, signal, parts, execute = infe
   })
   if (!codes.some((c) => c.snippets.length)) return { items: [], comparison: base }
   const batches = batchesOf(chosen, parts ? 100 : 60)
-  const jobs = batches.flatMap((batch) => codes.map((code) => ({ batch, code })))
+  const jobs = batches.flatMap((batch) =>
+    nearest(batch, codes, parts ? 3 : 1).map((code) => ({ batch, code })),
+  )
   const best = new Map()
   const failed = []
   let next = 0,

@@ -106,7 +106,7 @@ test('parts · a single-page app and separate pages both split by screen without
     const { p } = await large(t, spa)
     const { parts, share, sizes } = projectSize(p)
     assert.ok(share < 0.85, String(share))
-    assert.ok(parts.length >= 2 && parts.length <= 6)
+    assert.ok(parts.length >= 2 && parts.length <= 8)
     const all = parts.flatMap((x) => [...x.own])
     assert.equal(new Set(all).size, all.length)
     assert.deepEqual([...all].sort(), [...sizes.keys()].sort())
@@ -304,4 +304,47 @@ test('parts · wide exploration opens more screens, three at a time', async (t) 
   const wide = await explore(p, preview, { ...options, wide: true })
   assert.equal(wide.views.length, names.length)
   assert.equal(peak, 3)
+})
+
+test('parts · an action no answer mentions is asked for once, by the part that owns it, and joins the result', async (t) => {
+  const { p, write, root } = await large(t)
+  write(
+    'src/orders/Cancel.jsx',
+    'export const Cancel = () => <button onClick={cancelOrder}>주문 취소하기</button>\nfunction cancelOrder() { return fetch("/api/cancel") }',
+  )
+  p.scan = await analyze(root)
+  const { parts } = projectSize(p)
+  const run = async (onFollowUp) => {
+    const asked = []
+    const result = await analyzeParts(p, parts, { views: [], traces: [] }, input(p), {
+      progress() {},
+      execute: async ({ mode, query }) => {
+        if (mode === 'review') return review()
+        const request = JSON.parse(query)
+        if (!request.followUp) return reply({ features: [item('기본 ' + request.part.number, '')] })
+        asked.push(request)
+        return onFollowUp(request)
+      },
+    })
+    return { asked, result }
+  }
+  const { asked, result } = await run((request) =>
+    reply({ features: [item('주문 취소하기', request.snippets[0].id)] }),
+  )
+  assert.equal(asked.length, 1)
+  assert.deepEqual(
+    asked[0].missedActions.map((a) => a.label),
+    ['주문 취소하기'],
+  )
+  assert.match(asked[0].snippets.map((s) => s.code).join(), /cancelOrder/)
+  const added = result.out.features.find((f) => f.title === '주문 취소하기')
+  assert.equal(result.input.ranges.get(added.evidence).file, 'src/orders/Cancel.jsx')
+  assert.equal(result.out.features.length, parts.length + 1)
+  assert.deepEqual(result.summary.followUp, { actions: 1, features: 1 })
+  // Without an answer the first result stands and no part counts as lost.
+  const failing = await run(() => {
+    throw Error('응답 오류')
+  })
+  assert.equal(failing.result.out.features.length, parts.length)
+  assert.deepEqual(failing.result.summary.failed, [])
 })

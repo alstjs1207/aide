@@ -2,12 +2,13 @@ import { maxText, maxCount, patterns } from './limits.mjs'
 import { enoughUnits, filesPresent, unitProves, unitVerdict } from './condition-rules.mjs'
 import { applyPolicies } from './policies.mjs'
 import { collectMismatches, mergeMismatches, openMismatches, repeats } from './mismatch.mjs'
+import { unrelatedSources } from './relevance.mjs'
 import { purpose, anchorFor, sharing } from './review.mjs'
-import { affected } from './impact.mjs'
+import { affected, runOf, runStands } from './impact.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import { analyze, id, feature, record, proof, hash, applyScan, scopeOf } from './analyze.mjs'
+import { analyze, id, feature, record, proof, hash, applyScan, importsFor, scopeOf } from './analyze.mjs'
 import { pin, sourceRange, observedControl } from './evidence.mjs'
 import { leftByTest, leftNote, opens } from './covers.mjs'
 import { keptRequest, keptValues, missingSwitches } from './kept.mjs'
@@ -20,7 +21,8 @@ import { inspectTests, testCases } from './checks.mjs'
 import { analyzeParts, projectSize } from './parts.mjs'
 import { coverage } from './partition.mjs'
 import { publicOrigin, probeList } from './public-check.mjs'
-import { inventory, checklistPlans } from './discovery.mjs'
+import { inventory, checklistPlans, sourceFiles } from './discovery.mjs'
+import { followUpFor, projectActions } from './actions.mjs'
 import { comparePlan } from './compare.mjs'
 import { account, label } from './providers.mjs'
 import { infer } from './agent.mjs'
@@ -34,8 +36,9 @@ import {
   externalActions,
   observations,
   describe,
-  meets,
+  judge,
 } from './explore.mjs'
+import { isBlocked } from './runtime.mjs'
 
 const clean = (x, max = 100) =>
   String(x || '')
@@ -319,6 +322,28 @@ function attachPlans(p, pages, plans, designs, provider) {
     record(p, f, '체크리스트에서 예정 항목 연결', { note })
   }
 }
+function reaches(scan, from, to) {
+  const imports = importsFor(scan)
+  const seen = new Set([from])
+  for (const file of seen) {
+    if (file === to) return true
+    for (const next of imports.get(file) || []) seen.add(next)
+  }
+  return false
+}
+// Where a condition belongs when the app could not be opened there: the address the analysis
+// named, or the only screen that draws the cited code. Several candidates decide nothing.
+function screenFor(p, address, sources) {
+  const pages = p.screens.filter((s) => !s.scene)
+  const named = pages.filter((s) => s.url === address)
+  if (named.length === 1) return named[0]
+  if (pages.length < 2) return
+  for (const { file } of sources) {
+    const owners = pages.filter((s) => s.file === file)
+    const users = owners.length ? owners : pages.filter((s) => reaches(p.scan, s.file, file))
+    if (users.length === 1) return users[0]
+  }
+}
 export function adopt(p, analysis, input, out, provider) {
   const pages = place(p, analysis.views, out.scenes)
   const plans = input.plans || []
@@ -328,7 +353,7 @@ export function adopt(p, analysis, input, out, provider) {
   const name = label(provider)
   const differences = collectMismatches(p, input, out.mismatches || [], {
     provider,
-    screenOf: (raw) => pages.get(raw.screen)?.id,
+    screenOf: (raw) => (pages.get(raw.screen) || screenFor(p, raw.screen, []))?.id,
     compared: input.compared?.items,
   })
   if (input.compared) p.comparison = input.compared.comparison
@@ -394,7 +419,9 @@ export function adopt(p, analysis, input, out, provider) {
       )
     const unitIds = refs.filter((k) => /^U\d+$/.test(k))
     const units = unitIds.map((k) => input.units?.find((u) => u.id === k))
-    const assigned = pages.get(valid ? trace.to.ref : extra?.ref || raw.screen)
+    const assigned =
+      pages.get(valid ? trace.to.ref : extra?.ref || raw.screen) ||
+      screenFor(p, raw.screen, sources.filter(Boolean))
     let screen = assigned || p.screens[0]
     let anchor
     if (kind && !valid && !raw.missingUI && !extra) {
@@ -419,7 +446,8 @@ export function adopt(p, analysis, input, out, provider) {
     const code =
       candidate &&
       raw.support === 'direct' &&
-      !/보이지 않|제공되지 않|발췌 (범위 )?밖|코드.{0,9}(없|확인되지 않)/.test(note)
+      !/보이지 않|제공되지 않|발췌 (범위 )?밖|코드.{0,9}(없|확인되지 않)/.test(note) &&
+      !unrelatedSources(p, sources, { title, condition })
         ? { ...candidate, related: sources.slice(1) }
         : null
     const local =
@@ -495,6 +523,8 @@ export function adopt(p, analysis, input, out, provider) {
         steps: trace.steps,
         base: trace.to.base.id,
         rules,
+        // Rules since 1.27 tell rows, amounts and the text people see apart.
+        precise: true,
         ...(raw.covers && {
           covers: raw.covers.map((c) => ({ text: c.text, rule: expected.indexOf(Number(c.assert)) })),
         }),
@@ -570,11 +600,24 @@ function jobsFor(p) {
   }
   return [...jobs.values()]
 }
-function resultNote(t, meta, error) {
+// Nothing a read-only preview shows is the result of an action.
+export const isReadOnly = (meta) => !!(meta?.readOnly || meta?.before?.readOnly)
+export const doubts = {
+  number: '조건에 없는 수치가 분석할 때와 달라졌어요. 지금 값이 맞는지 확인해 주세요.',
+  older:
+    '이전 버전에서 만든 검사라 같은 이름의 항목이나 보이는 문구를 구분하지 못해요. 직접 확인하거나 다시 분석해 주세요.',
+  readOnly: '읽기 전용 화면이라 조작 결과를 확인할 수 없어요. 직접 확인해 주세요.',
+}
+function resultNote(f, meta, error) {
+  const t = f.autoTest
   const path = t.steps.map((s) => s.label).join(' → ') || '첫 화면 열기'
   const expected = t.rules.map(describe).join(' · ')
   if (!meta) return { pass: false, note: path + ' → 실행 실패 · ' + error + ' / 기대 ' + expected }
-  const failed = t.rules.filter((r) => !meets(r, meta.before, meta))
+  const condition = [f.title, f.condition].join('\n')
+  const answers = t.rules.map((r) => judge(r, meta.before, meta, { condition, precise: !!t.precise }))
+  const failed = t.rules.filter((_, i) => answers[i] === 'fail')
+  const open = answers.find((v) => v !== 'pass' && v !== 'fail')
+  const readOnly = isReadOnly(meta)
   const values = t.rules
     .filter((r) => r.kind === 'increase' || r.kind === 'decrease')
     .map((r) => {
@@ -584,6 +627,7 @@ function resultNote(t, meta, error) {
     .join(', ')
   return {
     pass: !failed.length,
+    ...((readOnly || (!failed.length && open)) && { doubt: doubts[readOnly ? 'readOnly' : open] }),
     note:
       path +
       ' → ' +
@@ -614,7 +658,9 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
   if (!p.automation || p.offline) return false
   const version = revision(p)
   await prepareModules(p, version)
-  if (!force && version === p.automation.revision && !p.features.some((f) => f.recheck)) return false
+  const lapsed = (f) => f.autoTest && f.status === 'stale' && f.proof?.run && !runStands(p, f.proof.run)
+  if (!force && version === p.automation.revision && !p.features.some((f) => f.recheck || lapsed(f)))
+    return false
   const full = force || !p.automation.revision || !!p.origin
   const all = jobsFor(p)
   const extras = p.features.filter((f) => f.supplement && f.supplement.stamp === stamp(f))
@@ -660,6 +706,8 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         j.meta = await preview.probe(p, j.base, j.steps, signal, true)
       } catch (err) {
         j.error = clean(err.message, 140)
+        // A button nobody can press is a result. An overlay waiting for an API is not.
+        j.blocked = isBlocked(err) && !err.unavailable?.length
       }
     },
     signal,
@@ -691,7 +739,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         Object.assign(t, caseOf(cases[0]))
         result = { ...verdict, method: '격리 단위 테스트', rest: leftByTest(f, { units: cases }) }
       }
-    } else if (job?.meta) {
+    } else if (job?.meta && !isReadOnly(job.meta)) {
       const observed =
         t.kind === 'download'
           ? job.meta.download
@@ -759,8 +807,18 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
       t.dependencies = j.meta?.dependencies
       const page = p.screens.find((s) => s.id === f.screen)
       if (t.target && page?.pic) f.box = measure(page.pic, t.target)
-      const verdict = resultNote(t, j.meta, j.error)
-      if (!j.meta || (!verdict.pass && j.meta.unavailable?.some((k) => k.startsWith('/api/')))) {
+      const verdict = resultNote(f, j.meta, j.error)
+      if (verdict.doubt) {
+        waiting++
+        f.pendingReason = verdict.doubt
+        if (f.proof) f.status = 'stale'
+        delete t.example
+        continue
+      }
+      if (
+        (!j.meta && !j.blocked) ||
+        (!verdict.pass && j.meta?.unavailable?.some((k) => k.startsWith('/api/')))
+      ) {
         waiting++
         f.pendingReason = '로컬 환경에서 화면 또는 API를 확인할 수 없어요. 검증 대기 중입니다.'
         if (f.proof) f.status = 'stale'
@@ -788,6 +846,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         pass,
         verdict.pass && !pass ? '근거 파일이 사라졌어요.' : verdict.note,
         '자동 실행 검사',
+        j.meta && runOf(p, j.base, j.meta),
       )
     }
   }
@@ -842,23 +901,17 @@ export function verifiedExample(p) {
   const f = p.features.find((x) => x.id === p.focus)
   const replay = f?.chatReplay
   if (
+    // Records before 1.27 could hold the scene of another condition of the same request.
     replay &&
+    replay.owner === f.id &&
     !p.origin &&
     f.screen === p.selected &&
     f.proof?.pass &&
     f.status === 'verified' &&
     f.proof.version === replay.version
   ) {
-    const owner = p.features.find((v) => v.id === replay.owner)
     const page = p.screens.find((s) => s.id === p.selected)
-    if (
-      page?.pic &&
-      !page.error &&
-      !page.outdated &&
-      owner?.screen === p.selected &&
-      owner.status === 'verified' &&
-      owner.proof?.version === replay.ownerVersion
-    )
+    if (page?.pic && !page.error && !page.outdated)
       return { ...page, pic: replay.example, steps: replay.steps, example: f.id }
   }
   const t = f?.autoTest
@@ -873,6 +926,26 @@ export function verifiedExample(p) {
   const page = p.screens.find((s) => s.id === p.selected)
   if (!page?.pic || page.error || page.outdated) return null
   return { ...page, pic: t.example, steps: t.steps, example: f.id }
+}
+
+// What a user can do in the code and no condition speaks of is asked for once more, by name.
+async function completeTour(p, input, analysis, out, options) {
+  const { request, ranges } = input
+  const actions = projectActions(p, sourceFiles(p))
+  const seen = { request: { ...request, ...observations(analysis) }, ranges }
+  let last = request.snippets.length
+  const more = followUpFor(p, seen, out.features, actions, () => ++last)
+  if (!more) return
+  options.progress('빠진 사용자 동작을 코드에서 다시 확인하고 있어요')
+  try {
+    const answer = await infer({ p, ...options, mode: 'tour', query: JSON.stringify(more.request) })
+    const known = Math.min(out.features.length, 30)
+    out.features = [...out.features.slice(0, known), ...answer.features]
+    input.limits = { ...input.limits, features: out.features.length }
+  } catch {
+    // The first answer is complete in itself.
+    checkStop(options.signal)
+  }
 }
 
 export async function automate(p, preview, { provider, progress, signal, online = false }) {
@@ -968,6 +1041,7 @@ export async function automate(p, preview, { provider, progress, signal, online 
         mode: 'tour',
         query: JSON.stringify({ ...input.request, ...observations(analysis) }),
       })
+      await completeTour(p, input, analysis, out, { provider, data: temp, signal, progress })
       result = { out, input }
     }
     checkStop(signal)

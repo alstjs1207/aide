@@ -35,7 +35,7 @@ import {
   CornerDownRight,
   GitBranch,
 } from 'lucide-react'
-import { useDesk, IconBtn, EvidenceLink, Nothing, State, direct, forScreen } from './ui'
+import { useDesk, IconBtn, EvidenceLink, Name, Nothing, State, direct, forScreen, unplaced } from './ui'
 import { Surface } from './Surface'
 import { ActionMap } from './ActionMap'
 import { flowTargets, sharedControls } from './flowModel.mjs'
@@ -90,7 +90,9 @@ function ScreenCard({ n, live, count }) {
     <span className="screenCard" data-phase={shade(s)}>
       <span className="sceneHeading">
         <span>{no(n.no)}</span>
-        <strong className="ell">{n.title}</strong>
+        <strong>
+          <Name>{n.title}</Name>
+        </strong>
         {s.done > 0 && s.total === s.done && <CircleCheck size={16} />}
       </span>
       <span className="sceneArt" data-portrait={!!page.pic && page.pic.h > page.pic.w}>
@@ -262,7 +264,7 @@ function SearchBox({ placeholder, items, onPick }) {
                 field.current.focus()
               }}
             >
-              ‘{q.trim()}’와 일치하는 항목이 없어요. 다른 이름으로 찾아보세요.
+              ‘{q.trim()}’ 검색 결과가 없어요. 다른 이름으로 찾아보세요.
             </Nothing>
           )}
         </div>
@@ -616,7 +618,7 @@ function GoalInfo({ n, model, go, edit }) {
   )
 }
 
-export function Atlas({ title, icon: Icon, switcher }) {
+export function Atlas({ title, icon: Icon, switcher, openList }) {
   const {
     p,
     view,
@@ -720,6 +722,7 @@ export function Atlas({ title, icon: Icon, switcher }) {
     [arch, model, p.scan],
   )
   const moveCount = model.edges.filter((e) => e.kind === 'run').length
+  const homeless = map ? p.features.filter(unplaced).length : 0
   const details = map
     ? '화면 ' + model.nodes.length + '개 · 실행 경로 ' + moveCount + '개'
     : tree
@@ -815,6 +818,11 @@ export function Atlas({ title, icon: Icon, switcher }) {
               </button>
             )}
             {arch && !current && <small className="fileSummary">참조 연결 {mod.owner.size}개</small>}
+            {homeless > 0 && !detailed && (
+              <button className="allSources" onClick={openList} title="목록에서 보기">
+                화면 미지정 조건 {homeless}개
+              </button>
+            )}
             {map && !detailed && !!actions?.length && (
               <button className="actExpand" onClick={() => openActions(n.id)}>
                 <Waypoints size={15} />
@@ -829,6 +837,8 @@ export function Atlas({ title, icon: Icon, switcher }) {
             {tree && (
               <button
                 className="play addGoal"
+                aria-label="새 목표"
+                title="새 목표"
                 onClick={() => (p.features.length ? editor({}) : modalOpen('feature'))}
               >
                 <Plus size={14} />

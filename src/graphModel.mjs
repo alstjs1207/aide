@@ -139,7 +139,8 @@ export function screenGraph(p, report) {
   }))
   const screens = index(nodes)
   for (const f of p.features) {
-    for (const id of new Set([f.screen, ...(f.links || []).map((l) => l.screen)]))
+    // A condition no screen was found for is on none, not on the one it was filed under.
+    for (const id of new Set([!f.unplaced && f.screen, ...(f.links || []).map((l) => l.screen)]))
       screens.get(id)?.items.push(f)
   }
   for (const n of nodes) n.summary = summarize(n.items.map((f) => rows.get(f.id)))

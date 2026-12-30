@@ -35,10 +35,12 @@ export function tree(root) {
   visit('')
   return found
 }
-// Readable text as it is, so that a failure shows what was written.
-const hex = (file) => {
+// Readable text as it is, so that a failure shows what was written. Anything a UTF-8 reading
+// would change, such as EUC-KR, is compared byte by byte: two broken letters look the same.
+export const hex = (file) => {
   const data = fs.readFileSync(file)
-  return data.includes(0) ? data.toString('base64') : data.toString()
+  const text = data.toString()
+  return data.includes(0) || !Buffer.from(text).equals(data) ? 'base64:' + data.toString('base64') : text
 }
 const made = (mode) => (mode & ~process.umask()).toString(8)
 // What the project holds once exactly these files have these texts. `null` removes a file.

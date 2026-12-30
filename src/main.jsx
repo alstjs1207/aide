@@ -6,6 +6,7 @@ import AgentStatus from './AgentStatus'
 import { Elapsed, rememberDuration } from './Work'
 import React, { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react'
 import { openMismatches } from '../desktop/mismatch-rules.mjs'
+import { previewWorkspace } from './previewWorkspace.mjs'
 import { CanvasCache } from './canvasCache.mjs'
 import { insert, single } from './attachments.mjs'
 import { locateElement, noteSection } from '../desktop/place-targets.mjs'
@@ -30,7 +31,6 @@ import {
   CircleCheck,
   Sparkles,
   FolderPlus,
-  TriangleAlert,
   FileCode2,
   Settings,
   CloudOff,
@@ -48,6 +48,8 @@ import {
   EvidenceLink,
   normalized,
   StopButton,
+  Outcome,
+  Name,
 } from './ui'
 import { Board } from './Board'
 import { Graphs } from './Graphs'
@@ -92,7 +94,7 @@ function Header() {
         <Mark />
         <b>Aide</b>
       </div>
-      <nav>
+      <nav data-aide-preview={api ? undefined : 'read-only'}>
         {nav.map(([key, title, Icon]) => (
           <button
             aria-pressed={current === key}
@@ -112,7 +114,7 @@ function Header() {
           </button>
         ))}
       </nav>
-      <div className="actions">
+      <div className="actions" inert={auth.readOnly}>
         <button className="account" onClick={() => navigate('settings')} title="AI 연결 설정">
           <i className={auth.ready ? 'online' : ''} />
           {auth.readOnly ? '읽기 전용' : auth.name}
@@ -195,15 +197,25 @@ function Sidebar() {
     page,
   } = useDesk()
   const list = useRef()
-  // The chosen condition stays in sight, wherever it was chosen. scrollIntoView() would also move
-  // the place where the next Tab starts.
+  // The chosen condition stays in sight, wherever it was chosen, or else the chosen screen.
+  // scrollIntoView() would also move the place where the next Tab starts. What stands above the
+  // list or in it can still grow after the choice, so the place is checked again when it does.
   useEffect(() => {
-    const row = list.current?.querySelector('.featureRow.chosen')
-    if (!row) return
-    const [a, b] = [row, list.current].map((el) => el.getBoundingClientRect())
-    if (a.top < b.top) list.current.scrollTop -= b.top - a.top
-    else if (a.bottom > b.bottom) list.current.scrollTop += a.bottom - b.bottom
-  }, [f?.id, page])
+    const box = list.current
+    if (!box) return
+    const show = () => {
+      const row = box.querySelector('.featureRow.chosen') || box.querySelector('.navrow.selected')
+      if (!row) return
+      const [a, b] = [row, box].map((el) => el.getBoundingClientRect())
+      const room = Math.max(0, Math.min(12, (b.height - a.height) / 2))
+      if (a.top < b.top + room) box.scrollTop -= b.top + room - a.top
+      else if (a.bottom > b.bottom - room) box.scrollTop += a.bottom - b.bottom + room
+    }
+    show()
+    const changed = new ResizeObserver(show)
+    changed.observe(box)
+    return () => changed.disconnect()
+  }, [f?.id, s.id, view, page])
   return (
     <aside className="sidebar">
       <button className="project" onClick={connect}>
@@ -269,12 +281,14 @@ function Sidebar() {
             {p.screens.map((x) => (
               <button
                 key={x.id}
-                title={x.url}
+                title={x.title + ' · ' + x.url}
+                aria-label={x.title}
+                data-screen={x.url}
                 className={'navrow ' + (view === 'board' && s.id === x.id ? 'selected' : '')}
                 onClick={() => pick(x.id, x.chatDraft ? null : forScreen(p, x)[0]?.id, true)}
               >
                 {x.scene && !x.auto ? <Camera size={16} /> : <PanelTop size={16} />}
-                <span className="ell">{x.title}</span>
+                <Name>{x.title}</Name>
                 {!x.pic && <CircleDashedIcon />}
               </button>
             ))}
@@ -285,11 +299,11 @@ function Sidebar() {
                 <div className={'navrow featureRow ' + (f === q ? 'chosen' : '')}>
                   <button
                     aria-label={q.title}
-                    title={q.condition}
+                    title={q.title + '\n' + q.condition}
                     onClick={() => pick(q.screen, q.id, true)}
                   >
                     <State id={q.id} mini />
-                    <span className="ell">{q.title}</span>
+                    <Name>{q.title}</Name>
                   </button>
                   <EvidenceLink item={q} />
                 </div>
@@ -357,12 +371,13 @@ const stageOf = (text) =>
       : /^(?:AI 자동 설정 중|실행 탐색|소스와 화면|코드에서 입력)/.test(text) || !text
         ? 0
         : 1
-function AutoStage({ name, text, job }) {
+function AutoStage({ name, text, job, notice }) {
   const reached = useRef({ started: null, step: 0 })
   if (reached.current.started !== job.started) reached.current = { started: job.started, step: 0 }
   const step = (reached.current.step = Math.max(reached.current.step, stageOf(text)))
   return (
-    <section className="autoStage">
+    <section className="autoStage overflow">
+      {notice}
       <Sparkles size={28} />
       <h2>{name} 자동 설정</h2>
       <p>{text}</p>
@@ -381,7 +396,7 @@ function AutoStage({ name, text, job }) {
   )
 }
 function App() {
-  const [data, update] = useState({}),
+  const [data, update] = useState(() => (api ? {} : previewWorkspace())),
     [connections, setConnections] = useState({ provider: 'codex', accounts: {} }),
     [page, setPage] = useState(null),
     [view, setView] = useState('board')
@@ -395,6 +410,9 @@ function App() {
     [tip, toast] = useState(''),
     [error, fail] = useState('')
   const [drafts, setDrafts] = useState({})
+  // What was typed into the pages, which are taken down whenever another one opens.
+  const [kept, keep] = useState({})
+  const [halted, setHalted] = useState(false)
   const [selection, setSelection] = useState(null),
     [progress, report] = useState('')
   const [tool, setTool] = useState('pointer'),
@@ -405,6 +423,7 @@ function App() {
   const active = connections.provider
   const auth = {
     ...connections.accounts[active],
+    readOnly: !api,
     model: connections.models?.[active] || '',
     fast: connections.fast === true,
     provider: active,
@@ -412,6 +431,7 @@ function App() {
   }
   const blocker = useRef(false),
     roam = useRef(false),
+    stopped = useRef(false),
     authRequest = useRef(0),
     current = useRef(),
     timer = useRef()
@@ -431,11 +451,13 @@ function App() {
   }
   const run = useCallback(
     async (op, args = {}, msg = '') => {
-      if (blocker.current) return null
+      if (!api || blocker.current) return null
       blocker.current = true
       // Reading other views is safe while an AI analysis only waits for its answer.
       roam.current = roamingOps.includes(op)
       const began = Date.now()
+      stopped.current = false
+      setHalted(false)
       report('')
       fail('')
       if (msg) {
@@ -480,9 +502,11 @@ function App() {
           if (['add', 'switch', 'reset'].includes(op)) setPage(null)
           if (r.p.recovered && current.current !== r.p.id) notify('이전 저장본에서 기록을 복원했어요.')
           if (
+            current.current !== r.p.id ||
             ![
               'agents',
               'thread',
+              'disconnect',
               'select',
               'saveScene',
               'scan',
@@ -523,6 +547,8 @@ function App() {
         }
         return r
       } catch (e) {
+        // Ending a request on purpose reads as that, not as something that went wrong.
+        setHalted(stopped.current && /중지|취소/.test(e.message))
         fail(e.message)
         return null
       } finally {
@@ -536,6 +562,7 @@ function App() {
     [active],
   )
   const stop = () => {
+    stopped.current = true
     setStopping(true)
     api.request('stop')
   }
@@ -556,6 +583,7 @@ function App() {
     setPage(next)
   }, [])
   useEffect(() => {
+    if (!api) return
     const off = api.onProgress(report)
     refreshAuth()
     run('boot', {}, '작업 공간 여는 중')
@@ -582,6 +610,7 @@ function App() {
     fail('')
   }
   useEffect(() => {
+    if (!api) return
     const key = (e) => {
       if (modal || studio?.review || document.querySelector('dialog[open]')) return
       if (page) {
@@ -780,7 +809,9 @@ function App() {
       !t.error &&
       !t.scene &&
       (r.p.origin ||
-        (!r.p.demo && t.kind === 'html' && (r.p.scan.framework === 'HTML' || t.file === 'index.html')))
+        (!r.p.demo &&
+          t.kind === 'html' &&
+          (r.p.scan.framework === 'HTML' || t.file === 'index.html' || r.p.scan.framework === 'Vite')))
     )
       await run('capture', {}, '화면 불러오는 중')
   }
@@ -880,9 +911,20 @@ function App() {
       remote ? 'Git 저장소 연결 중' : '프로젝트 연결 중',
     )
     if (!r?.p) return
+    if (remote) keep(({ connect, ...rest }) => rest)
+    if (r.reconnected) {
+      navigate(null)
+      if (r.others > 0)
+        notify(
+          '가장 최근 기록을 열었어요. 같은 폴더의 다른 기록 ' +
+            r.others +
+            '개는 프로젝트 연결의 ‘연결 해제한 프로젝트’에서 열 수 있어요.',
+        )
+      return
+    }
     if (r.p.portable?.restored) {
-      notify('프로젝트 기록에서 기획과 시안을 복원했어요. 검증은 다시 진행하세요.')
-      return navigate(null)
+      navigate(null)
+      return notify('프로젝트 기록에서 기획과 시안을 복원했어요. 검증은 다시 진행하세요.')
     }
     if (!automatic || r.p.demo || r.p.offline) return navigate(r.p.goal ? null : 'projectGoal')
     if (automate) {
@@ -920,6 +962,18 @@ function App() {
       </div>
     )
   const aiBusy = !error && busy.includes('AI')
+  const settingUp = job?.op === 'automate' && view === 'board'
+  const notice = !page && !modal && (error || tip || busy) && (
+    <div
+      className={error && !halted ? 'toast bad' : aiBusy ? 'toast aiProgress' : 'toast'}
+      role="status"
+    >
+      {busy ? <Spin /> : error ? <Outcome /> : <CircleCheck size={16} />}
+      {error || (stopping && '중지하는 중') || progress || busy || tip}
+      {!error && aiBusy && !settingUp && <Elapsed job={job} />}
+      {error && <button onClick={() => fail('')}>닫기</button>}
+    </div>
+  )
   const value = {
     ...data,
     canvasCache,
@@ -957,6 +1011,7 @@ function App() {
     busy,
     roaming: !!job && roamingOps.includes(job.op),
     error,
+    halted: halted && !!error,
     fail,
     run,
     pick,
@@ -967,6 +1022,8 @@ function App() {
     inspectArea,
     drafts,
     setDrafts,
+    kept,
+    keep,
     draftKey: draftKey(p),
     focusMessage,
     toChat: () => {
@@ -993,7 +1050,7 @@ function App() {
     <Desk.Provider value={value}>
       <Header />
       {page && <Pages key={page} />}
-      <div className="surface" hidden={!!page}>
+      <div className="surface" hidden={!!page} inert={!api}>
         <SkipLinks />
         {left && <Sidebar />}
         <main className="workspace">
@@ -1002,7 +1059,8 @@ function App() {
             {p.offline && (
               <div className="warning">
                 <CloudOff size={15} />
-                연결한 폴더를 찾을 수 없어요. 저장된 기록을 표시합니다.
+                연결한 폴더를 찾을 수 없어 저장한 기록을 보여 드려요. 폴더 위치를 확인하고 변경 사항을
+                다시 분석하세요.
                 <button onClick={connect}>프로젝트 연결</button>
               </div>
             )}
@@ -1020,8 +1078,8 @@ function App() {
                 </button>
               </div>
             )}
-            {job?.op === 'automate' && view === 'board' ? (
-              <AutoStage name={p.name} text={progress || busy} job={job} />
+            {settingUp ? (
+              <AutoStage name={p.name} text={progress || busy} job={job} notice={notice} />
             ) : view === 'board' ? (
               <Board />
             ) : (
@@ -1031,37 +1089,10 @@ function App() {
           {right && view === 'board' && <Inspector />}
         </main>
       </div>
-      {!page && !modal && (error || tip || busy) && (
-        <div className={error ? 'toast bad' : aiBusy ? 'toast aiProgress' : 'toast'} role="status">
-          {busy ? <Spin /> : error ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}
-          {error || (stopping && '중지하는 중') || progress || busy || tip}
-          {!error && aiBusy && !(job?.op === 'automate' && view === 'board') && <Elapsed job={job} />}
-          {error && <button onClick={() => fail('')}>닫기</button>}
-        </div>
-      )}
+      {!settingUp && notice}
       {modal && <Modals />}
     </Desk.Provider>
   )
 }
-// A browser has no desktop bridge or local workspace. Render the real empty
-// connection screen without mounting any IPC, account or filesystem effects.
-function ReadOnlyPreview() {
-  return (
-    <Desk.Provider
-      value={{
-        page: 'projects',
-        auth: { name: 'AI', readOnly: true },
-        connections: {},
-        list: [],
-        busy: '',
-      }}
-    >
-      <Header />
-      <Pages />
-    </Desk.Provider>
-  )
-}
-const root = document.getElementById('root')
-if (!api) root.inert = true
-else keepFocus()
-createRoot(root).render(api ? <App /> : <ReadOnlyPreview />)
+if (api) keepFocus()
+createRoot(document.getElementById('root')).render(<App />)

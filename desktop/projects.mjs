@@ -46,7 +46,14 @@ import { demoProject, decide, installRetry, demoCheck } from './demo.mjs'
 import { approves, converse, runChecks } from './chat.mjs'
 import { documentList, readPlaces, withoutMarks } from './places.mjs'
 import { applyChanges, prepare, infer } from './agent.mjs'
-import { cancelNote, changedFiles, ChangeBook, conditionsMoved, undoes } from './changes.mjs'
+import {
+  cancelNote,
+  changedFiles,
+  ChangeBook,
+  conditionsMoved,
+  restoreState,
+  undoes,
+} from './changes.mjs'
 import { checkServer, unreachable } from './reach.mjs'
 import { applyRevisions, collectRevisions, undoRevisions } from './revisions.mjs'
 import { applyRequested, removeRequested, reviewRequested } from './requested.mjs'
@@ -89,7 +96,8 @@ import {
 } from './layout.mjs'
 import { save, load } from './store.mjs'
 import { syncThread, editThread } from './threads.mjs'
-const validIndex = (index) => Array.isArray(index?.list)
+const validIndex = (index) =>
+  Array.isArray(index?.list) && (index.disconnected === undefined || Array.isArray(index.disconnected))
 const validProject = (p) =>
   !!(
     p?.id &&
@@ -113,7 +121,15 @@ function screenOf(p, input) {
     throw Error('화면 경로는 / 로 시작하고 쿼리나 해시를 포함하지 않아야 해요.')
   const match = p.screens.find((s) => !s.scene && s.url === url)
   if (match) return match
-  const s = { id: id(), title: trim(input, 70), url, kind: 'web', file: '', w: 1280, h: 760 }
+  const s = {
+    id: id(),
+    title: trim(input, maxText.pageTitle),
+    url,
+    kind: 'web',
+    file: '',
+    w: 1280,
+    h: 760,
+  }
   p.screens.push(s)
   return s
 }
@@ -140,7 +156,7 @@ function valuesFor(p, a) {
     box,
     issues: states.slice(0, 5).filter((k) => a.issues?.includes(k) && k !== a.status),
     plan: trim(a.plan),
-    check: trim(a.check),
+    check: trim(a.check, maxText.check),
     status: states.slice(0, 7).includes(a.status) ? a.status : 'unknown',
   }
 }
@@ -160,6 +176,13 @@ function select(p, sid, fid) {
   if (p.focus !== selected?.id || p.selected !== screen.id) delete p.reviewSession
   p.selected = screen.id
   p.focus = selected?.id ?? null
+}
+// A check made for a condition the change rewords is replaced by the one for its new wording.
+function reword(checks = [], revisions) {
+  for (const c of checks) {
+    const revised = revisions.find((r) => r.id === c.id)
+    if (revised) Object.assign(c, revised.after, c.revised)
+  }
 }
 function activity(p, f, text, detail) {
   record(p, f, text, { note: detail })
@@ -204,6 +227,8 @@ export class Projects {
       renderRevision: this.renderRevisions.get(scan),
       observations: this.observations.view(this.p),
       list: this.all.list,
+      // Two records of one folder have to be told apart, so each comes with when it was left.
+      disconnected: this.all.disconnected || [],
       report: reportFor(this.p),
       example: verifiedExample(this.p),
       applied: this.changes.latest(this.p.id),
@@ -253,7 +278,29 @@ export class Projects {
     this.proposals.clear()
     return this.persist(reason)
   }
-  persist(reason) {
+  // Retain the local record by id so a folder or Git reconnect can resume it.
+  // Only connected projects are visible to the renderer and eligible at boot.
+  get knownProjects() {
+    return this.all.list.concat(this.all.disconnected || [])
+  }
+  saveIndex(index) {
+    save(this.index, index, validIndex)
+    this.all = index
+  }
+  disconnect(id) {
+    const project = row(this.all.list, id)
+    if (project.demo) throw Error('기본 예제는 연결한 프로젝트가 아니에요.')
+    const list = this.all.list.filter((m) => m.id !== id)
+    const next = {
+      list,
+      disconnected: [{ ...project, detached: Date.now() }, ...(this.all.disconnected || [])],
+    }
+    // Load the replacement before committing the removal. A failed load leaves the list intact.
+    if (this.p.id === id) return this.open(list[0]?.id, next)
+    this.saveIndex(next)
+    return this.view()
+  }
+  persist(reason, index = this.all) {
     const p = this.p
     if (!p.offline) this.explainDropped(reason)
     syncThread(p)
@@ -265,13 +312,14 @@ export class Projects {
     save(this.file(p.id), p, validProject)
     // A folder that is out of reach says nothing about its files.
     if (!p.offline) this.changes.savePending(p.id, this.pendingChanges())
-    this.all = {
+    const disconnected = index.disconnected?.filter((m) => m.id !== p.id)
+    this.saveIndex({
+      ...(disconnected?.length && { disconnected }),
       list: [
         { id: p.id, root: p.root, name: p.name, demo: p.demo, git: p.git },
-        ...this.all.list.filter((t) => t.id !== p.id && (!p.demo || !t.demo)),
+        ...index.list.filter((t) => t.id !== p.id && (!p.demo || !t.demo)),
       ],
-    }
-    save(this.index, this.all, validIndex)
+    })
     return this.view()
   }
   pendingChanges() {
@@ -331,8 +379,28 @@ export class Projects {
       }
     }
   }
-  async open(key) {
-    const meta = this.all.list.find((m) => m.id === key)
+  // Older workspaces can have a compiled entry but no capture at all. Recover
+  // it once, without leaving an active condition, draft or saved scene.
+  async recoverCanvas(p) {
+    if (p.origin || p.automation || p.pendingSetup || p.screens.some((s) => s.pic)) return
+    const entry = p.screens.find((s) => !s.scene && s.file === 'index.html' && s.kind === 'html')
+    if (!entry || !['Vite', 'React', 'Vue'].includes(p.scan.framework)) return
+    const selected = p.screens.find((s) => s.id === p.selected)
+    const legacy =
+      entry.title === 'Sideflow' &&
+      p.scan.screens.some((s) => s.file === entry.file && s.title === 'Aide')
+    if (legacy) entry.title = 'Aide'
+    if (selected !== entry && (!legacy || p.focus || selected?.chatDraft || selected?.scene)) return
+    try {
+      await this.preview.capture(p, entry)
+      delete entry.error
+      if (selected !== entry) select(p, entry.id)
+    } catch (error) {
+      entry.error = error.message
+    }
+  }
+  async open(key, index = this.all) {
+    const meta = key ? row(this.knownProjects, key) : null
     if (!meta) this.p = await demoProject(this.folder, this.example, this.preview)
     else {
       const { value: p, recovered } = load(
@@ -357,6 +425,7 @@ export class Projects {
         this.progress('화면을 준비하고 있어요')
         await prepareModules(p, projectRevision(p))
         await checkServer(p)
+        await this.recoverCanvas(p)
       }
       // The workspace opens with the last results. The first scan repeats what is out of date.
       this.unchecked =
@@ -385,7 +454,12 @@ export class Projects {
     this.proposals.clear()
     if (!this.p.offline) this.restoreChanges()
     this.observations.open(this.p)
-    return this.persist()
+    const reconnect = index.disconnected?.some((item) => item.id === key)
+    const result = this.persist(undefined, index)
+    if (!reconnect) return result
+    // The folder may have more records. The newest one is open, and the page lists the others.
+    const others = result.disconnected.filter((item) => item.root === this.p.root).length
+    return { ...result, reconnected: true, others }
   }
   // `force` repeats every check. Otherwise only what the changed files can affect is repeated.
   async refresh(capture = false, signal, force = capture) {
@@ -728,18 +802,19 @@ export class Projects {
     const p = this.p
     if (a.project !== p.id) throw Error('현재 프로젝트가 변경됐어요.')
     if (op === 'planningDocuments') return { documents: planningDocuments(p) }
+    if (op === 'disconnect') return this.disconnect(a.id)
     if (op === 'switch') {
-      row(this.all.list, a.id)
+      row(this.knownProjects, a.id)
       return this.open(a.id)
     }
     if (op === 'reset' && p.demo) return this.open()
     if (op === 'connect') {
       const root = fs.realpathSync(a.root)
-      const match = this.all.list.find((m) => m.root === root)
+      const match = this.knownProjects.find((m) => m.root === root)
       if (match && a.fresh !== true) return this.open(match.id)
       this.progress('소스와 화면을 찾고 있어요')
       const fresh = projectFrom(root, await analyze(root))
-      if (match) fresh.name += ' · ' + (1 + this.all.list.filter((m) => m.root === root).length)
+      if (match) fresh.name += ' · ' + (1 + this.knownProjects.filter((m) => m.root === root).length)
       fresh.git = await gitInfo(root)
       this.progress('코드에서 입력과 상태 전환을 찾고 있어요')
       ensureSpecs(fresh)
@@ -961,7 +1036,7 @@ export class Projects {
         break
       case 'screen': {
         const t = screenOf(p, a.url)
-        const title = trim(a.title, 70)
+        const title = trim(a.title, maxText.pageTitle)
         if (title) t.title = title
         select(p, t.id, null)
         break
@@ -1222,6 +1297,8 @@ export class Projects {
         if (!p.demo && [390, 768, 1280].includes(a.width)) {
           s.w = a.width
           s.h = a.width === 390 ? 794 : 800
+          // A result seen at another width is not one for this width.
+          expireEvidence(p)
         }
         if (p.automation) await this.refresh(false, signal, true)
         else {
@@ -1340,10 +1417,7 @@ export class Projects {
         if (consent) f.messages.push({ who: 'user', text: consent })
         this.closeProposal(f.id)
         applyRevisions(p, revisions)
-        for (const c of checks || []) {
-          const revised = revisions.find((r) => r.id === c.id)
-          if (revised) Object.assign(c, revised.after, c.revised)
-        }
+        reword(checks, revisions)
         const requested = applyRequested(p, this.requested.get(changes), changes, keep)
         const earlier = { changes, settled, pictures: this.drawings.get(changes) }
         this.changes.added(p.id, backup, requested.added)
@@ -1365,22 +1439,24 @@ export class Projects {
           this.persist()
           await runChecks(this, checks, signal, f.messages, true, requested.list, earlier)
         }
+        this.changes.settle(p, backup)
         break
       }
       case 'revert': {
         const entry = this.changes.revert(p, a.id)
         const target = p.features.find((x) => x.id === entry.feature)
         this.progress('이전 코드로 되돌리고 있어요')
-        for (const { feature, status, issues, effort } of entry.states) {
-          const f = p.features.find((x) => x.id === feature)
-          if (!f) continue
-          Object.assign(f, { status, issues: issues || [], effort })
-          needsRecheck(f)
-          delete f.suggestion
-        }
-        if (target) select(p, target.screen, target.id)
         undoRevisions(p, entry.revisions)
         removeRequested(p, entry.added)
+        const exists = (file) =>
+          entry.changes.find((c) => c.file === file)?.before !== null &&
+          Object.hasOwn(p.scan.files, file)
+        for (const state of entry.states) {
+          const f = p.features.find((x) => x.id === state.feature)
+          // The scan below ends whatever does not fit the restored files.
+          if (f && !restoreState(f, state, exists)) needsRecheck(f)
+        }
+        if (target) select(p, target.screen, target.id)
         await this.refresh(true, signal, false)
         const files = entry.changes.map((c) => c.file)
         record(p, target, '적용한 코드 되돌리기', { files, note: files.join(', ') })

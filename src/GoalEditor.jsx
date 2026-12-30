@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { maxText } from '../desktop/limits.mjs'
-import { Dialog, useDesk } from './ui'
+import { Dialog, Limit, useDesk } from './ui'
 export function GoalEditor({ target, close, saved }) {
   const { p, run, error, fail } = useDesk()
   const [title, setTitle] = useState(target.title || '')
@@ -48,6 +48,7 @@ export function GoalEditor({ target, close, saved }) {
             autoFocus
             onChange={(e) => setTitle(e.target.value)}
           />
+          <Limit value={title} max={maxText.milestone} />
         </label>
         <label>
           선행 조건

@@ -208,7 +208,7 @@ test('accuracy · response and visible list must match in order including numeri
 })
 test('accuracy · accessible life counters require an actual decrease', () => {
   const state = (n) => ({ nodes: [{ key: '#lives', tag: 'strong', label: '라이프 ' + n + '개 남음' }] })
-  assert.deepEqual(differences(state(3), state(2)), [{ kind: 'decrease', key: '#lives' }])
+  assert.deepEqual(differences(state(3), state(2)), [{ kind: 'decrease', key: '#lives', by: 1, to: 2 }])
 })
 
 test('accuracy · first arrivals and resume actions are recovered, without duplicate or speculative transitions', () => {

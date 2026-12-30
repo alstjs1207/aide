@@ -167,6 +167,12 @@ export function Planning() {
   const [section, setSection] = useState(target.current?.section || sections[0])
   const [result, setResult] = useState(null)
   useEffect(() => {
+    if (!window.aide) {
+      setResult({
+        documents: { planning: [], features: [], policies: [], proposals: [], decisions: [] },
+      })
+      return
+    }
     let active = true
     window.aide.request('planningDocuments', { project: p.id }).then(
       (value) => {

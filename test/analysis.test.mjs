@@ -138,7 +138,8 @@ test('reads up to five recent commits and stops at the selected project boundary
 test('limits routes, pending notes and traversal depth, flags skipped binary or oversized files', async (t) => {
   const { root, write } = fixture(t)
   write('notes.js', Array.from({ length: 35 }, (_, i) => '// FIXME: note ' + i).join('\n'))
-  write('routes.ts', Array.from({ length: 105 }, (_, i) => "path: '/screen" + i + "'").join('\n'))
+  const paths = Array.from({ length: 105 }, (_, i) => "{ path: '/screen" + i + "' },")
+  write('routes.ts', 'export const routes = [\n' + paths.join('\n') + '\n]')
   write('deep/'.repeat(14) + 'x.js', 'no')
   write('binary.css', Buffer.from([0, 5]))
   write('invalid.js', Buffer.from([0xff]))
@@ -350,4 +351,19 @@ test('paths · a refusal names the file and the reason, never the folders outsid
     )
   assert.throws(() => readText(root, '.env'), /숨김 파일이거나 .* \.env$/)
   assert.throws(() => readText(root, ''), /빈 경로$/)
+})
+
+test('Vite · standalone examples open locally while module entry points still need compilation', async (t) => {
+  const { root, write } = fixture(t)
+  write('package.json', '{"devDependencies":{"vite":"1"}}')
+  write('index.html', '<script type="module" src="/src/main.jsx"></script>')
+  write('example/index.html', '<title>주문</title><script src="order.js"></script>')
+  write('examples/example.html', '<script type=module src="./app.ts"></script>')
+  write('example/nested.html', '<script defer TYPE = "module">import "./app.ts"</script>')
+  const { screens } = await analyze(root)
+  assert.deepEqual(
+    screens.filter((s) => s.kind === 'html').map((s) => s.file),
+    ['example/index.html'],
+  )
+  assert.equal(screens.length, 4)
 })

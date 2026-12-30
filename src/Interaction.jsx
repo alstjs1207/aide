@@ -139,6 +139,10 @@ export function Interaction() {
                   <p className="traceEmpty">관찰된 표시 변화가 없어요.</p>
                 )}
               </Field>
+              <div className="traceFoot">
+                <span>검증률에 반영되지 않아요.</span>
+                <button onClick={() => change(gesture)}>다시 관찰</button>
+              </div>
               <Field icon={Code2} title="구현 근거">
                 {!refs.length && <p className="traceEmpty">연결할 수 있는 소스가 없어요.</p>}
                 {refs.slice(0, more ? refs.length : 4).map((r, i) => (
@@ -164,10 +168,6 @@ export function Interaction() {
                   </button>
                 )}
               </Field>
-              <div className="traceFoot">
-                <span>검증률에 반영되지 않아요.</span>
-                <button onClick={() => change(gesture)}>다시 관찰</button>
-              </div>
             </>
           )}
         </>

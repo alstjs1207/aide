@@ -1,10 +1,25 @@
 // Only explicit additions are plans. Ordinary QA tasks, examples, removals and
 // completed checkboxes must not create controls or implementation evidence.
-export const canonical = (value) =>
+const lettersOnly = (value) =>
   String(value || '')
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, '')
+// Marks and spaces do not change what a sentence says, except next to a number: 1~200 is not
+// 1200, 3.5 is not 35 and -5 is not 5. A comma that only groups digits is left out.
+const range = /[-~\u2010-\u2015\u2212\u223c\u301c]/
+export const canonical = (value) =>
+  String(value || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/g, (n) => n.replaceAll(',', ''))
+    .replace(/(?<=\d)[^\p{L}\p{N}]+(?=\d)/gu, (gap) => (range.test(gap) ? '~' : gap.trim()[0] || ' '))
+    .replace(/(?<![\p{L}\p{N}~]\s*)[-\u2212](?=\d)/gu, '\u2212')
+    .replace(/[^\p{L}\p{N}\u2212]/gu, (mark, at, text) =>
+      /\d/.test(text[at - 1] || '') && /\d/.test(text[at + 1] || '') ? mark : '',
+    )
+// The form records written before 1.27 were stored under.
+export { lettersOnly as formerCanonical }
 const named =
   /[‘“'"`「『]([^’”'"`」』\n]{1,58})[’”'"`」』]\s*(메뉴|버튼|탭|링크|배너|입력란|필드|카드|폼|목록|화면|페이지|menu(?: item)?|button|tab|link|banner|field|card|form|list|page)/gi
 const simple =

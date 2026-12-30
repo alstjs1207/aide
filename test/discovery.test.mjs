@@ -68,15 +68,15 @@ test('inventory · excerpts omit test, example, configuration, hidden and sensit
 })
 test('inventory · bounded input does not read the entire repository into the model context', async (t) => {
   const { p, write } = await init(t)
-  for (let i = 1; i <= 114; i++)
+  for (let i = 1; i <= 420; i++)
     write(
       'source/file' + i + '.js',
-      Array.from({ length: 200 }, (_, n) => 'export const example' + n + ' = () => ' + n).join('\n'),
+      Array.from({ length: 40 }, (_, n) => 'export const example' + n + ' = () => ' + n).join('\n'),
     )
   p.scan = await analyze(p.root)
   const v = inventory(p)
   assert.ok(JSON.stringify(v.request.snippets).length <= 60002)
-  assert.ok(v.used <= 100 && v.available === 115)
+  assert.ok(v.used <= 400 && v.available === 421)
   assert.equal(new Set(v.request.snippets.map((x) => x.id)).size, v.ranges.size)
 })
 for (const provider of ['codex', 'claude']) {
@@ -276,7 +276,7 @@ test('inventory · actual application with zero saved features includes map inte
         .join('\n'),
     )
   }
-  check('기능 맵', 'src/Graphs.jsx', [/forScreen\(/, /pick\(s.id, q.id\)/, /EvidenceLink item/])
+  check('기능 맵', 'src/Graphs.jsx', [/forScreen\(/, /pick\(screen, q.id\)/, /EvidenceLink item/])
   check('변경안 적용', 'desktop/projects.mjs', [/diffKey/, /applyChanges\(/, /this.updated\(/])
 })
 

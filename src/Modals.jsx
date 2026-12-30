@@ -8,7 +8,6 @@ import {
   Plus,
   PanelTop,
   Sparkles,
-  TriangleAlert,
   Play,
   ScanLine,
   Camera,
@@ -26,6 +25,8 @@ import {
   displayHistory,
   Nothing,
   Reconnect,
+  Limit,
+  Outcome,
 } from './ui'
 
 import { EvidenceLedger } from './Evidence'
@@ -106,6 +107,7 @@ function Feature() {
           <label>
             기능 이름
             <input {...bind('title')} maxLength={maxText.title} required placeholder="결제 재시도" />
+            <Limit value={v.title} max={maxText.title} />
           </label>
           <label>
             어떤 동작을 할 수 있어야 하나요?
@@ -114,6 +116,7 @@ function Feature() {
               maxLength={maxText.condition}
               placeholder="결제 실패 후 같은 주문으로 다시 시도할 수 있다"
             />
+            <Limit value={v.condition} max={maxText.condition} />
           </label>
           <div className="pair">
             <label>
@@ -165,11 +168,18 @@ function Feature() {
           </div>
           <label>
             기획과 이유
-            <textarea {...bind('plan')} rows={2} placeholder="결정한 내용이나 열린 질문" />
+            <textarea
+              {...bind('plan')}
+              rows={2}
+              maxLength={maxText.plan}
+              placeholder="결정한 내용이나 열린 질문"
+            />
+            <Limit value={v.plan} max={maxText.plan} />
           </label>
           <label>
             확인 방법
-            <input {...bind('check')} placeholder="확인할 동작과 예상 결과" />
+            <input {...bind('check')} maxLength={maxText.check} placeholder="확인할 동작과 예상 결과" />
+            <Limit value={v.check} max={maxText.check} />
           </label>
           {v.box && (
             <button className="text" type="button" onClick={() => set({ ...v, box: null })}>
@@ -177,7 +187,7 @@ function Feature() {
             </button>
           )}
           <label>
-            관련 파일 · {v.files.length}개
+            연결한 파일 {v.files.length}개
             <input
               type="search"
               placeholder="파일을 검색해 연결하세요"
@@ -189,6 +199,11 @@ function Feature() {
             <button type="button" className="text fileBatch" onClick={toggleMatches}>
               검색 결과 {matches.length}개 {all ? '연결 해제' : '모두 연결'}
             </button>
+          )}
+          {!!search.trim() && !matches.length && (
+            <small className="hint fileLimit" role="status">
+              ‘{search.trim()}’ 검색 결과 없음 · 연결한 파일은 그대로예요.
+            </small>
           )}
           {matches.length > 100 && (
             <small className="hint fileLimit">검색 결과 {matches.length}개 중 100개 표시</small>
@@ -352,16 +367,19 @@ function Screen() {
   const { run, close } = useDesk()
   const [title, name] = useState(''),
     [url, path] = useState('/')
+  // A longer name would be cut at the end, where names like these differ.
+  const max = maxText.pageTitle
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault()
-        if (await run('screen', { title, url })) close()
+        if (title.trim().length <= max && (await run('screen', { title: title.trim(), url }))) close()
       }}
     >
       <label>
         화면 이름
         <input value={title} required onChange={(e) => name(e.target.value)} placeholder="결제 결과" />
+        <Limit value={title.trim()} max={max} />
       </label>
       <label>
         화면 경로
@@ -369,16 +387,29 @@ function Screen() {
       </label>
       <p className="hint">같은 경로가 있으면 이름을 수정해요. 아직 없는 화면도 추가할 수 있습니다.</p>
       <div className="footer">
-        <button className="primary">화면 저장</button>
+        <button className="primary" disabled={title.trim().length > max}>
+          화면 저장
+        </button>
       </div>
     </form>
   )
 }
 export function PreviewSettings() {
-  const { p, s, run, navigate } = useDesk()
+  const { p, s, run, navigate, fail, busy } = useDesk()
   const close = () => navigate(null)
   const [address, write] = useState(p.origin),
     [width, size] = useState(s.w)
+  if (p.demo)
+    return (
+      <>
+        <p>예제에서는 자체 화면을 사용해요. 다른 웹앱을 보려면 프로젝트를 연결하세요.</p>
+        <div className="footer">
+          <button className="primary" disabled={!!busy} onClick={() => navigate('projects')}>
+            프로젝트 연결
+          </button>
+        </div>
+      </>
+    )
   return (
     <>
       <p>
@@ -418,6 +449,8 @@ export function PreviewSettings() {
             if (p.origin !== address && !(await run('origin', { origin: address }, '주소 연결 중')))
               return
             if (!address && s.kind !== 'html') {
+              if (!p.origin && !s.scene)
+                return fail('서버 주소를 입력하세요. 예를 들어 http://localhost:5173 이에요.')
               close()
               return
             }
@@ -472,6 +505,12 @@ function Analytics() {
   const { p, modalOpen, refresh } = useDesk(),
     scan = p.scan
   const files = Object.keys(scan.files)
+  const has = (type) => files.some((k) => scan.files[k].type === type)
+  const missing = [
+    !scan.commits.length && ['커밋', 'Git 저장소에 커밋하면 최근 커밋이 보여요.'],
+    !has('doc') && ['기획 문서', '폴더에 README나 docs 문서를 추가하면 기획과 대조해요.'],
+    !has('test') && ['테스트', '테스트 파일을 추가하면 분석 대상에 들어가요.'],
+  ].filter(Boolean)
   return (
     <>
       <b>
@@ -483,15 +522,29 @@ function Analytics() {
           일부 파일만 확인했어요. {scan.skipped}개 건너뜀 {scan.truncated && '· 분석 범위 상한 도달'}
         </p>
       )}
-      <p className="hint">
-        파일 경로, 화면 이름과 직접 참조를 분석합니다. 내 프로젝트는 앱을 다시 활성화하거나 작업 중
-        1분마다 새로 확인해요.
-      </p>
+      {missing.length > 0 && (
+        <>
+          <details className="hint">
+            <summary>{missing.map(([name]) => name).join('·')} 없음 · 자료 추가 방법</summary>
+            {missing.map(([name, how]) => (
+              <p key={name}>{how}</p>
+            ))}
+            <p>추가한 뒤 아래의 변경 사항 분석을 누르세요.</p>
+          </details>
+        </>
+      )}
+      <details className="hint">
+        <summary>자동 확인 시점</summary>
+        <p>
+          파일 경로, 화면 이름과 직접 참조를 분석합니다. 내 프로젝트는 앱을 다시 활성화하거나 작업 중
+          1분마다 새로 확인해요.
+        </p>
+      </details>
       <SourceCoverage />
       {!!scan.checklists?.length && (
         <section className="projectLists">
           <h4>문서에 기록된 작업표</h4>
-          <p className="hint">체크 표시만 집계합니다. 구현률과 검증률에는 반영하지 않아요.</p>
+          <p className="hint">체크 표시만 집계합니다. 구현율과 검증률에는 반영하지 않아요.</p>
           {scan.checklists.map(({ file, done, total, pending }) => (
             <details key={file}>
               <summary>
@@ -516,15 +569,11 @@ function Analytics() {
           ))}
         </section>
       )}
-      <h4>최근 커밋</h4>
-      {scan.commits.length ? (
-        scan.commits.map((c) => <p key={c}>{c}</p>)
-      ) : (
-        <p className="hint">
-          확인한 커밋이 없어요. Git 저장소에 커밋한 뒤 아래의 변경 사항 분석을 누르세요.
-        </p>
-      )}
-      <h4>기획 문서와 테스트</h4>
+      {scan.commits.length > 0 && <h4>최근 커밋</h4>}
+      {scan.commits.map((c) => (
+        <p key={c}>{c}</p>
+      ))}
+      {(has('doc') || has('test')) && <h4>기획 문서와 테스트</h4>}
       {files
         .filter((k) => ['doc', 'test'].includes(scan.files[k].type))
         .slice(0, 25)
@@ -534,11 +583,6 @@ function Analytics() {
             {k}
           </button>
         ))}
-      {!files.some((k) => ['doc', 'test'].includes(scan.files[k].type)) && (
-        <p className="hint">
-          확인한 문서와 테스트가 없어요. 폴더에 README나 docs 문서를 추가한 뒤 변경 사항 분석을 누르세요.
-        </p>
-      )}
       {scan.todo.length > 0 && <h4>코드의 미완료 메모</h4>}
       {scan.todo.map((m, i) => (
         <button
@@ -573,11 +617,17 @@ function Find() {
     ...p.screens.map((s) => ({ title: s.title, detail: s.url, screen: s.id })),
     ...(modal.name === 'screenList'
       ? []
-      : p.features.map((f) => ({ title: f.title, detail: f.condition, screen: f.screen, focus: f.id }))),
+      : p.features.map((f) => ({
+          title: f.title,
+          detail: f.condition,
+          check: f.check,
+          screen: f.screen,
+          focus: f.id,
+        }))),
   ]
-  const results = items.filter((m) =>
-    (m.title + ' ' + m.detail).toLowerCase().includes(value.toLowerCase()),
-  )
+  const query = value.trim().toLowerCase()
+  const holds = (text) => !!text?.toLowerCase().includes(query)
+  const results = items.filter((m) => holds(m.title + ' ' + m.detail) || holds(m.check))
   const jump = (t) => {
     close()
     pick(t.screen, t.focus, true)
@@ -587,7 +637,11 @@ function Find() {
       <input
         type="search"
         aria-label="이름 검색"
-        placeholder="이름이나 경로를 입력하세요"
+        placeholder={
+          modal.name === 'screenList'
+            ? '이름이나 경로를 입력하세요'
+            : '이름, 경로, 조건이나 확인 방법을 입력하세요'
+        }
         value={value}
         onChange={(e) => search(e.target.value)}
         onKeyDown={(e) => {
@@ -600,12 +654,13 @@ function Find() {
           <span>
             {m.title}
             <small>{m.detail}</small>
+            {query && !holds(m.title + ' ' + m.detail) && <small>확인 방법 · {m.check}</small>}
           </span>
         </button>
       ))}
       {!results.length && (
         <Nothing label="검색어 지우기" act={() => search('')}>
-          ‘{value.trim()}’와 일치하는 결과가 없어요. 다른 이름이나 경로로 찾아보세요.
+          ‘{value.trim()}’ 검색 결과가 없어요. 다른 이름이나 경로로 찾아보세요.
         </Nothing>
       )}
       <button className="text" onClick={() => modalOpen('screen')}>
@@ -914,6 +969,44 @@ function Version() {
     </div>
   )
 }
+function Disconnect() {
+  const {
+    p,
+    list,
+    modal: { project },
+    run,
+    close,
+    busy,
+  } = useDesk()
+  const next = list.find((item) => item.id !== project.id)
+  return (
+    <>
+      <h3>{project.name}</h3>
+      <small>{project.root}</small>
+      <p>
+        최근 프로젝트 목록에서 제거합니다. 원본 폴더와 작업 기록은 그대로 남아요. ‘연결 해제한
+        프로젝트’에서 열거나 같은 폴더를 다시 연결하면 기록을 이어서 볼 수 있어요.
+      </p>
+      {p.id === project.id && (
+        <p>연결을 해제하면 {next ? '‘' + next.name + '’ 프로젝트' : '기본 예제'}가 열려요.</p>
+      )}
+      <div className="footer">
+        <button className="secondary" disabled={!!busy} onClick={close}>
+          취소
+        </button>
+        <button
+          className="primary"
+          disabled={!!busy}
+          onClick={async () => {
+            if (await run('disconnect', { id: project.id }, '연결 해제 중')) close()
+          }}
+        >
+          연결 해제
+        </button>
+      </div>
+    </>
+  )
+}
 function Confirm() {
   const { run, close } = useDesk()
   return (
@@ -936,7 +1029,7 @@ function Confirm() {
   )
 }
 export function Modals() {
-  const { modal, close, error, busy, progress } = useDesk()
+  const { modal, close, error, halted, busy, progress } = useDesk()
   if (modal.name === 'diff' && busy === '코드 적용 중') return null
   if (modal.name === 'live') return <Live />
   const [title, Comp, wide] = {
@@ -953,6 +1046,7 @@ export function Modals() {
     revert: ['적용한 코드 되돌리기', Revert],
     version: ['변경 전후 비교', Version, true],
     archive: ['이번 목표에서 제외', Confirm],
+    disconnect: ['프로젝트 연결 해제', Disconnect],
   }[modal.name]
   return (
     <Dialog key={modal.name} title={title} close={close} wide={wide}>
@@ -960,8 +1054,8 @@ export function Modals() {
         <Comp />
       </div>
       {(error || busy) && (
-        <div className={'feedback ' + (error ? 'bad' : '')} role="status">
-          {error ? <TriangleAlert size={16} /> : <Spin />}
+        <div className={'feedback ' + (error && !halted ? 'bad' : '')} role="status">
+          {error ? <Outcome /> : <Spin />}
           {error || progress || busy}
           {error && <Reconnect />}
           {busy.includes('AI') && <StopButton className="" />}

@@ -1,8 +1,8 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { maxText } from '../desktop/limits.mjs'
 import { ArrowRight, BookOpen, Check, Code2, GitCompareArrows, Plus, RotateCw } from 'lucide-react'
 import { choiceBlocked, isOpen, openMismatches } from '../desktop/mismatch-rules.mjs'
-import { useDesk, stamp } from './ui'
+import { useDesk, useKept, stamp, Limit } from './ui'
 import { useLines, Excerpt } from './Evidence'
 import './mismatch.css'
 
@@ -158,9 +158,11 @@ const results = [
   ['match', '기획과 같음'],
   ['skip', '동작을 말하지 않는 문장'],
 ]
+const formKey = (p, x) => 'mismatch/' + p.id + '/' + (x?.key || '')
 function AddForm({ start, close }) {
-  const { busy, run, notify } = useDesk()
-  const [form, setForm] = useState({
+  const { p, busy, run, notify } = useDesk()
+  // Each sentence has its own form, and none is lost while something else is looked at.
+  const [form, setForm, clear] = useKept(formKey(p, start), {
     quote: start?.text || '',
     actual: start?.note || '',
     condition: '',
@@ -168,8 +170,12 @@ function AddForm({ start, close }) {
   const field = (key) => ({
     value: form[key],
     disabled: !!busy,
-    onChange: (e) => setForm({ ...form, [key]: e.target.value }),
+    onChange: (e) => setForm({ [key]: e.target.value }),
   })
+  const leave = () => {
+    clear()
+    close()
+  }
   return (
     <form
       className="mismatchAdd"
@@ -178,7 +184,7 @@ function AddForm({ start, close }) {
         e.preventDefault()
         if (await run('addMismatch', form, '불일치를 추가하는 중')) {
           notify('불일치를 추가했어요. 맞는 쪽을 선택하세요.')
-          close()
+          leave()
         }
       }}
     >
@@ -192,6 +198,7 @@ function AddForm({ start, close }) {
           placeholder="기획 문서에 적힌 문장을 그대로 붙여 넣으세요"
           {...field('quote')}
         />
+        <Limit value={form.quote} max={maxText.planned} />
       </label>
       <label>
         현재 동작
@@ -203,6 +210,7 @@ function AddForm({ start, close }) {
           placeholder="예) 카드에 단계 대신 점수만 보인다"
           {...field('actual')}
         />
+        <Limit value={form.actual} max={maxText.actual} />
       </label>
       <label>
         기획대로 완성된 모습 (선택)
@@ -212,12 +220,13 @@ function AddForm({ start, close }) {
           placeholder="비워 두면 기획 문장을 완료 조건으로 써요"
           {...field('condition')}
         />
+        <Limit value={form.condition} max={maxText.condition} />
       </label>
       <div>
         <button className="primary" disabled={!!busy || !form.quote.trim() || !form.actual.trim()}>
           불일치 추가
         </button>
-        <button type="button" className="quiet" disabled={!!busy} onClick={close}>
+        <button type="button" className="quiet" disabled={!!busy} onClick={leave}>
           취소
         </button>
       </div>
@@ -292,7 +301,8 @@ export function Mismatches() {
   const open = openMismatches(p)
   const done = (p.mismatches || []).filter((m) => !isOpen(m)).sort((a, b) => b.decidedAt - a.decidedAt)
   const locked = !!busy || p.offline
-  const [adding, setAdding] = useState(null)
+  const [{ open: adding }, setOpen, shut] = useKept('mismatch/' + p.id, { open: null })
+  const setAdding = (next) => (next ? setOpen({ open: next }) : shut())
   const analyze = async () => {
     const result = await analyzeProject(true)
     if (result)

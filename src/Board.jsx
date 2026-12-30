@@ -21,7 +21,7 @@ import {
   Link2,
   ArrowRight,
 } from 'lucide-react'
-import { useDesk, State, IconBtn, pos, normalized, stamp, forScreen } from './ui'
+import { useDesk, State, IconBtn, Name, pos, normalized, stamp, forScreen } from './ui'
 
 import { summarize } from '../desktop/progress.mjs'
 import { Prototype, canPreview, destinationSelection } from './Prototype'
@@ -29,6 +29,9 @@ import { Sketch } from './Layout'
 import { WorkArea } from './Work'
 import { Surface } from './Surface'
 import { fitBox, visual, renderedBox, navPosition } from '../desktop/layout.mjs'
+// Nothing here runs by itself later, so it does not say that it waits.
+const missing = (p, page) =>
+  p.demo && page.kind !== 'html' ? '이 경로의 예제 화면이 없어요.' : '현재 화면을 불러오지 않았어요.'
 function Empty({ page, active }) {
   const { p, modalOpen, run, pick, mode } = useDesk()
   const items = forScreen(p, page)
@@ -37,7 +40,7 @@ function Empty({ page, active }) {
       <div className="wire boardSketch">
         <div className="wirebar">
           <PanelTop size={16} />
-          {page.title} · AI 시안
+          <Name>{page.title + ' · AI 시안'}</Name>
         </div>
         <i />
         <i />
@@ -49,7 +52,7 @@ function Empty({ page, active }) {
     <div className="wire">
       <div className="wirebar">
         <PanelTop size={19} />
-        {page.title}
+        <Name>{page.title}</Name>
         <i />
       </div>
       <div className="wireBody">
@@ -66,21 +69,21 @@ function Empty({ page, active }) {
         )}
         <FileQuestion size={29} />
         <b>{page.url}</b>
-        <span>{page.error || '아직 현재 화면을 불러오지 않았어요.'}</span>
+        <span>{page.error || missing(p, page)}</span>
         {active && (
-          <>
+          <div className="wireActions">
             <button
               className="primary"
               onClick={() => (can ? run('capture', {}, '화면 불러오는 중') : modalOpen('preview'))}
             >
-              {can ? '화면 불러오기' : '미리보기 설정'}
+              {can ? '화면 불러오기' : p.demo ? '예제 미리보기 안내' : '미리보기 설정'}
             </button>
-            {can && (
+            {can && !p.demo && (
               <button className="text" onClick={() => modalOpen('preview')}>
                 미리보기 설정
               </button>
             )}
-          </>
+          </div>
         )}
       </div>
     </div>
@@ -261,6 +264,8 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     selection?.prototype &&
     selection.prototype === current?.id &&
     canPreview(current, page)
+  const named =
+    String(i + 1).padStart(2, '0') + ' · ' + page.title + (preview ? ' → ' + current.layout.label : '')
   const [geometry, setGeometry] = useState(null)
   const selectedLayout = selection?.collectionId && feats.find((q) => q.id === selection.collectionId)
   const keepDraft = selection?.collectionId && selection.collectionId === page.chatDraft?.id
@@ -436,10 +441,9 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
       style={{ left, top, width: w, height: h }}
     >
       <div className="flabel">
-        <button onClick={choose}>
+        <button onClick={choose} aria-label={named} title={named}>
           <PanelTop size={13} />
-          {String(i + 1).padStart(2, '0')} · {page.title}
-          {preview ? ' → ' + current.layout.label : ''}
+          <Name>{named}</Name>
         </button>
         {kind === 'current' ? (
           <small>{page.example ? '검증한 장면' : '현재 화면'}</small>
@@ -510,7 +514,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
               {blank && !q.layout && (
                 <>
                   <Plus size={16} />
-                  {p.demo && q === p.features[1] ? '다시 시도하기' : q.title}
+                  <Name>{p.demo && q === p.features[1] ? '다시 시도하기' : q.title}</Name>
                 </>
               )}
             </button>
@@ -629,14 +633,14 @@ function FlowOverview() {
               >
                 <span className="flowTitle">
                   <b>{String(i + 1).padStart(2, '0')}</b>
-                  <span className="ell">{page.title}</span>
+                  <Name>{page.title}</Name>
                 </span>
                 {page.pic ? (
                   <Surface page={page} thumbnail />
                 ) : (
                   <span className="flowMissing">
                     <FileQuestion size={20} />
-                    실행 대기
+                    {missing(p, page)}
                   </span>
                 )}
                 <span className="flowInfo">
@@ -737,7 +741,7 @@ export function Board() {
   const measure = (page) => [page.pic?.w || page.w, page.pic?.h || page.h]
   const [w, h] = measure(s)
   const fit = Math.max(
-    0.1,
+    0.07,
     Math.min((H - 137) / h, (W - (compare ? 68 : 72)) / w / (compare ? 2 : 1), 1.18),
   )
   const z = scale * fit
@@ -791,11 +795,11 @@ export function Board() {
         <div className="crumb">
           <PanelTop size={15} />
           <button
-            className="ell"
+            title={s.title}
             aria-label={s.title + ' · 화면 선택'}
             onClick={() => modalOpen('screenList')}
           >
-            {s.title}
+            <Name>{s.title}</Name>
             <ChevronDown size={13} />
           </button>
         </div>

@@ -4,7 +4,7 @@ import { readText } from './analyze.mjs'
 // One analysis request holds about 157,000 characters of code. Parts stay below
 // that, leaving room for the shared modules their files import.
 const target = 110000
-const maxParts = 6
+const maxParts = 8
 const enough = 0.85
 
 function readable(p, file) {

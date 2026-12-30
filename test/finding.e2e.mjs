@@ -43,7 +43,7 @@ desktop(
     await connect(null)
     await click('작업 공간으로')
     const panel = page.locator('.inspector')
-    const told = async (name, scope, state = /없어요|없습니다/) => {
+    const told = async (name, scope, state = /없어요|없습니다|없음/) => {
       const box = scope
         .locator('.nothing:visible, .hint:visible, .atlasEmpty:visible, .emptyThread:visible')
         .filter({

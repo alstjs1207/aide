@@ -21,6 +21,20 @@ export async function playSteps(steps, options = {}, observe) {
       r.right > 0
     )
   }
+  // element.click() also works on a button nobody can press. A person needs a point of it that
+  // is not covered and that takes the pointer.
+  const pressable = (el) => {
+    const r = el.getBoundingClientRect()
+    const x = [Math.max(0, r.left), Math.min(innerWidth, r.right)]
+    const y = [Math.max(0, r.top), Math.min(innerHeight, r.bottom)]
+    const spots = [0.5, 0.25, 0.75, 0.08, 0.92]
+    return spots.some((v) =>
+      spots.some((h) => {
+        const hit = document.elementFromPoint(x[0] + (x[1] - x[0]) * h, y[0] + (y[1] - y[0]) * v)
+        return !!hit && (el.contains(hit) || hit.closest('label')?.control === el)
+      }),
+    )
+  }
   const label = (el) =>
     (el.getAttribute('aria-label') || el.innerText || el.id || el.localName)
       .trim()
@@ -33,7 +47,7 @@ export async function playSteps(steps, options = {}, observe) {
     // booking, saving or cancelling are safe there. Steps that leave the app are still skipped.
     if (!/^https?:$/.test(location.protocol))
       return (
-        !el.disabled &&
+        !el.matches(':disabled') &&
         !el.closest('a,[inert],[contenteditable],[aria-disabled=true]') &&
         (!el.closest('form') || el.type === 'button') &&
         !/로그인|로그아웃|가입|계정|인증|결제|구독|공유|초대|광고|이메일|다운로드|업로드|탈퇴|sign.?(?:in|up|out)|log.?(?:in|out)|account|auth|payment|checkout|\bpay\b|subscribe|share|invite|download|upload|\bads?\b/i.test(
@@ -41,7 +55,7 @@ export async function playSteps(steps, options = {}, observe) {
         )
       )
     return (
-      !el.disabled &&
+      !el.matches(':disabled') &&
       !el.closest('a,form,[inert],[contenteditable],[aria-disabled=true]') &&
       !/로그인|가입|계정|인증|결제|구매|주문|삭제|제출|전송|저장|공유|등록|구독|동의|공개|게시|예약|광고|이메일|다운로드|초기화|탈퇴|취소|sign.?in|logout|login|account|auth|payment|purchase|checkout|delete|submit|send|publish|save|share|download|remove|reset|register|subscribe|confirm|upload|invite|buy|order|ads?\b/i.test(
         text,
@@ -124,6 +138,10 @@ export async function playSteps(steps, options = {}, observe) {
         if (!visible(el) || !allowed(el) || control(el).label !== step.label)
           throw Error(step.label + ' 버튼이 보이지 않아요.')
       }
+      // A curtain that is still fading out is not in the way for long.
+      for (let retry = 0; retry < 9 && !pressable(el); retry++) await wait(85)
+      if (!pressable(el))
+        throw Error(step.label + ' 버튼이 가려져 있거나 입력을 받지 않아 누를 수 없어요.')
       el.click()
       await wait(290)
       await settle()
@@ -209,7 +227,12 @@ export async function playSteps(steps, options = {}, observe) {
     return buttons()
       .filter(allowed)
       .slice(0, 30)
-      .map((el) => ({ ...control(el), group: el.id || el.classList[0] || label(el) }))
+      .map((el) => ({
+        ...control(el),
+        group: el.id || el.classList[0] || label(el),
+        // Below the fold nothing can be said before scrolling there.
+        ...(visible(el) && !pressable(el) && { blocked: true }),
+      }))
   if (options.expected) {
     // A throttled frame, transition or lazy module can arrive after the input has been handled.
     // Only the code canvas waits here. The independent proof still checks what the runner observed.
@@ -219,6 +242,8 @@ export async function playSteps(steps, options = {}, observe) {
   }
   return state()
 }
+// The message is all that crosses the boundary of the page.
+export const isBlocked = (error) => /누를 수 없어요\.?/.test(error?.message || '')
 export function recipeCode(steps, options = {}) {
   return inPage(playSteps) + '(' + JSON.stringify(steps) + ',' + JSON.stringify(options) + ')'
 }

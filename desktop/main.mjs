@@ -441,7 +441,7 @@ else {
           if (params.project !== projects.p?.id) throw Error('현재 프로젝트가 변경됐어요.')
           const repo = repository(params.url),
             branch = branchName(params.branch)
-          const known = projects.all.list.find((m) => matchesRepo(m.git, repo, branch))
+          const known = projects.knownProjects.find((m) => matchesRepo(m.git, repo, branch))
           if (known && matchesRepo(await gitInfo(known.root), repo, branch))
             return await projects.request(
               'switch',

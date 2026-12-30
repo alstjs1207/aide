@@ -163,7 +163,7 @@ export function StageProgress() {
                 : '통과한 동작 기록이 없어요.'
               : message || '작업 상태를 바탕으로 표시한 참고값입니다.'}
           <br />
-          배점 {weights[explain]}점 · 구현률에는 반영되지 않아요.
+          배점 {weights[explain]}점 · 구현율에는 반영되지 않아요.
         </p>
       )}
       {edit && (
@@ -176,7 +176,7 @@ export function StageProgress() {
         </div>
       )}
       <small>
-        {edit ? '배점 합계를 100으로 맞추세요. 제외할 단계는 0으로 둡니다. ' : ''}계획값은 구현률과
+        {edit ? '배점 합계를 100으로 맞추세요. 제외할 단계는 0으로 둡니다. ' : ''}계획값은 구현율과
         검증률에 포함되지 않아요.
       </small>
       {edit && valid && (
@@ -190,7 +190,7 @@ export function StageProgress() {
                 : weights[i] + '점 × ' + (i === 5 ? (verified && !layout ? 100 : 0) : values[i]) + '%'}
             </div>
           ))}
-          <small>계획을 비교하기 위한 값입니다. 구현률에는 포함하지 않습니다.</small>
+          <small>계획을 비교하기 위한 값입니다. 구현율에는 포함하지 않습니다.</small>
         </details>
       )}
       {edit && verified && layout && (

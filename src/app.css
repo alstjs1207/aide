@@ -180,6 +180,35 @@ small {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.name {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  white-space: pre;
+}
+.name > span {
+  overflow: hidden;
+}
+/* The beginning gives way first. Without room for the whole end, its last letters stay. */
+.name > span:first-child {
+  flex: 0 1000 auto;
+  min-width: 1.9em;
+  text-overflow: ellipsis;
+}
+.name > span:last-child {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.limit {
+  display: block;
+  margin-top: 4px;
+  font-weight: 450;
+}
+.limit.over {
+  color: #9c3429;
+}
 .icon {
   display: inline-grid;
   place-items: center;
@@ -545,22 +574,6 @@ i.online {
   --ink: var(--brand-ink);
   --tint: var(--brand-tint);
 }
-.orange {
-  --ink: #985404;
-  --tint: #fff3db;
-}
-.green {
-  --ink: #0f7354;
-  --tint: #e2f8ef;
-}
-.gray {
-  --ink: #63636b;
-  --tint: #f1efec;
-}
-.red {
-  --ink: #b83a3c;
-  --tint: #fcecec;
-}
 .toast,
 .feedback,
 .warning {
@@ -681,6 +694,12 @@ i.online {
   }
   .goalCard {
     padding: 11px;
+  }
+}
+/* The smallest window at 125%. */
+@media (max-width: 800px) {
+  .titlebar nav svg {
+    display: none;
   }
 }
 @media (max-height: 740px) {

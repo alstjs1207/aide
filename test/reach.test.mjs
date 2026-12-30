@@ -81,8 +81,8 @@ test('AI failure · the reported cause decides the next step', () => {
   )
   assert.equal(new Set(texts).size, 7)
   assert.match(timeoutText('unknown', false, 'OpenAI'), /작업 범위/)
-  assert.match(timeoutText('unknown', true, 'OpenAI'), /인터넷/)
-  assert.match(timeoutText('network', false, 'OpenAI'), /인터넷/)
+  assert.match(timeoutText('unknown', true, 'OpenAI'), /연결이 끊겨/)
+  assert.match(timeoutText('network', false, 'OpenAI'), /연결이 끊겨/)
   assert.deepEqual(
     texts.filter((x) => /로그인/.test(x)),
     [texts[0]],

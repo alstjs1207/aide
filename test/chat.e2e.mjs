@@ -99,7 +99,11 @@ desktop(
       await bar.locator('.chatServices [aria-pressed=true]').filter({ hasText: name }).waitFor()
     }
     const fast = bar.locator('.fastMode[aria-pressed=true]')
+    // What it costs is said once, before it is on.
     await button('패스트 모드', bar).click()
+    await bar.locator('.modelMenu').filter({ hasText: '사용량이 늘 수 있어요' }).waitFor()
+    assert.equal(await fast.count(), 0)
+    await button('패스트 모드 켜기', bar).click()
     await fast.waitFor()
     await button('캔버스 이동').click()
     await send('propose', '추천 추가하자')
@@ -198,7 +202,14 @@ desktop(
       ['verified', 'verified'],
     )
     assert.match(applied.features[1].proof.note, /클릭/)
-    assert.equal((await ipc('boot')).example.steps.at(-1).key, '#today')
+    // The replay belongs to the condition it showed, not to every condition of the request.
+    const seen = await ipc('select', {
+      project: applied.id,
+      screen: applied.selected,
+      focus: applied.features[1].id,
+    })
+    assert.equal(seen.example.steps.at(-1).key, '#today')
+    await ipc('select', { project: applied.id, screen: applied.selected, focus: applied.focus })
     assert.ok(applied.features[1].files.includes('index.html'))
     const again = await send('verify', '다시 검사해줘', { tests })
     assert.equal(again.features[1].proof.pass, true)

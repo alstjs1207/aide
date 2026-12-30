@@ -5,6 +5,7 @@ import { policyTables } from './policies.mjs'
 import { observations, checkStop } from './explore.mjs'
 import { canonical } from './planned.mjs'
 import { hash, readText } from './analyze.mjs'
+import { followUpFor, projectActions } from './actions.mjs'
 import { assignViews, coverage, nameOf, oversized, partition } from './partition.mjs'
 import { infer } from './agent.mjs'
 
@@ -40,6 +41,7 @@ export function prepareParts(p, parts, analysis, input) {
     const own = (x) => refs.has(x.ref)
     return {
       name: part.name,
+      actions: projectActions(p, [...part.own]),
       ranges,
       planDocs,
       snippets: request.snippets,
@@ -52,6 +54,9 @@ export function prepareParts(p, parts, analysis, input) {
           others: groups.filter((g) => g !== groups[i]).map((g) => g.name),
         },
         ...request,
+        ownPages: p.screens
+          .filter((s) => !s.scene && part.own.has(s.file) && request.pages.includes(s.url))
+          .map(({ url, file }) => ({ url, file })),
         plannedUI: input.plans.length,
         knownMismatches: input.request.knownMismatches,
         policyTables: tables.filter((t) => part.own.has(t.file)),
@@ -217,6 +222,25 @@ export async function analyzeParts(p, parts, analysis, input, options) {
   let next = 0,
     done = 0,
     stopped
+  let last = jobs.reduce((n, job) => n + job.snippets.length, 0)
+  const asked = { actions: 0, features: 0 }
+  // The first answer of a part names the main features. What a user can do beyond them is
+  // asked for by name. Without an answer the part keeps what it has.
+  async function complete(job, out) {
+    const more = followUpFor(p, job, out.features, job.actions, () => ++last)
+    if (!more || stopped) return
+    try {
+      const query = JSON.stringify(more.request)
+      const answer = await execute({ p, provider, data, signal, progress: quiet, mode: 'part', query })
+      job.snippets.push(...more.snippets)
+      out.features.push(...answer.features)
+      asked.actions += more.request.missedActions.length
+      asked.features += answer.features.length
+    } catch (error) {
+      checkStop(signal)
+      if (limited.test(error.message)) stopped = error
+    }
+  }
   const report = () =>
     progress(
       '프로젝트가 커서 화면별로 나눠 분석하고 있어요 · ' + done + ' / ' + jobs.length + '개 묶음 완료',
@@ -231,6 +255,7 @@ export async function analyzeParts(p, parts, analysis, input, options) {
         try {
           const query = JSON.stringify(job.request)
           outs[i] = await execute({ p, provider, data, signal, progress: quiet, mode: 'part', query })
+          await complete(job, outs[i])
           break
         } catch (error) {
           checkStop(signal)
@@ -287,13 +312,15 @@ export async function analyzeParts(p, parts, analysis, input, options) {
       ranges,
       planDocs: answered[0].planDocs,
       request: { ...input.request, snippets, policyTables: answered.flatMap((j) => j.tables) },
-      limits: { features: 80, mismatches: 60, policies: 90 },
+      // Every part may name twenty, and the answers about left out actions come on top.
+      limits: { features: Math.max(80, result.out.features.length), mismatches: 60, policies: 90 },
     },
     summary: {
       count: jobs.length,
       names: jobs.map((j) => j.name),
       failed: failed.map((f) => f.name),
       reviewed,
+      ...(asked.actions && { followUp: asked }),
       changes: result.notes,
     },
   }

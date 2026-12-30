@@ -1,6 +1,6 @@
 // Planning estimates never feed the project metrics. See evidence.mjs for scoring.
 export const sizes = [1, 2, 3, 5, 8]
-export const metrics = { implemented: '구현률', verified: '검증률', unknown: '확인 필요' }
+export const metrics = { implemented: '구현율', verified: '검증률', unknown: '확인 필요' }
 export const phases = ['plan', 'design', 'build', 'backend', 'connect']
 // What a condition's state says: a test ended it, the stage left to make, the screen left to make.
 export const hasResult = (f) => ['verified', 'failed'].includes(f.status)

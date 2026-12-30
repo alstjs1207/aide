@@ -157,7 +157,7 @@ for (const cache of ['no-store', 'max-age=3600'])
   })
 
 desktop(
-  'reading · the purpose is stated on both first screens and every text on the way is at least 4.5:1',
+  'reading · the purpose is stated on the first screen and every text on the way is at least 4.5:1',
   async ({ page, click, button, write, connect, cli, state, ipc, dimensions }) => {
     await dimensions(1440, 900)
     const bad = {}
@@ -169,7 +169,8 @@ desktop(
     await page.locator('.content > .about').filter({ hasText: about }).waitFor()
     await audit('처음 화면')
     await click('프로젝트 연결')
-    await page.locator('.configInner > .about').filter({ hasText: about }).waitFor()
+    // Whoever came this far has read it, so the page asks for the folder at once.
+    assert.equal(await page.locator('.configInner > .about').count(), 0)
     await audit('연결 · Git')
     await click('폴더 추가')
     await audit('연결 · 폴더')
@@ -221,6 +222,8 @@ desktop(
     await page.locator('dialog[open]').waitFor({ state: 'detached' })
     await page.locator('.featureRow').first().getByRole('button').nth(1).click()
     await click('코드 근거 연결')
+    await page.getByLabel('구현 파일').selectOption('index.html')
+    await page.getByLabel('시작 행').fill('1')
     await page.locator('.ledger .excerpt pre i').first().waitFor()
     await audit('판단 근거의 코드')
     await page.keyboard.press('Escape')

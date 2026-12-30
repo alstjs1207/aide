@@ -134,6 +134,45 @@ export function affected(p, dependencies) {
   }
   return changed
 }
+// Code that takes whatever is in a folder reads a new file without naming it.
+const folders = /\bimport\.meta\.glob\b|\brequire\.context\b|\breaddir(?:Sync)?\b/
+const allFiles = (p) =>
+  hash(
+    JSON.stringify(
+      Object.entries(p.scan.files)
+        .map(([file, f]) => [file, f.hash])
+        .sort(),
+    ),
+  )
+// What a replay stood on: the size of the page, every file it loaded, also one whose address the
+// code puts together, and what it asked for in vain. Without a list of files any change counts.
+export function runOf(p, s, { dependencies, unavailable = [] }) {
+  const listed =
+    dependencies?.length &&
+    !dependencies.some(({ file }) => {
+      try {
+        return /\.(?:[cm]?[jt]sx?|vue|svelte|html?)$/i.test(file) && folders.test(readText(p.root, file))
+      } catch {
+        return true
+      }
+    })
+  return {
+    screen: s.id,
+    w: s.w,
+    h: s.h,
+    ...(listed ? { files: dependencies, missing: unavailable } : { all: allFiles(p) }),
+  }
+}
+export function runStands(p, run) {
+  const s = p.screens.find((x) => x.id === run.screen)
+  if (!s || s.w !== run.w || s.h !== run.h) return false
+  if (run.all) return run.all === allFiles(p)
+  if (affected(p, run.files).length) return false
+  // A file that was not there may be what the page shows now.
+  return !run.missing.some((name) =>
+    [name.slice(1), 'public' + name].some((file) => Object.hasOwn(p.scan.files, file)),
+  )
+}
 // Coverage is optional. A missing or unrecognised range falls back to file scope.
 export async function startCoverage(wc) {
   try {

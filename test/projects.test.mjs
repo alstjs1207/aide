@@ -382,3 +382,62 @@ test('capture failure during first connection still permits working from a plan'
   await call('goal', { name: '목표' })
   assert.equal(repo.p.goal, '목표')
 })
+
+test('disconnect · remove only the requested record, resume it across restarts and keep its files', async (t) => {
+  const { call, example, p, root, newManager, add, file, read, write } = await setup(t)
+  const f = await add()
+  const source = read('shop/index.html')
+  const record = read('shop/.aide/project.json')
+  write('other/index.html', '<title>다른 프로젝트</title>')
+  const other = (await call('connect', { root: file('other') })).p
+  await assert.rejects(call('disconnect', { id: example.id }), /기본 예제/)
+  await assert.rejects(call('disconnect', { id: 'missing' }), /대상/)
+  await assert.rejects(call('disconnect', { project: p.id, id: other.id }), /변경/)
+  const remaining = await call('disconnect', { id: p.id })
+  assert.equal(remaining.p.id, other.id)
+  assert.deepEqual(
+    remaining.list.map((v) => v.id),
+    [other.id, example.id],
+  )
+  await call('goal', { name: '다른 작업' })
+  assert.equal((await call('disconnect', { id: other.id })).p.id, example.id)
+  assert.equal(read('shop/index.html'), source)
+  assert.equal(read('shop/.aide/project.json'), record)
+  const next = newManager()
+  const initial = await next.request('boot', {})
+  assert.deepEqual(
+    initial.list.map((v) => v.id),
+    [example.id],
+  )
+  const resumed = await next.request('connect', { project: example.id, root })
+  assert.equal(resumed.reconnected, true)
+  assert.equal(resumed.p.id, p.id)
+  assert.equal(resumed.p.features[0].id, f.id)
+  assert.deepEqual(
+    resumed.list.map((v) => v.id),
+    [p.id, example.id],
+  )
+})
+
+test('disconnect · records sharing a folder stay distinct, even with the folder offline', async (t) => {
+  const { call, root, p, repo, file } = await setup(t)
+  const other = (await call('connect', { root, fresh: true })).p
+  fs.renameSync(root, file('moved'))
+  const next = await call('disconnect', { id: other.id })
+  assert.equal(next.p.id, p.id)
+  assert.ok(next.p.offline)
+  assert.ok(!next.list.some((m) => m.id === other.id))
+  assert.ok((await call('disconnect', { id: p.id })).p.demo)
+  assert.ok(fs.existsSync(repo.file(other.id)))
+  assert.ok(fs.existsSync(repo.file(p.id)))
+})
+
+test('disconnect · keep the active project when the next record cannot be opened', async (t) => {
+  const { call, repo, p, example, newManager } = await setup(t)
+  const file = repo.file(example.id)
+  fs.writeFileSync(file, 'invalid')
+  fs.writeFileSync(file + '.bak', 'invalid')
+  await assert.rejects(call('disconnect', { id: p.id }), /저장된 기록/)
+  assert.equal(repo.p.id, p.id)
+  assert.equal((await newManager().request('boot', {})).p.id, p.id)
+})

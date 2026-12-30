@@ -50,8 +50,47 @@ export function cancelNote(p, entry, reason) {
   )
 }
 
-const stateOf = ({ id: feature, status, issues, effort }) =>
-  structuredClone({ feature, status, issues, effort })
+// What applying a change and checking it afterwards can write on a condition.
+const links = [
+  'files',
+  'proof',
+  'implementation',
+  'supplement',
+  'chatCheck',
+  'chatReplay',
+  'chatPicture',
+  'sameBefore',
+  'pendingReason',
+  'retryScope',
+]
+const linksOf = (f) =>
+  structuredClone(Object.fromEntries(links.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])))
+const stateOf = (f) => {
+  const { id: feature, status, issues, effort } = f
+  return { ...structuredClone({ feature, status, issues, effort }), links: linksOf(f) }
+}
+const alike = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// Puts a condition back to where it was before the change. What was linked or decided after the
+// change was applied is the user's own and stays.
+export function restoreState(f, { status, issues, effort, links: before, after }, exists) {
+  Object.assign(f, { status, issues: issues || [], effort })
+  delete f.suggestion
+  f.files = f.files.filter(exists)
+  // Undo records written before 1.27 hold neither the evidence nor the linked files.
+  if (!before || !after) return false
+  const kept = (after.files || []).concat(before.files)
+  f.files = [...new Set([...before.files, ...f.files.filter((file) => !kept.includes(file))])]
+  let whole = f.files.length === before.files.length
+  for (const key of links.slice(1)) {
+    if (!alike(f[key], after[key])) {
+      whole = false
+      continue
+    }
+    if (before[key] === undefined) delete f[key]
+    else f[key] = structuredClone(before[key])
+  }
+  return whole
+}
 
 export class ChangeBook {
   constructor(folder) {
@@ -108,6 +147,15 @@ export class ChangeBook {
   added(key, entry, list) {
     entry.added = list.map(({ id, condition }) => ({ id, condition }))
     this.write(key)
+  }
+  // How the conditions stand once the change is applied and checked, to tell that apart from
+  // what the user does with them later.
+  settle(p, entry) {
+    for (const state of entry.states) {
+      const f = p.features.find((x) => x.id === state.feature)
+      if (f) state.after = linksOf(f)
+    }
+    this.write(p.id)
   }
   forget(key, entry) {
     const data = this.open(key)

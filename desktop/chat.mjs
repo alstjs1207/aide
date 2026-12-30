@@ -6,8 +6,20 @@ import { reviewKind } from './review.mjs'
 import { collectionsFor } from './collections.mjs'
 import { analyze, id, needsRecheck, proof, record, scopeOf } from './analyze.mjs'
 import { canonical } from './planned.mjs'
-import { revision, picture, stamp, caseOf, beyondUnit, unitSummary } from './automation.mjs'
+import {
+  revision,
+  picture,
+  stamp,
+  caseOf,
+  beyondUnit,
+  unitSummary,
+  doubts,
+  isReadOnly,
+} from './automation.mjs'
+import { compareText } from './readings.mjs'
+import { isBlocked } from './runtime.mjs'
 import { bundlePicture, inspectEarlier, inspectTests } from './checks.mjs'
+import { runOf } from './impact.mjs'
 import { prepare } from './agent.mjs'
 import { collectRevisions } from './revisions.mjs'
 import { collectRequested } from './requested.mjs'
@@ -309,7 +321,6 @@ export async function runChecks(
 ) {
   const p = service.p
   const results = []
-  const selected = p.features.find((v) => v.id === p.focus)
   const started = Date.now()
   let attempts = 0
   // A path the automated run could not open either is a limit of this Mac that its result
@@ -326,8 +337,20 @@ export async function runChecks(
       ...(page.auto ? page.steps || [] : []),
       ...t.steps.map(({ key, label }) => ({ type: 'click', key, label })),
     ]
-    const meta = await service.preview.probe(p, base, steps, signal, true)
-    const hits = (m) => m?.nodes?.filter((n) => n.key === t.key && n.label === t.label).length
+    let meta
+    try {
+      meta = await service.preview.probe(p, base, steps, signal, true)
+    } catch (error) {
+      // What nobody can press does not work, unless an API this Mac cannot reach is in the way.
+      if (!isBlocked(error) || error.unavailable?.length) throw error
+      return { f, pass: false, note: error.message, check: c, steps, example: null }
+    }
+    if (isReadOnly(meta)) return { undecided: doubts.readOnly }
+    const same = (n) => n.key === t.key && n.label === t.label
+    // An accessible name that says something else than the text on the screen proves nothing.
+    const hidden = (n) =>
+      n.text !== undefined && compareText(t.label, n.text, f.title + '\n' + f.condition) !== 'same'
+    const hits = (m) => m?.nodes?.filter(same).length
     const gaps = meta.unavailable || []
     if (gaps.some((k) => !known.has(k))) {
       held++
@@ -335,10 +358,34 @@ export async function runChecks(
       return
     }
     if (hits(meta) > 1 || (t.steps.length && (!meta.before || hits(meta.before)))) return
-    const target = meta.nodes.find((n) => n.key === t.key && n.label === t.label)
+    let target = meta.nodes.find(same)
+    let detail = ''
+    if (!target && t.kind === 'visible') {
+      // The same words with another number, read the way the automated check reads them.
+      const near = (m) =>
+        (m?.nodes || []).flatMap((n) => {
+          const answer =
+            n.key === t.key ? compareText(t.label, n.label, f.title + '\n' + f.condition) : 'other'
+          return answer === 'other' ? [] : [{ n, answer }]
+        })
+      const found = near(meta)
+      if (found.length === 1 && !near(meta.before).length) {
+        if (found[0].answer === 'number') return { undecided: doubts.number }
+        target = found[0].n
+        detail = ' · 관찰 「' + target.label + '」'
+      }
+    }
+    if (target && hidden(target))
+      return {
+        undecided:
+          '접근성 이름은 ‘' +
+          target.label +
+          '’인데 화면에는 ‘' +
+          target.text +
+          '’라고 보여요. 직접 확인해 주세요.',
+      }
     let pass = !!target
     const last = t.steps.at(-1)
-    let detail = ''
     const match = (m, step) => m?.nodes?.find((n) => n.key === step.key && n.label === step.label)
     if (t.kind === 'toggle') {
       const initial = match(page.pic, t)
@@ -398,6 +445,7 @@ export async function runChecks(
       note,
       check: c,
       steps,
+      run: runOf(p, base, meta),
       example: pass && t.steps.length ? picture(meta, id()) : null,
     }
   }
@@ -469,13 +517,17 @@ export async function runChecks(
         try {
           result = await observe(f, c, t, page, base)
         } catch {
-          /* Blocked, ambiguous and unavailable actions remain unverified. */
+          /* Ambiguous and unavailable actions remain unverified. */
         }
+        const undecided = result?.undecided
+        if (undecided) result = null
         why.set(
           f.id,
-          held > before
-            ? '이 Mac에서 열 수 없는 경로 때문에 화면 검사를 마치지 못했어요.'
-            : '화면에서 조작을 재현하지 못했거나 확인할 요소를 하나로 정하지 못했어요. 직접 확인해 주세요.',
+          undecided
+            ? undecided
+            : held > before
+              ? '이 Mac에서 열 수 없는 경로 때문에 화면 검사를 마치지 못했어요.'
+              : '화면에서 조작을 재현하지 못했거나 확인할 요소를 하나로 정하지 못했어요. 직접 확인해 주세요.',
         )
       }
       if (!result && c.units?.length && !signal.aborted) {
@@ -532,7 +584,7 @@ export async function runChecks(
           r.f.supplement = { kind: 'unit', ...cases[0], cases, stamp: stamp(r.f) }
           delete r.f.pendingReason
         }
-        proof(p, r.f, r.pass, r.note, r.unit ? '격리 단위 테스트' : '채팅 실행 검사')
+        proof(p, r.f, r.pass, r.note, r.unit ? '격리 단위 테스트' : '대화 실행 검사', r.run)
         r.f.chatCheck = r.check
         delete r.f.chatReplay
       }
@@ -540,18 +592,11 @@ export async function runChecks(
       if (r.example) {
         const replay = {
           owner: r.f.id,
-          ownerVersion: r.f.proof.version,
           steps: r.steps,
           example: r.example,
         }
+        // It shows this condition only. Another one of the same request has its own scene.
         r.f.chatReplay = { ...replay, version: r.f.proof.version }
-        if (
-          selected?.chatGroup &&
-          selected.chatGroup === r.f.chatGroup &&
-          selected.status === 'verified' &&
-          results.some((x) => x.f === selected && x.pass)
-        )
-          selected.chatReplay = { ...replay, version: selected.proof.version }
       }
     const passed = results.filter((r) => r.pass).length
     // A request without a condition of its own is one more thing nobody has checked.

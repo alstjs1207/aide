@@ -1,9 +1,14 @@
 import { archivedHTML } from './static-paths.mjs'
 import { hash } from './analyze.mjs'
 import { secret } from './discovery.mjs'
+import { compareMovement, compareText, movement } from './readings.mjs'
+
 const clean = (value) => !secret.test(value) && !/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(value)
 const allowedNode = (n) =>
-  !['input', 'select', 'textarea', 'form'].includes(n.tag) && clean(n.key) && clean(n.label)
+  !['input', 'select', 'textarea', 'form'].includes(n.tag) &&
+  clean(n.key) &&
+  clean(n.label) &&
+  clean(n.text || '')
 const important = (n) =>
   ['button', 'h1', 'h2', 'h3', 'a', 'output'].includes(n.tag) || n.key.startsWith('#')
 export function identity(m) {
@@ -33,7 +38,8 @@ function controls(m, wide) {
   const menu = new Set(m.nodes.filter((n) => n.nav != null).map((n) => n.label))
   const groups = new Map()
   for (const c of m.controls) {
-    if (!clean(c.key) || !clean(c.label) || /소리|음소거|mute|sound|audio/i.test(c.label)) continue
+    if (c.blocked || !clean(c.key) || !clean(c.label) || /소리|음소거|mute|sound|audio/i.test(c.label))
+      continue
     if (!groups.has(c.group)) groups.set(c.group, [])
     groups.get(c.group).push(c)
   }
@@ -68,13 +74,24 @@ function priority(c) {
   if (/시작|개시|다음|보기|선택$|start|next|▶|play|계속|일시정지/i.test(c.label)) return 1
   return 0
 }
-const num = (n) => {
-  if (!n) return null
-  if (/^\d+$/.test(n.label)) return Number(n.label)
-  const value = /^(?:라이프|생명|기회|lives|health)\s*(\d+)/i.exec(n.label)
-  return value ? Number(value[1]) : null
+const named = (n) => n.label && n.label !== n.tag
+// The amount an element shows. A label such as "라이프 3개 남음" moves like a bare number.
+function moved(before, after) {
+  const change = movement(before.label, after.label)
+  // The text people see has to move along with the accessible name.
+  if (!change || before.text === undefined || after.text === undefined) return change
+  const shown = movement(before.text, after.text)
+  return shown && shown.up === change.up && shown.by === change.by ? change : undefined
 }
-export function differences(before, after) {
+// Elements without an ID share a key, so three rows of a list are three times "li". Rows are
+// told apart by their place among the rows that say the same, before and after the action.
+const rowsOf = (m, key) =>
+  (m?.nodes || []).filter((n) => n.key === key).sort((a, b) => (a.row || 0) - (b.row || 0))
+const placeAmong = (rows, n) => {
+  const same = rows.filter((x) => x.label === n.label)
+  return same.length > 1 ? same.indexOf(n) + 1 : undefined
+}
+function changesOf(before, after) {
   const result = []
   if (after.state && clean(after.state) && before?.state !== after.state)
     result.push({ kind: 'state', value: after.state })
@@ -82,40 +99,108 @@ export function differences(before, after) {
     .filter(allowedNode)
     .sort((a, b) => Number(important(b)) - Number(important(a)))
   for (const n of nodes) {
-    const previous = before?.nodes.filter((x) => x.key === n.key) || []
-    if (previous.some((x) => x.label === n.label)) continue
-    if (
-      before &&
-      previous.length === 1 &&
-      num(previous[0]) !== null &&
-      num(n) !== null &&
-      num(previous[0]) !== num(n)
-    ) {
-      result.push({ kind: num(n) > num(previous[0]) ? 'increase' : 'decrease', key: n.key })
-    } else if (
-      n.key.startsWith('#') &&
-      !previous.length &&
-      (!n.label || /\d/.test(n.label) || n.tag === 'section' || n.tag === 'canvas')
-    ) {
-      result.push({ kind: 'visible', key: n.key })
-    } else if (n.label && n.label !== n.tag) {
-      result.push({ kind: 'text', key: n.key, value: n.label })
+    const rows = rowsOf(after, n.key)
+    const earlier = rowsOf(before, n.key)
+    const said = (list) => list.filter((x) => x.label === n.label && x.text === n.text).length
+    const old = earlier.length === rows.length ? earlier[rows.indexOf(n)] : undefined
+    if (old && old.label === n.label && old.text === n.text) continue
+    // The same rows in another order, or with one more of another kind, say nothing new here.
+    if (said(earlier) && said(rows) <= said(earlier)) continue
+    const nth = placeAmong(rows, n)
+    const was = old && placeAmong(earlier, old)
+    const place = {
+      ...(nth && { nth }),
+      ...(was && { was: { label: old.label, nth: was } }),
+      // A number that moves does not say whose it is. The words it had before do.
+      ...(!was && old && earlier.length > 1 && moved(old, n) && { was: { label: old.label } }),
+      // Rows came or went as well, so which one this was cannot be told.
+      ...(!old && earlier.length > 0 && { apart: true }),
+      ...(n.text !== undefined && { shown: n.text }),
     }
-    if (result.length === 12) break
+    const change = old && moved(old, n)
+    if (change)
+      result.push({
+        kind: change.up ? 'increase' : 'decrease',
+        key: n.key,
+        by: change.by,
+        to: change.to,
+        ...place,
+      })
+    else if (
+      n.key.startsWith('#') &&
+      !earlier.length &&
+      (!n.label || n.tag === 'section' || n.tag === 'canvas')
+    )
+      result.push({ kind: 'visible', key: n.key })
+    else if (named(n)) result.push({ kind: 'text', key: n.key, value: n.label, ...place })
   }
   return result
 }
-export function meets(rule, before, after) {
-  if (!after) return false
-  return differences(before, after).some(
-    (x) => x.kind === rule.kind && x.key === rule.key && x.value === rule.value,
-  )
+export const differences = (before, after) => changesOf(before, after).slice(0, 12)
+
+const samePlace = (rule, x) =>
+  (rule.nth || 1) === (x.nth || 1) &&
+  (rule.was?.nth || 1) === (x.was?.nth || 1) &&
+  (!rule.was || (!x.apart && (!x.was || compareText(rule.was.label, x.was.label) !== 'other')))
+// 'pass' and 'fail' are verdicts. Any other answer says why the check decides nothing.
+// `condition` is the sentence the rule stands for: it tells which numbers matter.
+export function judge(rule, before, after, { condition = '', precise = true } = {}) {
+  if (!after) return 'fail'
+  const all = changesOf(before, after)
+  if (rule.kind === 'state' || rule.kind === 'visible') {
+    if (all.some((x) => x.kind === rule.kind && x.key === rule.key && x.value === rule.value))
+      return 'pass'
+    // Checks made before 1.27 kept no wording for a text with a number in it.
+    const now = !precise && rule.kind === 'visible' && all.find((x) => x.key === rule.key)
+    return now ? (/\p{L}/u.test(now.value || '') ? 'older' : 'pass') : 'fail'
+  }
+  const own = all.filter((x) => x.kind === rule.kind && x.key === rule.key)
+  const older = !precise && rule.kind === 'text' && !own.length
+  if (older && all.some((x) => x.key === rule.key && x.by !== undefined))
+    return rowsOf(after, rule.key).some((n) => n.label === rule.value) ? 'pass' : 'fail'
+  const answers = own.map((x) => {
+    const said =
+      rule.kind === 'text'
+        ? compareText(rule.value, x.value, condition)
+        : compareMovement(rule, x, condition, after.nodes.find((n) => n.key === rule.key)?.label)
+    if (said === 'other') return 'fail'
+    const shown =
+      rule.shown === undefined || x.shown === undefined
+        ? rule.shown === x.shown
+          ? 'same'
+          : 'other'
+        : compareText(rule.shown, x.shown, condition)
+    if (!precise && (x.nth || x.was || x.shown !== undefined)) return 'older'
+    if (!samePlace(rule, x) || shown === 'other') return 'fail'
+    return said === 'number' || shown === 'number' ? 'number' : 'pass'
+  })
+  return ['pass', 'number', 'older'].find((v) => answers.includes(v)) || 'fail'
 }
+export const meets = (rule, before, after, condition) =>
+  judge(rule, before, after, { condition }) === 'pass'
 export function describe(rule) {
+  const row = rule.was
+    ? ' ‘' + rule.was.label + '’' + (rule.was.nth ? ' 중 ' + rule.was.nth + '번째' : '')
+    : rule.nth
+      ? ' 중 ' + rule.nth + '번째'
+      : ''
   if (rule.kind === 'state') return '화면 상태 ' + rule.value
-  if (rule.kind === 'text') return rule.key + '에 ‘' + rule.value + '’ 표시'
+  if (rule.kind === 'text')
+    return (
+      rule.key +
+      row +
+      '에 ‘' +
+      rule.value +
+      '’ 표시' +
+      (rule.shown === undefined ? '' : ' (보이는 문구 ‘' + rule.shown + '’)')
+    )
   if (rule.kind === 'visible') return rule.key + ' 표시'
-  return rule.key + (rule.kind === 'increase' ? ' 수치 증가' : ' 수치 감소')
+  return (
+    rule.key +
+    row +
+    (rule.kind === 'increase' ? ' 수치 증가' : ' 수치 감소') +
+    (rule.by === undefined ? '' : ' ' + rule.by)
+  )
 }
 export function checkStop(signal) {
   if (signal?.aborted) throw Error('요청을 중지했어요.')
@@ -147,6 +232,9 @@ export async function explore(p, preview, { signal, progress, wide = false }) {
     if (!view) {
       view = { ref: 'V' + (views.length + 1), key, base, steps, meta }
       views.push(view)
+      for (const c of meta.controls || [])
+        if (c.blocked && clean(c.label))
+          issues.push(c.label + ' 버튼이 가려져 있거나 입력을 받지 않아 누를 수 없어요.')
     }
     if (meta.readOnly) return
     const rules = differences(from?.meta, meta)

@@ -18,7 +18,7 @@ export function ChatModels({ local }) {
   const supportsFast = options.find((m) => m.id === model)?.fast !== false
   const fastHint = !supportsFast
     ? '이 모델은 패스트 모드를 지원하지 않아요.'
-    : '패스트 모드 · 응답 속도가 빨라지고 사용량이 늘어날 수 있어요.'
+    : '패스트 모드를 켜면 답이 빨라지고 사용량이 늘 수 있어요.'
   const settings = () => {
     setPanel(null)
     modalOpen('settings')
@@ -41,7 +41,11 @@ export function ChatModels({ local }) {
     if (key === provider && (id === undefined || id === model)) return
     run('selectProvider', { provider: key, model: id }, '연결 확인 중')
   }
-  if (local) return <div className="chatModels">로컬 기록</div>
+  function speed(on) {
+    setPanel(null)
+    run('selectProvider', { provider, fast: on }, '연결 확인 중')
+  }
+  if (local) return null
   return (
     <div
       className="chatModels"
@@ -57,7 +61,7 @@ export function ChatModels({ local }) {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setPanel(null)
       }}
     >
-      <div className="chatServices" role="group" aria-label="채팅 서비스">
+      <div className="chatServices" role="group" aria-label="대화 AI 선택">
         {Object.entries(services).map(([key, title]) => (
           <button
             key={key}
@@ -72,7 +76,7 @@ export function ChatModels({ local }) {
       </div>
       <button
         className="modelTrigger"
-        aria-label="모델 선택"
+        aria-label={ready ? current + ' · 모델 선택' : 'AI 연결 설정'}
         disabled={!!busy}
         aria-expanded={panel === 'models' || panel === 'custom'}
         ref={trigger}
@@ -91,8 +95,10 @@ export function ChatModels({ local }) {
           aria-description={fastHint}
           disabled={!!busy || !supportsFast}
           onClick={() => {
-            setPanel(null)
-            run('selectProvider', { provider, fast: !fast }, '연결 확인 중')
+            // What it costs is said before the first time, not only to whoever waits for a tooltip.
+            if (!fast && localStorage.getItem('fastKnown') !== 'yes')
+              return setPanel(panel === 'fast' ? null : 'fast')
+            speed(!fast)
           }}
         >
           <Zap size={14} fill={fast ? 'currentColor' : 'none'} />
@@ -100,8 +106,22 @@ export function ChatModels({ local }) {
         </button>
       )}
       {panel && (
-        <div className="modelMenu" role="group" aria-label="채팅 모델 설정">
-          {services[panel] ? (
+        <div className="modelMenu" role="group" aria-label="대화 모델 설정">
+          {panel === 'fast' ? (
+            <>
+              <p>{fastHint}</p>
+              <button
+                autoFocus
+                onClick={() => {
+                  localStorage.setItem('fastKnown', 'yes')
+                  speed(true)
+                }}
+              >
+                패스트 모드 켜기
+              </button>
+              <button onClick={() => setPanel(null)}>취소</button>
+            </>
+          ) : services[panel] ? (
             <>
               <p>{services[panel]}로 전환하면 적용 전 변경안이 사라집니다.</p>
               <button onClick={() => select(panel)}>변경안 삭제 후 전환</button>

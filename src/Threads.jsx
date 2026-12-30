@@ -11,7 +11,7 @@ import {
   Check,
   X,
 } from 'lucide-react'
-import { useDesk } from './ui'
+import { Limit, Name, useDesk } from './ui'
 import './threads.css'
 
 function day(date) {
@@ -69,7 +69,7 @@ function Thread({ thread, now }) {
           onClick={() => act('switch')}
         >
           {pinned ? <Pin size={14} /> : <MessageCircle size={14} />}
-          <span className="ell">{title}</span>
+          <Name>{title}</Name>
           <small>{time}</small>
         </button>
         <button
@@ -118,6 +118,7 @@ function Thread({ thread, now }) {
             onChange={(e) => setName(e.target.value)}
             maxLength={maxText.thread}
           />
+          <Limit value={name} max={maxText.thread} />
           <button disabled={!name.trim() || !!busy} aria-label="이름 저장">
             <Check size={15} />
           </button>
@@ -128,7 +129,7 @@ function Thread({ thread, now }) {
       )}
       {edit === 'remove' && (
         <div className="threadTools">
-          <span>대화를 삭제할까요?</span>
+          <span>‘{title}’ 대화를 삭제할까요? 저장한 기획과 적용한 코드는 그대로 남아요.</span>
           <button onClick={() => setEdit('')}>취소</button>
           <button className="danger" disabled={!!busy} onClick={() => act('remove')}>
             대화 삭제

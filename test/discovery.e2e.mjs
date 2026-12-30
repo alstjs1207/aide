@@ -3,6 +3,7 @@ import { localRepository } from './fixtures.mjs'
 import { auditImports } from './reference-audit.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import path from 'node:path'
 import { launch } from './app.mjs'
 const feature = (title, evidence, extra = {}) => ({
   title,
@@ -232,10 +233,19 @@ desktop(
   'architecture · connect original Aide sources, inspect all four recovered edges and follow to real code',
   async (ctx) => {
     const { page, click, picker, state, dialog, text } = ctx
-    const manifest = '.aide/project.json'
+    // A copy: connecting this folder itself would let a failing run rewrite its real record.
+    const own = path.join(ctx.root, 'aide')
+    const left = /^(?:node_modules|dist|release|\.git|\.tmp)$/
+    fs.cpSync(process.cwd(), own, {
+      recursive: true,
+      filter: (file) => !left.test(path.relative(process.cwd(), file)),
+    })
+    const within = (name) => path.join(own, name)
+    const manifest = within('.aide/project.json')
     const latest = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest)).latest
-    const previous = latest && fs.readFileSync('.aide/history/' + latest + '.json', 'utf8')
-    await picker(process.cwd())
+    const record = latest && within('.aide/history/' + latest + '.json')
+    const previous = latest && fs.readFileSync(record, 'utf8')
+    await picker(own)
     await click('프로젝트 연결')
     await click('폴더 추가')
     await page.locator('.autoDiscover input').uncheck()
@@ -247,11 +257,11 @@ desktop(
     }
     await ctx.done()
     const p = await state()
-    assert.equal(p.root, process.cwd())
+    assert.equal(p.root, own)
     if (latest) {
       assert.equal(p.portable.id, latest)
       assert.ok(p.portable.restored)
-      assert.equal(fs.readFileSync('.aide/history/' + latest + '.json', 'utf8'), previous)
+      assert.equal(fs.readFileSync(record, 'utf8'), previous)
     }
     const refs = auditImports(p.root, p.scan.edges)
     console.log('graph inventory', refs.length, 'of', refs.length)

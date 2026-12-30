@@ -14,17 +14,15 @@ import { infer } from './agent.mjs'
 import { comparePlan } from './compare.mjs'
 import { projectSize } from './parts.mjs'
 import { references, resolveReference } from './references.mjs'
+import { projectActions } from './actions.mjs'
 import { linkedEntries } from './entries.mjs'
+import { unusedFiles } from './unused.mjs'
 import { withoutKeys } from './passwords.mjs'
 import { redact, secret } from './workspace.mjs'
 
 const clean = (v, max = 320) =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''
-const key = (s) =>
-  clean(s, 800)
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '')
+const key = (s) => canonical(clean(s, 800))
 export { secret }
 const excluded =
   /(?:^|\/)(?:examples?|fixtures?|samples?|mocks?|__mocks__|snapshots?|generated|\.?env|certs?|secrets?|credentials?)(?:\/|\.|$)|(?:^|[./_-])(?:config|lock|credentials?|secrets?|auth[_-]?keys?|passwords?|tokens?|private[-_]?key)(?:[./_-]|$)|\.(?:css|scss|sass|less|d\.ts|json)$/i
@@ -145,7 +143,7 @@ export function checklistPlans(
   return { controls, excerpts }
 }
 export const sourceFiles = (p) =>
-  Object.keys(p.scan.files).filter((k) => eligible(p, k) && !secret.test(k))
+  Object.keys(p.scan.files).filter((k) => eligible(p, k) && !secret.test(k) && !unusedFiles(p).has(k))
 // A part of a large project reads its own files first and the modules they import
 // with the room left. IDs continue across parts so that results can be merged.
 export function inventory(p, extended = false, views, part) {
@@ -185,7 +183,8 @@ export function inventory(p, extended = false, views, part) {
   files.sort((a, b) => near(a) - near(b) || rank(a) - rank(b) || a.localeCompare(b))
   const groups = []
   let bytes = 0
-  for (const file of files.slice(0, part ? 400 : 100)) {
+  // A cap of one hundred files left out the end of the alphabet, not the least useful files.
+  for (const file of files.slice(0, 400)) {
     const text = readText(p.root, file)
     if (hash(text) !== p.scan.files[file].hash)
       throw Error('분석 중 소스가 바뀌었어요. 다시 분석하세요.')
@@ -275,20 +274,32 @@ export function inventory(p, extended = false, views, part) {
     }
   }
   const selected = [...ranges.values()]
+  // One block of every file leaves the server half of a page out. Files people act in give
+  // three blocks for each one of the others.
+  const acting = new Set(
+    extended
+      ? projectActions(
+          p,
+          groups.map((g) => g.file),
+        ).map((a) => a.file)
+      : [],
+  )
+  for (const g of groups) g.turn = acting.has(g.file) ? 3 : 1
   for (const shared of part ? [0, 1] : [0])
     for (let i = 0; i < (extended ? 35 : 14) && remaining > 80; i++) {
-      for (const { file, blocks } of groups) {
-        const b = blocks[i]
-        if (!b || near(file) !== shared) continue
-        if (selected.some((x) => x.file === file && b.start >= x.start && b.end <= x.end)) continue
-        include({ ...b, file })
+      for (const { file, blocks, turn } of groups) {
+        if (near(file) !== shared) continue
+        for (const b of blocks.slice(i * turn, (i + 1) * turn)) {
+          if (selected.some((x) => x.file === file && b.start >= x.start && b.end <= x.end)) continue
+          include({ ...b, file })
+        }
       }
     }
   const request = {
     goal: clean(redact(p.goal || ''), maxText.goal),
     pages: pagesOf(p)
       .filter((u) => !secret.test(u) && !excluded.test(u))
-      .slice(0, 50),
+      .slice(0, 100),
     existing,
     docs,
     snippets,

@@ -176,7 +176,7 @@ export function canvasWorkflow(live = false) {
         await text('.busy', '관련 파일')
         assert.match(cli.last().raw, /"target":\{"kind":"button"/)
         await click('생성 중지')
-        await text('.toast.bad', '중지')
+        await text('.toast:not(.bad)', '중지')
         assert.equal(await page.locator('.workArea').count(), 0)
         assert.match(await msg.inputValue(), /영수증/)
         cli.set({

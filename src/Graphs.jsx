@@ -14,10 +14,20 @@ import {
   Milestone,
   PanelTop,
 } from 'lucide-react'
-import { useDesk, State, forScreen, EvidenceLink, Nothing } from './ui'
+import { useDesk, State, forScreen, unplaced, EvidenceLink, Nothing } from './ui'
 import { metrics } from '../desktop/progress.mjs'
 function FeatureMap() {
   const { p, f, pick, modalOpen } = useDesk()
+  // The same conditions the graph counts, also those the analysis could not place on a screen.
+  const homeless = p.features.filter(unplaced)
+  const row = (q, screen) => (
+    <div key={q.id} className={'node conditionNode ' + (q.id === f?.id ? 'sel' : '')}>
+      <button title={q.condition} aria-label={q.title + ' 조건 열기'} onClick={() => pick(screen, q.id)}>
+        <b>{q.title}</b>
+      </button>
+      <EvidenceLink item={q} wide />
+    </div>
+  )
   return (
     <div className="mapNodes">
       {!p.features.length && (
@@ -34,15 +44,7 @@ function FeatureMap() {
               <b className="ell">{s.title}</b>
             </button>
             <div className="lines">
-              {list.map((q) => (
-                <div key={q.id} className={'node conditionNode ' + (q.id === f?.id ? 'sel' : '')}>
-                  <button onClick={() => pick(s.id, q.id)}>
-                    <b>{q.title}</b>
-                    <State id={q.id} />
-                  </button>
-                  <EvidenceLink item={q} />
-                </div>
-              ))}
+              {list.map((q) => row(q, s.id))}
               <button className="node ghostNode" onClick={() => modalOpen('feature', { screen: s.id })}>
                 <Plus size={15} />
                 완료 조건 추가
@@ -51,6 +53,15 @@ function FeatureMap() {
           </div>
         )
       })}
+      {homeless.length > 0 && (
+        <section className="nodeRow unplacedRow" aria-label="화면 미지정 조건">
+          <div className="screenNode">
+            <b>화면 미지정 조건 {homeless.length}개</b>
+            <small>조건을 열고 기획·연결 수정에서 화면을 고르면 그 화면 아래로 옮겨요.</small>
+          </div>
+          <div className="lines">{homeless.map((q) => row(q, q.screen))}</div>
+        </section>
+      )}
     </div>
   )
 }
@@ -102,7 +113,7 @@ function Arch() {
           ))}
           {!found.length && (
             <Nothing label="검색어 지우기" act={() => set('')}>
-              ‘{filter.trim()}’와 일치하는 파일이 없어요. 파일 이름이나 폴더의 일부만 입력해 보세요.
+              ‘{filter.trim()}’ 검색 결과가 없어요. 파일 이름이나 폴더의 일부만 입력해 보세요.
             </Nothing>
           )}
         </div>
@@ -231,7 +242,8 @@ export function Graphs() {
       </button>
     </div>
   )
-  if (!list) return <Atlas title={title} icon={Icon} switcher={switcher} />
+  if (!list)
+    return <Atlas title={title} icon={Icon} switcher={switcher} openList={() => setList(true)} />
   return (
     <div className="atlasLayout">
       <div className="board">

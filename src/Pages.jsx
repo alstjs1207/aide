@@ -7,6 +7,7 @@ import {
   FolderOpen,
   FolderPlus,
   GitBranch,
+  Unlink,
   GitFork,
   GitPullRequest,
   Terminal,
@@ -18,14 +19,24 @@ import {
   ShieldCheck,
   HardDrive,
   Monitor,
-  TriangleAlert,
   X,
   Layers3,
   Gauge,
   Workflow,
 } from 'lucide-react'
-import { useDesk, IconBtn, Spin, StopButton, Reconnect } from './ui'
-import { about } from './about.mjs'
+import {
+  useDesk,
+  useKept,
+  IconBtn,
+  Spin,
+  StopButton,
+  Reconnect,
+  Outcome,
+  Limit,
+  Name,
+  folderEnd,
+  stamp,
+} from './ui'
 import { Discovery } from './Discovery'
 import { Mismatches } from './Mismatch'
 import { Planning } from './Planning'
@@ -120,6 +131,7 @@ function UsageBlock() {
   const { p, busy, run } = useDesk()
   const [data, set] = useState(null)
   useEffect(() => {
+    if (!window.aide) return
     window.aide.request('usage').then((r) => set(r.usage))
   }, [busy])
   if (!data) return null
@@ -137,7 +149,7 @@ function UsageBlock() {
         <Workflow size={16} />
         <span>
           자동 화면 설계 하루 한도 <b>{data.background}회 사용</b>
-          <small>연결 후 뒤에서 만드는 시안에만 적용합니다. 직접 보낸 요청은 막지 않아요.</small>
+          <small>자동 시안에만 적용돼요. 직접 보낸 요청은 제한하지 않아요.</small>
         </span>
         <select
           value={data.limit}
@@ -174,7 +186,7 @@ function SettingsPage() {
   }
   return (
     <>
-      <PageHeading title="설정" description="이 Mac에서 사용할 AI와 현재 프로젝트를 관리하세요." />
+      <PageHeading title="설정" description="사용할 AI와 현재 프로젝트를 관리하세요." />
       <div className="sectionLine">
         <h2>AI 연결</h2>
         <button className="quiet" disabled={checking || !!busy} onClick={refresh}>
@@ -183,14 +195,15 @@ function SettingsPage() {
         </button>
       </div>
       <section className="providerGrid" aria-label="AI 연결">
-        <Provider id="codex" description="CLI 연결" icon={Terminal} />
+        <Provider id="codex" description="이 컴퓨터의 명령줄 도구(CLI)로 연결해요." icon={Terminal} />
         <Provider id="claude" description="Anthropic · Claude Code" icon={Asterisk} />
       </section>
       <div className="pageNote">
         <ShieldCheck size={16} />
         <span>
-          선택한 AI에는 분석한 소스의 복사본만 전달합니다. 비밀번호와 키로 보이는 값은 가리고, 프로젝트
-          밖의 파일은 읽지 못하게 막아요. 코드 변경은 검토 후 적용할 수 있어요.
+          AI 요청에는 메시지와 관련 기획, 코드 발췌 등이 포함될 수 있어요. 비밀값으로 보이는 부분은
+          가리고 프로젝트 밖의 파일은 읽지 못하게 막지만, 보내기 전 내용을 확인하세요. 코드 변경은 검토
+          후 적용해요.
         </span>
       </div>
       <div className="sectionLine">
@@ -271,7 +284,9 @@ function SettingsPage() {
   )
 }
 function Recent() {
-  const { list, p, run, busy } = useDesk()
+  const { list, disconnected = [], p, run, busy, modalOpen } = useDesk()
+  const names = [...list, ...disconnected].map((m) => m.name)
+  const shared = (m) => names.filter((name) => name === m.name).length > 1
   return (
     <aside className="recent">
       <div className="sectionLine">
@@ -287,27 +302,80 @@ function Recent() {
         {list.map((m) => {
           const Icon = m.demo ? Layers3 : m.git ? GitFork : FolderOpen
           return (
+            <div key={m.id} className="recentRow">
+              <button
+                className="recentItem"
+                disabled={!!busy}
+                title={m.root}
+                onClick={() => run('switch', { id: m.id }, '프로젝트 여는 중')}
+              >
+                <span className="pageIcon">
+                  <Icon size={18} />
+                </span>
+                <span className="detailsText">
+                  <b>
+                    <Name>{m.name}</Name>
+                  </b>
+                  <small className="ell">
+                    {m.demo
+                      ? '결제 흐름 예제'
+                      : shared(m)
+                        ? folderEnd(m.root) + (m.git?.branch ? ' · ' + m.git.branch : '')
+                        : m.git?.branch
+                          ? 'Git · ' + m.git.branch
+                          : m.root}
+                  </small>
+                </span>
+                {m.id === p.id ? <span className="useBadge">현재</span> : <ChevronRight size={16} />}
+              </button>
+              {!m.demo && (
+                <button
+                  className="disconnectProject"
+                  disabled={!!busy}
+                  aria-label={m.name + ' 연결 해제'}
+                  title={m.name + ' 연결 해제'}
+                  onClick={() => modalOpen('disconnect', { project: m })}
+                >
+                  <Unlink size={14} />
+                  연결 해제
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {!!disconnected.length && (
+        <section className="detached" aria-label="연결 해제한 프로젝트">
+          <div className="sectionLine">
+            <h2>연결 해제한 프로젝트</h2>
+            <span className="detachedCount">{disconnected.length}</span>
+          </div>
+          <p className="hint">작업 기록은 그대로 있어요. 누르면 다시 연결하고 이어서 볼 수 있어요.</p>
+          {disconnected.map((m) => (
             <button
               key={m.id}
-              className="recentItem"
+              className="detachedItem"
               disabled={!!busy}
               title={m.root}
               onClick={() => run('switch', { id: m.id }, '프로젝트 여는 중')}
             >
               <span className="pageIcon">
-                <Icon size={18} />
+                <Unlink size={16} />
               </span>
               <span className="detailsText">
-                <b className="ell">{m.name}</b>
-                <small className="ell">
-                  {m.demo ? '결제 흐름 예제' : m.git?.branch ? 'Git · ' + m.git.branch : m.root}
+                <b>
+                  <Name>{m.name}</Name>
+                </b>
+                <small>
+                  {m.root && folderEnd(m.root)}
+                  {!!m.detached && ' · ' + stamp(m.detached) + ' 해제'}
                 </small>
               </span>
-              {m.id === p.id ? <span className="useBadge">현재</span> : <ChevronRight size={16} />}
+              <span className="reopen">다시 열기</span>
             </button>
-          )
-        })}
-      </div>
+          ))}
+        </section>
+      )}
     </aside>
   )
 }
@@ -316,10 +384,10 @@ function ConnectPage() {
   const [online, setOnline] = useState(false)
   const [fresh, setFresh] = useState(false)
   const [setup, setSetup] = useState('auto')
-  const [automatic, auto] = useState(() => localStorage.getItem('discovery') !== 'off')
+  const [automatic, auto] = useState(() => !window.aide || localStorage.getItem('discovery') !== 'off')
+  // Kept while other pages are looked at. A saved connection clears it.
+  const [{ url, branch }, type] = useKept('connect', { url: '', branch: '' })
   const [mode, change] = useState('git')
-  const [url, setUrl] = useState('')
-  const [branch, setBranch] = useState('')
   const name = url
     .trim()
     .replace(/\/$/, '')
@@ -333,11 +401,7 @@ function ConnectPage() {
   const destination = connections.destination
   return (
     <>
-      <PageHeading
-        title="프로젝트 연결"
-        description="Git 저장소를 가져오거나 이 Mac에 있는 프로젝트를 여세요."
-      />
-      <p className="about">{about}</p>
+      <PageHeading title="프로젝트 연결" description="Git 저장소나 프로젝트 폴더를 선택하세요." />
       <div className="connectGrid">
         <section className="connectCard">
           <div className="sourceTabs">
@@ -360,7 +424,8 @@ function ConnectPage() {
             ))}
           </div>
           <p className="storageNote">
-            기획·시안과 검증 요약은 프로젝트의 <b>.aide/</b>에 저장합니다. 개인 대화는 이 Mac에만 남아요.
+            기획·시안·검증 요약은 프로젝트의 <b>.aide/</b>에 저장해요. 개인 대화는 공유 기록에서
+            제외돼요. AI에 요청할 때는 메시지와 관련 자료를 보내요.
           </p>
           <label className="autoDiscover">
             <input
@@ -377,7 +442,7 @@ function ConnectPage() {
               <small>
                 {automatic
                   ? setup === 'auto'
-                    ? '선택한 AI에 코드·기획 발췌, 화면 동작과 테스트 결과를 보냅니다. 기획 문장은 나눠서 코드와 대조하고, 예정 UI 설계·검토는 여러 번 요청하고 재시작 후 이어집니다. 구독 사용량이 발생해요.'
+                    ? '코드·기획 발췌, 화면 동작과 테스트 결과를 선택한 AI에 여러 번 보내요. 기획 문장을 코드와 대조하고 예정 UI를 설계·검토해요. 앱을 다시 열면 이어지고 구독 사용량이 발생해요.'
                     : '선택한 AI에 파일 경로, 코드·기획 발췌와 기존 조건을 보냅니다. 기능 분석 최대 2회와 기획 문장 대조를 요청하며 구독 사용량이 발생할 수 있어요.'
                   : '파일 목록은 이 Mac에서만 분석합니다. 나중에 AI 분석을 시작할 수 있어요.'}
               </small>
@@ -405,7 +470,7 @@ function ConnectPage() {
                 disabled={!!busy}
                 onChange={(e) => setOnline(e.target.checked)}
               />
-              배포 사이트의 공개 목록도 확인 (대표 주소 · 익명 GET)
+              배포 사이트의 공개 목록도 확인 · 대표 주소에 로그인 없이 조회 요청(GET)을 보내요.
             </label>
           )}
           {!git && (
@@ -416,7 +481,7 @@ function ConnectPage() {
                 onChange={(e) => setFresh(e.target.checked)}
                 disabled={!!busy}
               />
-              기존 기록을 보존하고 새로 연결
+              기존 기록은 원래 항목에 남기고 새로 연결해요.
             </label>
           )}
           {git ? (
@@ -438,7 +503,7 @@ function ConnectPage() {
                   placeholder="https://github.com/owner/repository.git"
                   value={url}
                   onChange={(e) => {
-                    setUrl(e.target.value)
+                    type({ url: e.target.value })
                     fail('')
                   }}
                 />
@@ -454,7 +519,7 @@ function ConnectPage() {
                   placeholder="저장소의 기본 브랜치"
                   value={branch}
                   onChange={(e) => {
-                    setBranch(e.target.value)
+                    type({ branch: e.target.value })
                     fail('')
                   }}
                 />
@@ -483,11 +548,10 @@ function ConnectPage() {
                 <span />
                 <FolderOpen size={54} strokeWidth={1.3} />
               </div>
-              <h2>폴더 추가</h2>
               <p>
-                프로젝트의 최상위 폴더를 선택하세요.
+                기존 Git 저장소도 열 수 있어요.
                 <br />
-                기존 Git 저장소도 여기서 바로 열 수 있어요.
+                프로젝트의 최상위 폴더를 선택하세요.
               </p>
               <button
                 className="primary"
@@ -506,8 +570,8 @@ function ConnectPage() {
         <ShieldCheck size={16} />
         <span>
           {git
-            ? '연결한 저장소가 있으면 기존 폴더를 엽니다. 원격에 변경 사항을 자동으로 푸시하지 않습니다.'
-            : '폴더를 연결하면 소스, 기획 문서, 테스트 파일과 최근 커밋을 분석합니다.'}
+            ? '연결된 저장소라면 기존 폴더를 열어요. 원격에 자동으로 푸시하지 않아요.'
+            : '폴더를 연결하면 소스·기획 문서·테스트 파일과 최근 커밋을 분석해요.'}
         </span>
       </div>
     </>
@@ -524,7 +588,9 @@ function SetupStep() {
           p.name +
           ' · ' +
           (preview
-            ? '실행 주소와 화면 크기를 설정하세요.'
+            ? p.demo
+              ? '예제에서는 주소를 바꾸지 않아요.'
+              : '실행 주소와 화면 크기를 설정하세요.'
             : '프로젝트 연결을 마쳤어요. 이번에 만들 기능을 정해 보세요.')
         }
       />
@@ -541,7 +607,7 @@ function SetupStep() {
   )
 }
 export function Pages() {
-  const { p, page, error, busy, progress, modal, fail } = useDesk()
+  const { p, page, error, halted, busy, progress, modal, fail } = useDesk()
   const pending =
     busy.includes('AI가 목표') ||
     busy.includes('AI가 기능') ||
@@ -549,6 +615,7 @@ export function Pages() {
     busy.includes('Git')
   return (
     <main
+      inert={!window.aide}
       className={'configPage overflow ' + page}
       aria-label={
         {
@@ -583,8 +650,8 @@ export function Pages() {
         )}
       </div>
       {!modal && page !== 'discovery' && (error || busy) && (
-        <div className={'feedback pageFeedback ' + (error ? 'bad' : '')} role="status">
-          {error ? <TriangleAlert size={16} /> : <Spin />}
+        <div className={'feedback pageFeedback ' + (error && !halted ? 'bad' : '')} role="status">
+          {error ? <Outcome /> : <Spin />}
           {error || progress || busy}
           {error && <Reconnect />}
           {pending && <StopButton className="" />}

@@ -143,7 +143,7 @@ export default function AgentStatus() {
                   })}
                 </div>
               )}
-              <small>설계 검토는 구현률과 검증률에 포함되지 않아요.</small>
+              <small>설계 검토는 구현율과 검증률에 포함되지 않아요.</small>
             </div>
           )}
         </section>

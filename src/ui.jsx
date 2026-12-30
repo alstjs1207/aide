@@ -1,5 +1,15 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Circle, CircleCheck, CircleDashed, CircleAlert, CircleDot, X, LoaderCircle } from 'lucide-react'
+import {
+  Circle,
+  CircleCheck,
+  CircleDashed,
+  CircleAlert,
+  CircleDot,
+  CircleStop,
+  TriangleAlert,
+  X,
+  LoaderCircle,
+} from 'lucide-react'
 import { labels, metrics, phases } from '../desktop/progress.mjs'
 import { providerNames } from '../desktop/provider-names.mjs'
 import jellyEmpty from '../assets/aide-progress-0.webp'
@@ -19,12 +29,13 @@ export const steps = {
   unknown: '구현 여부 확인',
   check: labels[5],
 }
-const looks = {
-  verified: ['green', CircleCheck],
-  implemented: ['orange', CircleDot],
-  missing: ['planning', CircleDashed],
-  unknown: ['gray', Circle],
-  failed: ['red', CircleAlert],
+// One result has one icon and one color, taken from the class of its name, wherever it is shown.
+export const verdictIcons = {
+  verified: CircleCheck,
+  implemented: CircleDot,
+  missing: CircleDashed,
+  unknown: Circle,
+  failed: CircleAlert,
 }
 export const forScreen = (p, page) =>
   p.features.flatMap((f) => {
@@ -32,6 +43,8 @@ export const forScreen = (p, page) =>
     const link = f.links?.find((x) => x.screen === page.id)
     return link ? [{ ...f, box: link.box }] : []
   })
+// On no screen at all. Its `screen` only says where it was put for want of a better one.
+export const unplaced = (f) => !!f.unplaced && !f.links?.length
 export const stamp = (t) =>
   new Intl.DateTimeFormat('ko-KR', {
     month: 'short',
@@ -70,9 +83,9 @@ export function State({ id, mini = false }) {
   const { rowsByID } = useDesk()
   const state = rowsByID.get(id)?.state || 'unknown'
   const title = verdicts[state]
-  const [color, Icon] = looks[state]
+  const Icon = verdictIcons[state]
   return (
-    <span title={title} className={'state ' + color + (mini ? ' mini' : '')}>
+    <span title={title} className={'state ' + state + (mini ? ' mini' : '')}>
       <Icon size={mini ? 16 : 13} />
       {!mini && title}
     </span>
@@ -80,6 +93,43 @@ export function State({ id, mini = false }) {
 }
 export function Step({ step }) {
   return <span className="state planning">{steps[step]}</span>
+}
+// Long names often differ only at the end, so what is cut is the middle.
+export function Name({ children }) {
+  const text = [...String(children ?? '')]
+  if (text.length <= 14) return <span className="ell">{children}</span>
+  return (
+    <span className="name" aria-label={text.join('')}>
+      <span>{text.slice(0, -6).join('')}</span>
+      <span>{text.slice(-6).join('')}</span>
+    </span>
+  )
+}
+// Said while there is still something to change, not after the end of the text is gone.
+export function Limit({ value = '', max }) {
+  const left = max - value.length
+  if (left > Math.max(5, max * 0.15)) return null
+  return (
+    <small className={'limit' + (left < 0 ? ' over' : '')} role="status">
+      {left < 0
+        ? '최대 ' + max + '자예요. ' + -left + '자를 줄여 주세요.'
+        : left
+          ? value.length + ' / ' + max + '자'
+          : max + '자까지 저장할 수 있어요. 더 입력해도 들어가지 않아요.'}
+    </small>
+  )
+}
+// Text typed into a page is still there after another page was looked at.
+export function useKept(key, start) {
+  const { kept, keep } = useDesk()
+  const set = (next) => keep((prev) => ({ ...prev, [key]: { ...start, ...prev[key], ...next } }))
+  const clear = () => keep(({ [key]: _, ...rest }) => rest)
+  return [{ ...start, ...kept?.[key] }, set, clear]
+}
+// Two records of one name are told apart by where their folders end.
+export const folderEnd = (root = '') => {
+  const parts = root.split('/').filter(Boolean)
+  return (parts.length > 2 ? '…/' : '/') + parts.slice(-2).join('/')
 }
 export function Mark({ size = 24 }) {
   return (
@@ -156,7 +206,7 @@ export function Dialog({ title, children, wide = false, close }) {
         </header>
         {leaving && (
           <div className="leaveNotice" role="alert">
-            <span>저장하지 않은 내용이 있어요. 닫으면 사라집니다.</span>
+            <span>작성한 내용을 저장하지 않았어요. 버리고 닫을까요?</span>
             <button className="secondary" autoFocus onClick={() => leave(false)}>
               계속 작성
             </button>
@@ -216,6 +266,16 @@ export const direct = {
   pass: verdicts.verified,
   fail: verdicts.failed,
 }
+// A request the user ended themself is not a failure, so it does not look like one.
+export function Outcome({ children }) {
+  const { halted } = useDesk()
+  return (
+    <>
+      {halted ? <CircleStop size={16} /> : <TriangleAlert size={16} />}
+      {children}
+    </>
+  )
+}
 // Beside an error of a stopped server, wherever that error is shown.
 export function Reconnect() {
   const { p, busy, refresh } = useDesk()
@@ -237,7 +297,8 @@ export function Nothing({ children, label, act, disabled }) {
     </div>
   )
 }
-export function EvidenceLink({ item }) {
+// `wide` also shows what the button opens, where the state alone stands beside another button.
+export function EvidenceLink({ item, wide = false }) {
   const { modalOpen, rowsByID } = useDesk()
   const row = rowsByID.get(item.id)
   const name = verdicts[row.state]
@@ -245,7 +306,7 @@ export function EvidenceLink({ item }) {
     <button
       type="button"
       className={'sideScore ' + row.state}
-      aria-label={item.title + ' 판단 근거'}
+      aria-label={name + ' · ' + item.title + ' 판단 근거 보기'}
       title={name + ' · 판단 근거 보기'}
       onClick={() =>
         modalOpen('ledger', {
@@ -255,6 +316,7 @@ export function EvidenceLink({ item }) {
       }
     >
       {name}
+      {wide && ' · 근거 보기'}
     </button>
   )
 }

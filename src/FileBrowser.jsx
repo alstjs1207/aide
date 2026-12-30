@@ -78,7 +78,7 @@ export function FileBrowser({ mod, close, choose }) {
                     set(null)
                   }}
                 >
-                  {query.trim() ? '‘' + query.trim() + '’와 일치하는 파일이 없어요. ' : ''}
+                  {query.trim() ? '‘' + query.trim() + '’ 검색 결과가 없어요. ' : ''}
                   {selected !== null || mode !== 'all'
                     ? '선택한 폴더나 참조 필터에 맞는 파일만 찾고 있어요.'
                     : '파일 이름이나 폴더의 일부만 입력해 보세요.'}

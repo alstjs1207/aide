@@ -12,7 +12,7 @@ export const maxText = {
   note: 800,
   message: 8000,
   selection: 600,
-  pageTitle: 60,
+  pageTitle: 70,
   sceneTitle: 48,
   milestone: 64,
   thread: 80,
@@ -42,6 +42,11 @@ export const maxCount = {
   observations: 1000,
   // The elements a screen's plan names, and the ones one message points at.
   elements: 40,
+  // Sentences of a plan one analysis compares with the code, in a project of one part and of many.
+  compared: 240,
+  comparedWide: 400,
+  // Actions one question about what an analysis left out may name.
+  followUps: 16,
   mentions: 40,
 }
 // How much of a project one scan reads.

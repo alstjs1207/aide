@@ -39,10 +39,9 @@
 .crumb button {
   height: 32px;
   gap: 6px;
-  display: block;
+  min-width: 0;
 }
 .crumb button svg {
-  margin-left: 6px;
   color: #8b8991;
 }
 .segment {
@@ -240,14 +239,11 @@
 }
 .flabel button {
   color: inherit;
-  display: block;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
+  gap: 5px;
 }
-.flabel button svg {
-  margin-right: 5px;
-  vertical-align: -2px;
+/* Which of two pictures is the goal has to be readable beside any name. */
+.flabel small {
+  flex: none;
 }
 .focused .flabel button {
   color: var(--brand-ink);
@@ -438,6 +434,10 @@
   padding: 0 6px;
   pointer-events: none;
 }
+/* A label in the way of the focus steps aside. */
+.frame:has(.picture :focus-visible) .suggestion {
+  visibility: hidden;
+}
 .draw {
   cursor: crosshair;
   z-index: 5;
@@ -530,6 +530,56 @@
 }
 .wireBody > svg {
   color: #beb19a;
+}
+.wireActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+}
+/* A small frame keeps its buttons whole and gives up the picture. */
+.wire {
+  container-type: size;
+}
+/* Smaller still: the label above has the name, and the sidebar has the conditions. */
+@container (max-height: 175px) {
+  .wire .wirebar,
+  .wire .wireGoals {
+    display: none;
+  }
+  .wire .wireBody {
+    gap: 4px;
+    font-size: 12px;
+  }
+}
+@container (max-height: 110px) {
+  .wire .wireBody {
+    padding: 4px;
+  }
+  .wireActions button {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  .wire .wireBody > b,
+  .wire .wireBody > span {
+    display: none;
+  }
+}
+@container (max-height: 270px) {
+  .wirebar {
+    height: 30px;
+  }
+  .wireBody {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .wireBody > svg {
+    display: none;
+  }
+  .wireActions .primary {
+    padding-block: 6px;
+  }
 }
 .wireGoals {
   display: flex;
@@ -757,9 +807,16 @@
     top: 26px;
   }
 }
+/* Too narrow for one line: the choice of the screen gets its own. */
 @container (max-width:440px) {
+  .boardhead {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 5px;
+    gap: 2px 6px;
+  }
   .crumb {
-    max-width: 90px;
+    flex: 1 1 100%;
     font-size: 12px;
   }
   .boardhead .segment button {
@@ -769,16 +826,40 @@
     width: 24px;
   }
 }
+.unplacedRow .screenNode small {
+  line-height: 1.5;
+}
 .autoStage {
   flex: 1;
+  /* A scroll bar on one side only would move the middle. */
+  scrollbar-gutter: stable both-edges;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   flex-direction: column;
   gap: 16px;
   text-align: center;
   background: radial-gradient(ellipse at center, #fef8e885, transparent 70%), #fffdf6;
-  padding: 30px;
+  padding: clamp(22px, 7vh, 64px) 25px 30px;
+}
+/* The setup progress belongs to the pane between the two resizable panels. */
+.autoStage .toast.aiProgress {
+  position: static;
+  transform: none;
+  max-width: min(660px, 100%);
+  flex: none;
+}
+.autoStage > svg {
+  margin-top: auto;
+}
+.autoStage > small {
+  margin-bottom: auto;
+}
+@media (max-height: 760px) {
+  .autoStage {
+    padding: 16px;
+    gap: 10px;
+  }
 }
 .autoStage > svg,
 .autoSummary svg {

@@ -44,6 +44,7 @@ import {
   Nothing,
   direct,
   Step,
+  Name,
 } from './ui'
 import { canPreview, destinationSelection } from './Prototype'
 import { Interaction } from './Interaction'
@@ -76,10 +77,20 @@ function Assistant({ children, name = 'Aide', time }) {
     </div>
   )
 }
+// A failed condition was run, so it is not counted once more among those still to be run.
+function Tally() {
+  const { report } = useDesk()
+  const failed = report.rows.filter((r) => r.state === 'failed').length
+  return (
+    <>
+      전체 {report.total}개 · <b>통과 {report.done}개</b> · 실패 {failed}개 · 미실행{' '}
+      {report.total - report.done - failed}개
+    </>
+  )
+}
 function AutomaticResults() {
   const { p, report, modalOpen, pick, busy } = useDesk()
   const a = p.automation
-  const remain = report.rows.filter((r) => !r.verified)
   const example =
     p.features.find(
       (f) =>
@@ -90,8 +101,7 @@ function AutomaticResults() {
     <section className="automaticResults">
       <h4>자동 검증 결과</h4>
       <p>
-        완료 조건 {report.total}개 중 <b>{report.done}개 통과</b> ·{' '}
-        {p.features.filter((f) => f.status === 'failed').length}개 실패 · {remain.length}개 남음
+        <Tally />
       </p>
       <p>
         {a.scenes
@@ -181,11 +191,11 @@ function DemoActions() {
     <button
       className="primary block"
       onClick={async () => {
-        if (await run('demoCheck', {}, '실행 화면에서 검증 중')) setTab('proof')
+        if (await run('demoCheck', {}, f.title + ' 검증 중')) setTab('proof')
       }}
     >
       <Play size={14} />
-      예제 동작 검증하기
+      {f.title} 검증하기
     </button>
   )
 }
@@ -267,13 +277,11 @@ function ChatSummary({ draft, rows }) {
       )}
       {(draft?.criteria || rows).map((c, i) => (
         <div key={i}>
-          <span className={c.status}>
-            {c.status === 'verified' ? '✓' : c.status === 'failed' ? '×' : i + 1}
-          </span>
+          {draft ? <span>{i + 1}</span> : <State mini id={c.id} />}
           {c.condition}
         </div>
       ))}
-      {draft && <small>위치를 채팅으로 조정하거나 캔버스에서 끌어 옮기세요.</small>}
+      {draft && <small>대화에서 위치를 조정하거나 캔버스에서 끌어 옮기세요.</small>}
     </section>
   )
 }
@@ -389,7 +397,6 @@ function Conversation() {
     setTool,
     openImage,
   } = useDesk()
-  const [mode, choose] = useState(p.demo ? 'ask' : 'chat')
   const proposal = !f && s.chatDraft
   const related =
     f?.chatGroup && f.messages?.length ? p.features.filter((v) => v.chatGroup === f.chatGroup) : []
@@ -414,6 +421,20 @@ function Conversation() {
   const layer = useRef()
   const showing = selection?.prototype && selection.prototype === f?.id && canPreview(f, s)
   const history = useMemo(() => projectConversation(p), [p])
+  // How a text is handled belongs to that text: what was written to be kept is not sent to the AI
+  // because another project or condition was looked at in between.
+  const usual = !p.demo ? 'chat' : showing ? 'prototype' : 'ask'
+  const offers = {
+    chat: !p.demo,
+    prototype: !!showing && !f?.chatGroup,
+    ask: true,
+    edit: !!f,
+    // Without a condition there is no plan to write into. It waits for one, or for another choice.
+    record: !!f || !!text.trim(),
+  }
+  const mode = offers[draft?.mode] ? draft.mode : usual
+  const homeless = mode === 'record' && !f
+  const choose = (mode) => setDrafts((prev) => ({ ...prev, [key]: { text: '', ...prev[key], mode } }))
   const previewOnly = selection?.collectionId && !selection.sourceBox
   // Taking an element out of the sentence also lets go of it on the canvas.
   const write = (next) => {
@@ -433,7 +454,7 @@ function Conversation() {
           .trim()
       : text
   const detach = () => {
-    setDrafts((prev) => ({ ...prev, [key]: { text, picks: prev[key]?.picks } }))
+    setDrafts((prev) => ({ ...prev, [key]: { text, picks: prev[key]?.picks, mode: prev[key]?.mode } }))
     if (selection === canvas || showing) setSelection(null)
   }
   useLayoutEffect(() => {
@@ -441,12 +462,15 @@ function Conversation() {
     if (talk) talk.scrollTop = talk.scrollHeight
   }, [history.length, busy, p.activeThread])
   useEffect(() => {
-    if (!p.demo) choose('chat')
-    else if (showing) choose('prototype')
-    else choose((previous) => (!f || previous === 'prototype' ? 'ask' : previous))
+    // Nothing written yet: a new place starts with the usual way.
+    setDrafts((prev) => {
+      if (!prev[key]?.mode || prev[key].text?.trim()) return prev
+      const { mode, ...rest } = prev[key]
+      return { ...prev, [key]: rest }
+    })
   }, [key, showing, selection?.section, selection?.row])
   async function send() {
-    if (!text.trim() || busy) return
+    if (!text.trim() || busy || homeless) return
     const local = mode === 'chat' && reviewIntent(p, f, text)
     if (!local && mode !== 'record' && !auth.ready) {
       modalOpen('settings')
@@ -478,7 +502,7 @@ function Conversation() {
             local ? direct.doing : 'AI 작업 중',
           )
     if (result) {
-      setDrafts((prev) => ({ ...prev, [key]: {} }))
+      setDrafts((prev) => ({ ...prev, [key]: { mode: prev[key]?.mode } }))
       if (result.chatAction === 'image') openImage(selection, null, text)
       if (
         [
@@ -591,13 +615,13 @@ function Conversation() {
           <button
             className="quick planAction"
             onClick={() => {
-              choose('edit')
-              if (!text.trim())
-                set(
-                  showing
-                    ? '지금 보고 있는 시안대로 ' + f.title + '와 연결 화면을 구현해 줘. ' + f.condition
-                    : '선택한 영역에 ' + f.title + ' 기능을 구현해 줘. ' + f.condition,
-                )
+              const request = showing
+                ? '지금 보고 있는 시안대로 다음 조건과 연결 화면을 구현해 줘.\n' +
+                  f.title +
+                  '\n' +
+                  f.condition
+                : '선택한 영역에 ' + f.title + ' 기능을 구현해 줘. ' + f.condition
+              write({ ...(text.trim() ? draft : edit(draft, request)), mode: 'edit' })
               input.current.focus()
             }}
           >
@@ -680,7 +704,7 @@ function Conversation() {
             )}
             <textarea
               aria-label="메시지"
-              aria-describedby={tabHint ? 'chat-suggestion' : undefined}
+              aria-describedby={(tabHint ? 'chat-suggestion ' : '') + 'send-notice'}
               onScroll={(e) => layer.current && (layer.current.scrollTop = e.target.scrollTop)}
               ref={input}
               readOnly={!!busy}
@@ -813,12 +837,21 @@ function Conversation() {
                 className="send"
                 icon={mode === 'record' ? Check : ArrowUp}
                 size={18}
-                disabled={!text.trim() || !!busy}
+                aria-describedby="send-notice"
+                disabled={!text.trim() || !!busy || homeless}
                 onClick={send}
               />
             )}
           </div>
         </div>
+        <p className="sendNotice" id="send-notice" role="status">
+          {homeless
+            ? '기획에 저장하려면 완료 조건을 먼저 선택하세요. AI에 보내려면 자동이나 질문을 누르세요.'
+            : mode === 'record'
+              ? '기획에 저장 · 지금 AI에 보내지 않아요. 이후 AI 요청에 관련 기획이 포함될 수 있어요.'
+              : 'AI로 보내면 구독 사용량이 발생할 수 있어요.' +
+                (mode === 'chat' ? ' 자동일 때는 요청에 따라 AI를 쓸 수 있어요.' : '')}
+        </p>
         <ChatModels local={mode === 'record'} />
       </div>
     </>
@@ -1049,8 +1082,8 @@ function Evidence() {
                 {stamp(earlier.at)}
               </p>
               <p>
-                프로젝트 기록에 남은 결과예요. 이 Mac에서는 아직 확인하지 않아 검증률에 넣지 않았어요.
-                대화에서 검증을 요청하거나 직접 확인한 결과를 기록하세요.
+                이전 결과는 다시 검증한 뒤 검증률에 반영해요. 대화에서 검증을 요청하거나 직접 확인한
+                결과를 기록하세요.
               </p>
               <button className="quick" onClick={() => setTab('versions')}>
                 <History />
@@ -1060,7 +1093,11 @@ function Evidence() {
             </div>
           ) : (
             <p>
-              이 조건의 실행 결과가 없어요. 대화에서 검증을 요청하거나 직접 확인한 결과를 기록하세요.
+              {pending
+                ? '아직 검사하지 않았어요. 대화에서 재시도 방식을 고르고 버튼을 구현한 뒤 검증하세요.'
+                : demoBase(p, f)
+                  ? '아직 검사하지 않았어요. 아래 버튼으로 이 조건을 검증하세요.'
+                  : '이 조건의 실행 결과가 없어요. 대화에서 검증을 요청하거나 직접 확인한 결과를 기록하세요.'}
             </p>
           )}
           {!demoBase(p, f) && (
@@ -1074,14 +1111,13 @@ function Evidence() {
             <button
               className="quick"
               disabled={pending}
-              onClick={() => run('demoCheck', {}, '실행 화면에서 검증 중')}
+              onClick={() => run('demoCheck', {}, f.title + ' 검증 중')}
             >
               <Play />
-              예제 동작 다시 검증
+              {f.title} {f.proof ? '다시 검증' : '검증하기'}
               <ChevronRight />
             </button>
           )}
-          {pending && <p className="hint">대화에서 재시도 방식을 선택하고 버튼을 먼저 구현하세요.</p>}
           <h4>연결한 코드 · {f.files.length}</h4>
           {f.files.map((k) => (
             <button
@@ -1096,7 +1132,11 @@ function Evidence() {
             </button>
           ))}
           {!f.files.length && (
-            <p>직접 연결한 파일이 없어 화면 소스 또는 전체 분석 파일을 기준으로 다시 확인합니다.</p>
+            <p>
+              {Object.keys(p.scan.files).length
+                ? '직접 연결한 파일이 없어 화면 소스 또는 전체 분석 파일을 기준으로 다시 확인합니다.'
+                : '분석 파일이 없어요. 소스를 추가하고 변경 사항을 분석하거나 직접 확인한 결과를 기록하세요.'}
+            </p>
           )}
           {!!f.files.length && <p className="hint">연결된 파일이 바뀌면 이 조건을 다시 확인합니다.</p>}
           {f.status === 'verified' && next && (
@@ -1114,9 +1154,7 @@ function Evidence() {
         <>
           <h4>프로젝트 검증</h4>
           <p>
-            완료 조건 {report.total}개 중 <b>{report.done}개 통과</b> ·{' '}
-            {p.features.filter((r) => r.status === 'failed').length}개 실패 ·{' '}
-            {report.total - report.done}개 남음
+            <Tally />
           </p>
           <ReviewList />
           <button
@@ -1215,8 +1253,8 @@ export function Inspector() {
         <div className="topic">
           {tab === 'chat' && <ChatJelly key={p.activeThread} />}
           <div className="topicName">
-            <h3 className="ell" title={title}>
-              {title}
+            <h3 title={title} aria-label={title}>
+              <Name>{title}</Name>
             </h3>
             {tab === 'chat' && f && (
               <small className="ell" title={f.condition}>

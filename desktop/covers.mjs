@@ -97,7 +97,10 @@ function provedByReplay(condition, { covers, rules, steps }) {
     .filter(({ text, rule }) => {
       const seen = rules[rule]
       if (!seen || looks(text) || keeps.test(text)) return false
-      const known = [seen.value, seen.key, ...steps.map((s) => s.label)].join(' ').match(/\d+/g) || []
+      const known =
+        [seen.value, seen.shown, seen.by, seen.to, seen.key, ...steps.map((s) => s.label)]
+          .join(' ')
+          .match(/\d+/g) || []
       if ((text.match(/\d+/g) || []).some((n) => !known.includes(n))) return false
       const named = seen.kind === 'text' && canonical(condition).includes(canonical(seen.value))
       return !named || canonical(text).includes(canonical(seen.value))

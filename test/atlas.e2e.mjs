@@ -36,7 +36,7 @@ desktop(
     assert.notDeepEqual(await position(), start)
     await click('자동 배치 복원')
     await nodes.last().click()
-    await click('중복 주문 방지 판단 근거', page.locator('.atlasInspector'))
+    await click(/중복 주문 방지 판단 근거/, page.locator('.atlasInspector'))
     await modal('판단 근거')
     await dialog.locator('.excerpt pre').filter({ hasText: 'paid.has(id)' }).waitFor()
     await click('닫기', dialog)

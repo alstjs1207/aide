@@ -72,7 +72,7 @@ desktop(
     assert.match(cli.last().raw, /#buy Buy/)
     assert.match((await ipc('boot')).error, /진행 중/)
     await click('생성 중지')
-    await text('.toast.bad', '중지했어요')
+    await text('.toast:not(.bad)', '중지했어요')
     assert.equal(await phase(), 'idle')
     assert.equal(await notice.count(), 0)
     assert.equal(await input.inputValue(), '@Buy 이 영역 설명해줘')
@@ -124,7 +124,7 @@ desktop(
     await click('AI로 조건 제안받기', setup)
     await text('.feedback', '관련 파일')
     await click('중지', setup)
-    await text('.feedback.bad', '중지')
+    await text('.feedback:not(.bad)', '중지했어요')
     cli.set({
       answer: {
         reply: '조건을 고르세요',
@@ -201,7 +201,7 @@ desktop(
     await text('.modelMenu', '적용 전 변경안이 사라집니다')
     await click('취소', bar)
     await text('.chatServices [aria-pressed=true]', 'Codex')
-    await click('모델 선택', bar)
+    await click(/모델 선택$/, bar)
     await click('모델 ID 직접 입력', bar)
     const model = bar.getByLabel('모델 ID', { exact: true })
     await model.fill('gpt-test')

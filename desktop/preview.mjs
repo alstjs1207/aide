@@ -107,7 +107,7 @@ const inspect =
       nodes,
       readOnly:
         !!document.querySelector('body > [inert]:only-child') ||
-        !!document.querySelector('#root[inert]'),
+        !!document.querySelector('#root[inert], [data-aide-preview="read-only"]'),
       title: document.title.slice(0, 64),
     }
   }) +
@@ -306,6 +306,9 @@ export class Preview {
             unavailable: [...(this.missing.get(wc.probeKey) || [])],
             at: Date.now(),
           }
+        } catch (error) {
+          // The page is gone once this reaches the caller, and with it what it could not open.
+          throw Object.assign(error, { unavailable: [...(this.missing.get(wc.probeKey) || [])] })
         } finally {
           signal?.removeEventListener('abort', abort)
         }

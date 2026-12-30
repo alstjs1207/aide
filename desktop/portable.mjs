@@ -5,14 +5,14 @@ import { validSlot } from './collections.mjs'
 // still owns credentials, chats, raw evidence, captures, jobs and executable steps.
 import fs from 'node:fs'
 import path from 'node:path'
-import { feature, hash, id, safeName, states } from './analyze.mjs'
+import { expireEvidence, feature, hash, id, safeName, states } from './analyze.mjs'
 import { designData } from './prototype.mjs'
 import { kinds, layoutFor, selectionBox, visual } from './layout.mjs'
 import { redact } from './workspace.mjs'
 import { maxCount, maxText } from './limits.mjs'
 import { lineRange } from './condition-rules.mjs'
 import { verdicts } from './compare.mjs'
-import { mismatchStates } from './mismatch.mjs'
+import { mismatchStates, syncMismatches } from './mismatch.mjs'
 import { sizes, validWeights } from './progress.mjs'
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
@@ -80,6 +80,21 @@ function open(p, create) {
   if (!raw) check(fs.readdirSync(dir).length === 0)
   return { dir, file, raw, manifest }
 }
+// The other screens a condition was connected to, by the screen that holds the connection.
+function linkedTo(p, s) {
+  const list = [...p.features, ...(p.archived || [])].flatMap((f) =>
+    (f.links || []).filter((l) => l.screen === s.id).map(({ box }) => ({ feature: f.id, box })),
+  )
+  return list.length ? list : undefined
+}
+function restoreLinks(p, s, list) {
+  if (!Array.isArray(list)) return
+  for (const v of list.slice(0, 500)) {
+    const f = [...p.features, ...(p.archived || [])].find((x) => x.id === v?.feature)
+    if (f && f.screen !== s.id && !f.links.some((l) => l.screen === s.id))
+      f.links.push({ screen: s.id, box: selectionBox(v.box) ? v.box : null })
+  }
+}
 function snapshot(p) {
   const screens = new Map(p.screens.map((s) => [s.id, s.url]))
   const features = [],
@@ -107,6 +122,7 @@ function snapshot(p) {
       size: f.size,
       weights: f.effort?.weights,
       reviewKind: f.reviewKind,
+      unplaced: f.unplaced || undefined,
       chatGroup: f.chatGroup,
       layout,
       sources: f.planSources?.map(({ file, line }) => ({ file, line })),
@@ -123,31 +139,38 @@ function snapshot(p) {
       )
   }
   // The list of screens, without the steps that lead there or what is on them.
-  const own = p.screens
-    .filter((s) => s.auto || s.scene || s.sceneKey)
-    .map((s) => ({
-      key: s.pic && s.steps && !s.outdated && !s.error ? sceneKey(s.url, s.steps, s.pic) : s.sceneKey,
-      title: s.title,
-      url: s.url,
-      page: !s.scene,
-      w: s.w,
-      h: s.h,
-      portrait: s.portrait || undefined,
-      features: p.features.filter((f) => f.screen === s.id).map((f) => f.id),
-      // Several screens can share an address, so an excluded condition names its own as well.
-      excluded: excluded.length
-        ? [...archived].filter((f) => f.screen === s.id).map((f) => f.id)
-        : undefined,
-      mismatches: (p.mismatches || []).filter((m) => m.screen === s.id).map((m) => m.id),
-    }))
+  const listed = (s) => s.auto || s.scene || s.sceneKey
+  const own = p.screens.filter(listed).map((s) => ({
+    key: s.pic && s.steps && !s.outdated && !s.error ? sceneKey(s.url, s.steps, s.pic) : s.sceneKey,
+    title: s.title,
+    url: s.url,
+    page: !s.scene,
+    w: s.w,
+    h: s.h,
+    portrait: s.portrait || undefined,
+    features: p.features.filter((f) => f.screen === s.id).map((f) => f.id),
+    // Several screens can share an address, so an excluded condition names its own as well.
+    excluded: excluded.length
+      ? [...archived].filter((f) => f.screen === s.id).map((f) => f.id)
+      : undefined,
+    mismatches: (p.mismatches || []).filter((m) => m.screen === s.id).map((m) => m.id),
+    linked: linkedTo(p, s),
+  }))
   // A project restored by an older version keeps the list it was given.
   const scenes = own.length ? own : p.sharedScenes || []
+  const pages = p.screens
+    .filter((s) => !listed(s))
+    .flatMap((s) => {
+      const linked = linkedTo(p, s)
+      return linked ? [{ url: s.url, linked }] : []
+    })
   return {
     planning: {
       goal: p.goal,
       // Kept apart from the conditions, so an older version does not bring them back.
       excluded: excluded.length ? excluded : undefined,
       scenes: scenes.length ? scenes : undefined,
+      linkedPages: pages.length ? pages : undefined,
       screenPlans: p.screenPlans?.length
         ? cleanObservation(
             p.screenPlans.map(({ id, screen, url, title, plan, elements, sources }) => ({
@@ -213,7 +236,7 @@ const digestOf = (v) => (/^[a-f0-9]{20}$/.test(v) ? v : undefined)
 // to the Mac they were taken on; a local run fills them in when it reaches the same screen.
 function restoreScenes(p, scenes, features) {
   for (const v of scenes.slice(0, 60)) {
-    if (!text(v?.title, maxText.sceneTitle) || !Array.isArray(v.features)) continue
+    if (!text(v?.title, maxText.pageTitle) || !Array.isArray(v.features)) continue
     const base = v.url === undefined ? p.screens[0] : p.screens.find((s) => !s.scene && s.url === v.url)
     if (!base) continue
     const size = (n, other) => (Number.isFinite(n) && n >= 200 && n <= 4000 ? n : other)
@@ -233,13 +256,19 @@ function restoreScenes(p, scenes, features) {
       }
       p.screens.push(s)
     }
-    s.title = text(v.title, maxText.sceneTitle)
+    s.title = text(v.title, maxText.pageTitle)
     if (digestOf(v.key)) s.sceneKey = v.key
     const members = v.features.concat(Array.isArray(v.excluded) ? v.excluded : [])
     for (const f of [...p.features, ...(p.archived || [])])
       if (members.includes(f.id) && features.has(f.id)) f.screen = s.id
     if (Array.isArray(v.mismatches))
       for (const m of p.mismatches || []) if (v.mismatches.includes(m.id)) m.screen = s.id
+    s.linkedHere = v.linked
+  }
+  // Every condition is on its own screen by now, so none is connected to the one it is on.
+  for (const s of p.screens) {
+    restoreLinks(p, s, s.linkedHere)
+    delete s.linkedHere
   }
 }
 
@@ -254,7 +283,7 @@ function comparisonFrom(v) {
     total: v.total,
     ...(text(v.error) && { error: text(v.error, 200) }),
     ...(digestOf(v.files) && { files: v.files }),
-    items: v.items.slice(0, 240).flatMap((x) =>
+    items: v.items.slice(0, maxCount.comparedWide).flatMap((x) =>
       digestOf(x?.key) &&
       safeName(x.file) &&
       line(x.line) &&
@@ -309,7 +338,8 @@ export function savePortable(p) {
     const events = [...(previous?.events || [])]
     const known = new Set(events.map((e) => e.id))
     for (const f of [...p.features, ...(p.archived || [])])
-      for (const e of f.history) {
+      // Oldest first, so that events of one moment stay in the order they happened.
+      for (const e of [...f.history].reverse()) {
         if (!known.has(e.id))
           events.push({ feature: f.id, id: e.id, at: e.at, label: e.label, version: e.version })
       }
@@ -399,8 +429,13 @@ export function restorePortable(p) {
       if (validWeights(v.weights)) f.effort = { weights: v.weights.slice() }
       if (typeof v.reviewKind === 'string' && Object.hasOwn(purposes, v.reviewKind))
         f.reviewKind = v.reviewKind
+      if (v.unplaced === true) f.unplaced = true
       if (uuid.test(v.chatGroup)) f.chatGroup = v.chatGroup
-      f.history = (history.get(v.id) || []).slice(-80).reverse()
+      // Records written before 1.27 hold the events of one moment newest first.
+      f.history = (history.get(v.id) || [])
+        .sort((a, b) => a.at - b.at || a.version - b.version)
+        .slice(-80)
+        .reverse()
       f.version = Math.max(0, ...f.history.map((e) => e.version))
       if (v.sources)
         f.planSources = v.sources
@@ -559,8 +594,17 @@ export function restorePortable(p) {
       })
     }
     if (Array.isArray(data.planning.scenes)) restoreScenes(p, data.planning.scenes, seen)
+    if (Array.isArray(data.planning.linkedPages))
+      for (const v of data.planning.linkedPages.slice(0, 200)) {
+        const s = p.screens.find((x) => !x.scene && x.url === v?.url)
+        if (s) restoreLinks(p, s, v.linked)
+      }
     const compared = data.planning.comparison
     if (compared) p.comparison = comparisonFrom(compared)
+    // What this Mac sees differently, such as moved lines, is not a change someone made. Only
+    // what is done after opening may replace the shared record.
+    expireEvidence(p)
+    syncMismatches(p)
     p.portable = { id: record, head: hash(raw), restored: true, baseline: hash(encode(snapshot(p))) }
     return true
   } catch {

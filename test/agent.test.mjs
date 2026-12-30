@@ -339,6 +339,38 @@ test('a fix updates the condition it makes wrong, and undo or a refusal keeps th
   assert.equal(f.condition, old)
   assert.ok(f.previousTest)
 })
+test('undo puts the condition, its files, evidence and decisions back for changed, new and both kinds of files', async (t) => {
+  for (const [name, list] of [
+    ['a changed file', edits.slice(0, 1)],
+    ['a new file', edits.slice(1)],
+    ['both', edits],
+  ]) {
+    const { call, f, repo, p } = await setup(t)
+    await call('proof', { note: '직접 확인', pass: true })
+    // What the user links and decides is kept as it was, whatever the change did to it.
+    const pick = () =>
+      structuredClone({
+        status: f.status,
+        files: f.files,
+        proof: f.proof,
+        implementation: f.implementation,
+        condition: f.condition,
+      })
+    const before = pick()
+    assert.equal(before.status, 'verified', name)
+    cli.set({ answer: { reply: '변경할게요', edits: list } })
+    const r = await call('ai', { mode: 'edit', text: '변경', feature: f.id, version: f.version })
+    await call('apply', { diffKey: r.diffKey })
+    assert.notDeepEqual(pick(), before, name)
+    await call('revert', { id: repo.view().applied.id })
+    assert.deepEqual(pick(), before, name)
+    assert.ok(
+      f.files.every((file) => p.scan.files[file]),
+      name,
+    )
+    assert.ok(repo.view().report.rows[0].verified, name)
+  }
+})
 test('editing a condition holds its automatic test, and restoring the text links it again', async (t) => {
   const { call, f, p, write } = await setup(t)
   const old = f.condition
