@@ -40,7 +40,7 @@ function FeatureMap() {
               ))}
               <button className="node ghostNode" onClick={() => modalOpen('feature', { screen: s.id })}>
                 <Plus size={15} />
-                조건 추가
+                완료 조건 추가
               </button>
             </div>
           </div>
@@ -131,7 +131,7 @@ function Tree() {
     ['먼저 정할 것', ['plan', 'design', 'unknown']],
     ['구현과 연동', ['build', 'backend', 'connect']],
     ['실행 확인', ['check', 'stale', 'failed']],
-    ['확인 완료', ['verified']],
+    ['검증 통과', ['verified']],
   ]
   return (
     <div className="tree">
@@ -143,7 +143,7 @@ function Tree() {
             <span>
               {done} / {total}
             </span>{' '}
-            확인
+            통과
           </small>
         </button>
         {!!total && (
@@ -177,7 +177,8 @@ function Tree() {
         </div>
       ))}
       <button className="quick" onClick={() => modalOpen('feature')}>
-        <Plus />새 완료 조건
+        <Plus />
+        완료 조건 추가
       </button>
     </div>
   )

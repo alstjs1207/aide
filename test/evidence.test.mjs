@@ -327,3 +327,30 @@ test('evidence · legacy record with no linked revision and new manual proof wit
   await assert.rejects(request('proof', { pass: true, note: '통과', version: 0 }), /바뀌었/)
   assert.equal(reportFor(p).verified.value, 0)
 })
+
+test('rules · one function sends a condition back for a check, and a choice is offered only when it is accepted', async () => {
+  const { needsRecheck } = await import('../desktop/analyze.mjs')
+  const { choiceBlocked } = await import('../desktop/mismatch-rules.mjs')
+  const after = (status, options) => {
+    const f = { status }
+    needsRecheck(f, options)
+    return f.status
+  }
+  for (const status of ['verified', 'failed', 'check']) assert.equal(after(status), 'stale')
+  assert.equal(after('verified', { passOnly: true }), 'stale')
+  assert.equal(after('failed', { passOnly: true }), 'failed')
+  assert.equal(after('build'), 'build')
+  assert.equal(choiceBlocked({ state: 'open' }, 'code'), null)
+  assert.equal(choiceBlocked({ state: 'open', stale: 'code' }, 'plan'), null)
+  assert.ok(choiceBlocked({ state: 'open', stale: 'code' }, 'code'))
+  assert.ok(choiceBlocked({ state: 'open', stale: 'doc' }, 'plan'))
+  assert.equal(choiceBlocked({ state: 'open', stale: 'doc' }, 'dismiss'), null)
+  assert.ok(choiceBlocked({ state: 'plan' }, 'dismiss'))
+  // The condition itself must not be written out again anywhere else.
+  const { default: fs } = await import('node:fs')
+  for (const file of fs.readdirSync('desktop').filter((x) => x.endsWith('.mjs'))) {
+    const text = fs.readFileSync('desktop/' + file, 'utf8')
+    if (file !== 'analyze.mjs') assert.doesNotMatch(text, /=== 'verified'\) \w+\.status = 'stale'/, file)
+    assert.equal(/!== c\.before|!== c\.after/.test(text) && file !== 'agent.mjs', false, file)
+  }
+})

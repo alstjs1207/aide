@@ -9,7 +9,11 @@ import { feature, hash, id, safeName, states } from './analyze.mjs'
 import { designData } from './prototype.mjs'
 import { inside, kinds, layoutFor, visual } from './layout.mjs'
 import { secret } from './discovery.mjs'
+import { redact } from './workspace.mjs'
+import { lineRange } from './condition-rules.mjs'
+import { verdicts } from './compare.mjs'
 import { mismatchStates } from './mismatch.mjs'
+import { sizes, validWeights } from './progress.mjs'
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 const categories = ['planning', 'features', 'prototypes', 'decisions', 'verification']
@@ -17,8 +21,13 @@ const check = (ok) => {
   if (!ok) throw Error('프로젝트 기록 형식 또는 경로를 확인하세요.')
 }
 const text = (v, n = 800) => (typeof v === 'string' ? v.slice(0, n) : '')
-const clean = (_, v) =>
-  typeof v === 'string' && (secret.test(v) || /\/(Users|home)\/[^/]+\//.test(v)) ? '[비공개]' : v
+// The same function hides values here and in every AI request. The rest of the record stays
+// readable, unless something in it still looks like a secret.
+const clean = (_, v) => {
+  if (typeof v !== 'string') return v
+  const safe = redact(v)
+  return secret.test(safe) || /\/(Users|home)\/[^/]+\//.test(safe) ? '[비공개]' : safe
+}
 const encode = (data) => JSON.stringify(data, clean, 2) + '\n'
 const stat = (file) => fs.lstatSync(file, { throwIfNoEntry: false })
 function directory(parent, name, create) {
@@ -77,15 +86,17 @@ function snapshot(p) {
   const features = [],
     prototypes = [],
     decisions = [],
-    verification = []
-  for (const f of p.features) {
+    verification = [],
+    excluded = []
+  const archived = new Set(p.archived || [])
+  for (const f of [...p.features, ...archived]) {
     const { id, title, condition, files, check, box, status } = f
     const layout = f.layout && {
       kind: f.layout.kind,
       label: f.layout.label,
       collection: f.layout.collection,
     }
-    features.push({
+    ;(archived.has(f) ? excluded : features).push({
       id,
       title,
       condition,
@@ -94,6 +105,8 @@ function snapshot(p) {
       box,
       status,
       url: screens.get(f.screen),
+      size: f.size,
+      weights: f.effort?.weights,
       reviewKind: f.reviewKind,
       chatGroup: f.chatGroup,
       layout,
@@ -110,18 +123,27 @@ function snapshot(p) {
           : f.portableResult,
       )
   }
-  const scenes =
-    p.sharedScenes ||
-    p.screens
-      .filter((s) => s.auto && s.pic && !s.outdated && !s.error)
-      .map((s) => ({
-        key: sceneKey(s.url, s.steps, s.pic),
-        title: s.title,
-        features: p.features.filter((f) => f.screen === s.id).map((f) => f.id),
-      }))
+  // The list of screens, without the steps that lead there or what is on them.
+  const own = p.screens
+    .filter((s) => s.auto || s.scene || s.sceneKey)
+    .map((s) => ({
+      key: s.pic && s.steps && !s.outdated && !s.error ? sceneKey(s.url, s.steps, s.pic) : s.sceneKey,
+      title: s.title,
+      url: s.url,
+      page: !s.scene,
+      w: s.w,
+      h: s.h,
+      portrait: s.portrait || undefined,
+      features: p.features.filter((f) => f.screen === s.id).map((f) => f.id),
+      mismatches: (p.mismatches || []).filter((m) => m.screen === s.id).map((m) => m.id),
+    }))
+  // A project restored by an older version keeps the list it was given.
+  const scenes = own.length ? own : p.sharedScenes || []
   return {
     planning: {
       goal: p.goal,
+      // Kept apart from the conditions, so an older version does not bring them back.
+      excluded: excluded.length ? excluded : undefined,
       scenes: scenes.length ? scenes : undefined,
       screenPlans: p.screenPlans?.length
         ? cleanObservation(
@@ -168,15 +190,94 @@ function snapshot(p) {
                 feature: m.feature,
                 existing: m.existing || undefined,
                 decidedAt: m.decidedAt,
+                manual: m.manual,
+                also: m.also,
               }),
             ),
           )
         : undefined,
+      // Which sentences of the plan were compared with which code, and how each came out.
+      comparison: p.comparison && cleanObservation({ ...p.comparison, outdated: undefined }),
     },
     features,
     prototypes,
     decisions,
     verification,
+  }
+}
+const digestOf = (v) => (/^[a-f0-9]{20}$/.test(v) ? v : undefined)
+// The saved screens come back first, so every condition is where it was. Their pictures belong
+// to the Mac they were taken on; a local run fills them in when it reaches the same screen.
+function restoreScenes(p, scenes, features) {
+  for (const v of scenes.slice(0, 60)) {
+    if (!text(v?.title, 48) || !Array.isArray(v.features)) continue
+    const base = v.url === undefined ? p.screens[0] : p.screens.find((s) => !s.scene && s.url === v.url)
+    if (!base) continue
+    const size = (n, other) => (Number.isFinite(n) && n >= 200 && n <= 4000 ? n : other)
+    let s = v.page === true ? base : null
+    if (!s) {
+      s = {
+        id: id(),
+        url: base.url,
+        file: base.file,
+        kind: base.kind,
+        w: size(v.w, base.w),
+        h: size(v.h, base.h),
+        ...((v.portrait ?? base.portrait) && { portrait: true }),
+        scene: true,
+        outdated: true,
+        error: '공유 기록에서 가져온 장면이에요. 실행해서 같은 상태로 이동하면 갱신할 수 있어요.',
+      }
+      p.screens.push(s)
+    }
+    s.title = text(v.title, 48)
+    if (digestOf(v.key)) s.sceneKey = v.key
+    for (const f of p.features) if (v.features.includes(f.id) && features.has(f.id)) f.screen = s.id
+    if (Array.isArray(v.mismatches))
+      for (const m of p.mismatches || []) if (v.mismatches.includes(m.id)) m.screen = s.id
+  }
+}
+
+function comparisonFrom(v) {
+  if (!Number.isFinite(v.at) || !Number.isSafeInteger(v.total) || !Array.isArray(v.items)) return
+  const line = (n) => Number.isSafeInteger(n) && n > 0
+  const names = (list) => (Array.isArray(list) ? list.filter((k) => safeName(k)).slice(0, 200) : [])
+  return {
+    at: v.at,
+    provider: text(v.provider, 20),
+    documents: names(v.documents),
+    total: v.total,
+    ...(text(v.error) && { error: text(v.error, 200) }),
+    ...(digestOf(v.files) && { files: v.files }),
+    items: v.items.slice(0, 240).flatMap((x) =>
+      digestOf(x?.key) &&
+      safeName(x.file) &&
+      line(x.line) &&
+      text(x.text) &&
+      verdicts.includes(x.verdict)
+        ? [
+            {
+              key: x.key,
+              file: x.file,
+              line: x.line,
+              text: text(x.text, 400),
+              section: text(x.section, 200),
+              verdict: x.verdict,
+              note: text(x.note, 400),
+              sources: (Array.isArray(x.sources) ? x.sources : [])
+                .slice(0, 24)
+                .filter((s) => safeName(s?.file) && digestOf(s.digest) && lineRange(s))
+                .map(({ file, start, end, digest, print }) => ({
+                  file,
+                  start,
+                  end,
+                  digest,
+                  ...(digestOf(print) && { print }),
+                })),
+            },
+          ]
+        : [],
+    ),
   }
 }
 export function savePortable(p) {
@@ -202,7 +303,7 @@ export function savePortable(p) {
     }
     const events = [...(previous?.events || [])]
     const known = new Set(events.map((e) => e.id))
-    for (const f of p.features)
+    for (const f of [...p.features, ...(p.archived || [])])
       for (const e of f.history) {
         if (!known.has(e.id))
           events.push({ feature: f.id, id: e.id, at: e.at, label: e.label, version: e.version })
@@ -272,7 +373,8 @@ export function restorePortable(p) {
       list.push({ id: e.id, label: text(e.label, 150), at: e.at, version: e.version })
       history.set(e.feature, list)
     }
-    const features = data.features.map((v) => {
+    const left = Array.isArray(data.planning.excluded) ? data.planning.excluded : []
+    const features = [...data.features, ...left].map((v) => {
       check(uuid.test(v.id) && !seen.has(v.id) && text(v.title) && text(v.condition))
       seen.add(v.id)
       const s = p.screens.find((s) => s.url === v.url) || p.screens[0]
@@ -288,6 +390,8 @@ export function restorePortable(p) {
         box: inside(v.box) ? v.box : null,
       })
       f.id = v.id
+      if (sizes.includes(v.size)) f.size = v.size
+      if (validWeights(v.weights)) f.effort = { weights: v.weights.slice() }
       if (typeof v.reviewKind === 'string' && Object.hasOwn(purposes, v.reviewKind))
         f.reviewKind = v.reviewKind
       if (uuid.test(v.chatGroup)) f.chatGroup = v.chatGroup
@@ -343,7 +447,8 @@ export function restorePortable(p) {
         }
       return f
     })
-    p.features = features
+    p.features = features.slice(0, data.features.length)
+    if (left.length) p.archived = features.slice(data.features.length)
     p.goal = text(data.planning.goal, 4000)
     if (Array.isArray(data.planning.screenPlans)) {
       p.screenPlans = data.planning.screenPlans.flatMap((v) =>
@@ -400,17 +505,8 @@ export function restorePortable(p) {
           !safeName(v.doc?.file) ||
           !line(v.doc.line) ||
           !digest(v.doc.digest) ||
-          !sources.length ||
-          !sources.every(
-            (s) =>
-              safeName(s?.file) &&
-              digest(s.digest) &&
-              digest(s.print) &&
-              line(s.start) &&
-              line(s.end) &&
-              s.end >= s.start &&
-              s.end - s.start < 50,
-          )
+          (!sources.length && v.manual !== true) ||
+          !sources.every((s) => safeName(s?.file) && digest(s.digest) && digest(s.print) && lineRange(s))
         )
           return []
         return [
@@ -436,23 +532,25 @@ export function restorePortable(p) {
             })),
             ...(seen.has(v.feature) ? { feature: v.feature } : {}),
             ...(Number.isFinite(v.decidedAt) ? { decidedAt: v.decidedAt } : {}),
+            ...(v.manual === true ? { manual: true } : {}),
+            ...(Array.isArray(v.also)
+              ? {
+                  also: v.also
+                    .slice(0, 60)
+                    .flatMap((x) =>
+                      digest(x?.key) && text(x.planned) && safeName(x.file) && line(x.line)
+                        ? [{ key: x.key, planned: text(x.planned, 400), file: x.file, line: x.line }]
+                        : [],
+                    ),
+                }
+              : {}),
           },
         ]
       })
     }
-    if (Array.isArray(data.planning.scenes)) {
-      p.sharedScenes = data.planning.scenes.slice(0, 12).flatMap((v) =>
-        /^[a-f0-9]{20}$/.test(v?.key) && text(v.title, 48) && Array.isArray(v.features)
-          ? [
-              {
-                key: v.key,
-                title: text(v.title, 48),
-                features: v.features.filter((id) => seen.has(id)),
-              },
-            ]
-          : [],
-      )
-    }
+    if (Array.isArray(data.planning.scenes)) restoreScenes(p, data.planning.scenes, seen)
+    const compared = data.planning.comparison
+    if (compared) p.comparison = comparisonFrom(compared)
     p.portable = { id: record, head: hash(raw), restored: true, baseline: hash(encode(snapshot(p))) }
     return true
   } catch {

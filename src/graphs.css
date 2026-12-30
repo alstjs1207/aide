@@ -82,7 +82,7 @@
   width: clamp(128px, 23cqw, 205px);
   height: 32px;
   margin-left: auto;
-  color: #9d917e;
+  color: var(--sub);
   box-shadow: 0 1px 3px #4c433306;
 }
 .atlasSearch:focus-within {
@@ -98,7 +98,7 @@
   font-size: 12px;
 }
 .atlasSearch input::placeholder {
-  color: #9c917f;
+  color: var(--sub);
 }
 .atlasHits {
   position: absolute;
@@ -220,7 +220,7 @@
 }
 .atlasLegend {
   gap: 15px;
-  color: #867b68;
+  color: var(--sub);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -279,12 +279,12 @@
 }
 .atlasNode [data-phase='done'],
 .atlasInspector [data-phase='done'] {
-  --phase: #159372;
+  --phase: #0f7354;
   --phase-bg: #e3f8ef;
 }
 .atlasNode [data-phase='todo'],
 .atlasInspector [data-phase='todo'] {
-  --phase: #bf771a;
+  --phase: #985404;
   --phase-bg: #fff2d8;
 }
 .screenCard,
@@ -312,7 +312,7 @@
   flex: none;
 }
 .sceneHeading > span {
-  color: #8a7d67;
+  color: var(--sub);
   font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 650;
@@ -375,7 +375,7 @@
 .sceneScore {
   justify-content: space-between;
   font-size: 12px;
-  color: #827663;
+  color: var(--sub);
   line-height: 1.1;
 }
 .sceneScore b {
@@ -453,7 +453,7 @@
   flex: 1;
   gap: 5px;
   font-size: 12px;
-  color: #867a67;
+  color: var(--sub);
   line-height: 17px;
 }
 .moduleFiles svg {
@@ -631,7 +631,7 @@
 }
 .focusScore small {
   font-size: 11.5px;
-  color: #8a7e6a;
+  color: var(--sub);
 }
 .atlasLabel {
   display: flex;
@@ -731,14 +731,14 @@
 }
 .atlasJump > i[data-next='true'] {
   background: #eaf7f3;
-  color: #198166;
+  color: var(--new-ink);
 }
 .atlasNote,
 .atlasInspector .pad .atlasNote {
   font-size: 12px;
   line-height: 1.65;
   word-break: keep-all;
-  color: #867b67;
+  color: var(--sub);
   margin: 9px 0 2px;
 }
 .atlasOwner {
@@ -759,7 +759,7 @@
   background: #faf8f6;
   padding: 10px 8px;
   border-radius: 9px;
-  color: #7b705d;
+  color: var(--sub);
   font-size: 11.5px;
 }
 .atlasStats span b {

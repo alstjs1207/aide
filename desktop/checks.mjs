@@ -103,6 +103,7 @@ export function testCases(p, file) {
       line: call.loc.start.line,
       mocked,
       operations: operations.join(' ').slice(0, 400),
+      lines: asserts,
       asserts: [...new Set(asserts)].join(' ').slice(0, mocked ? 120 : 1100),
     })
   }
@@ -116,6 +117,57 @@ export function tapStatus(stdout, name) {
     .map((line) => /^(not ok|ok) \d+ - (.+)$/.exec(line))
     .filter((m) => m && m[2] === name)
   return matches.length !== 1 ? 'unavailable' : matches[0][1] === 'ok' ? 'pass' : 'fail'
+}
+
+// Only files of the scanned project go into a bundle. Packages, settings and anything that
+// may hold a credential stay out.
+const projectModules = (p, own = () => null) => ({
+  name: 'project-boundary',
+  setup(api) {
+    api.onResolve({ filter: /.*/ }, ({ path: name, importer, kind }) => {
+      const kept = own(name, kind)
+      if (kept) return kept
+      const from = path.relative(p.root, importer).split(path.sep).join('/')
+      // Pages without a build add a version to a module's address: './cues.mjs?v=3'.
+      const plain = name.replace(/(?<=.)[?#].*$/, '')
+      const target = resolveReference(p.scan.files, from, plain, p.scan.aliases)
+      if (!target || privateFile.test(target)) return { errors: [{ text: '지원하지 않는 모듈' }] }
+      return { path: path.join(p.root, target) }
+    })
+  },
+})
+const readFrom = (p, full) => readText(p.root, path.relative(p.root, full).split(path.sep).join('/'))
+
+// The code that draws a result for the user to look at, with the project's own functions. It
+// runs in a hidden page without a network, the same way as the project's screens.
+export async function bundlePicture(p, code) {
+  const { build } = require('esbuild')
+  const boundary = projectModules(p)
+  const { outputFiles } = await build({
+    absWorkingDir: p.root,
+    stdin: { contents: code, resolveDir: p.root, sourcefile: path.join(p.root, 'aide-picture.mjs') },
+    write: false,
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    globalName: 'AidePicture',
+    target: 'chrome120',
+    logLevel: 'silent',
+    tsconfigRaw: { compilerOptions: {} },
+    plugins: [
+      {
+        name: boundary.name,
+        setup(api) {
+          boundary.setup(api)
+          api.onLoad({ filter: /.*/ }, ({ path: full }) => ({
+            contents: readFrom(p, full),
+            loader: 'default',
+          }))
+        },
+      },
+    ],
+  })
+  return outputFiles[0].text
 }
 
 // Vitest and Jest tests run in the same sandbox as node:test. Aide bundles one test file with
@@ -140,21 +192,14 @@ async function bundleTest(p, file, folder) {
       {
         name: 'test-boundary',
         setup(api) {
-          api.onResolve({ filter: /.*/ }, ({ path: name, importer, kind }) => {
+          projectModules(p, (name, kind) => {
             if (kind === 'entry-point' || name === globals) return { path: name }
             if (['vitest', '@jest/globals'].includes(name)) return { path: globals }
             if (/^node:(?:assert|assert\/strict|test|path|util|url|crypto)$/.test(name))
               return { path: name, external: true }
-            const from = path.relative(p.root, importer).split(path.sep).join('/')
-            const target = resolveReference(p.scan.files, from, name, p.scan.aliases)
-            if (!target || privateFile.test(target)) return { errors: [{ text: '지원하지 않는 모듈' }] }
-            return { path: path.join(p.root, target) }
-          })
+          }).setup(api)
           api.onLoad({ filter: /.*/ }, ({ path: full }) => ({
-            contents:
-              full === globals
-                ? fs.readFileSync(full, 'utf8')
-                : readText(p.root, path.relative(p.root, full).split(path.sep).join('/')),
+            contents: full === globals ? fs.readFileSync(full, 'utf8') : readFrom(p, full),
             loader: 'default',
           }))
         },
@@ -162,6 +207,27 @@ async function bundleTest(p, file, folder) {
     ],
   })
   return out
+}
+
+// Runs the tests of a change against the code before it. A test that already passed there
+// does not say that the change did anything.
+export async function inspectEarlier(p, changes, signal) {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aide-earlier-')))
+  try {
+    const files = {}
+    for (const [name, info] of Object.entries(p.scan.files)) {
+      if (info.type === 'asset' || privateFile.test(name)) continue
+      const change = info.type !== 'test' && changes.find((c) => c.file === name)
+      const text = change ? change.before : readText(p.root, name)
+      if (text === null) continue
+      fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true })
+      fs.writeFileSync(path.join(root, name), text, { mode: 0o600 })
+      files[name] = { ...info, hash: hash(text) }
+    }
+    return await inspectTests({ ...p, root, scan: { ...p.scan, files } }, signal)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
 }
 
 // Use a fixed system runtime with both macOS sandboxing and Node permissions.

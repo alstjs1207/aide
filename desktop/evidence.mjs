@@ -1,20 +1,19 @@
-import { hash, printOf, readText, scopeOf, proofIsCurrent, record } from './analyze.mjs'
+import { builtInExample, lineRange, sourceEligible } from './condition-rules.mjs'
+import {
+  hash,
+  needsRecheck,
+  pinStands,
+  printOf,
+  readText,
+  record,
+  resultStands,
+  scopeOf,
+} from './analyze.mjs'
 import { renderedBox } from './layout.mjs'
 import { sizes, summarize } from './progress.mjs'
 
-export const sourceEligible = (scan, file) =>
-  typeof file === 'string' &&
-  ['code', 'server'].includes(scan.files[file]?.type) &&
-  !/\.json$|(?:^|\/)package\.|\.d\.ts$/i.test(file)
 const rangeOf = (lines, start, end) => {
-  if (
-    !Number.isInteger(start) ||
-    !Number.isInteger(end) ||
-    start < 1 ||
-    end < start ||
-    end > lines.length ||
-    end - start >= 50
-  )
+  if (!lineRange({ start, end }) || end > lines.length)
     throw Error('실제 파일에서 연속된 1~50줄을 선택하세요.')
   const quote = lines.slice(start - 1, end).join('\n')
   if (quote.length > 12000) throw Error('선택한 코드가 너무 길어요. 범위를 줄이세요.')
@@ -85,8 +84,7 @@ export function pin(p, f, values) {
   return f.implementation
 }
 export function recordImplementation(p, f, a) {
-  if (p.demo && p.features.slice(0, 3).includes(f))
-    throw Error('예제는 실행 검사와 예제 코드로 판정합니다.')
+  if (builtInExample(p, f)) throw Error('예제는 실행 검사와 예제 코드로 판정합니다.')
   const note = String(a.note || '')
     .trim()
     .slice(0, 800)
@@ -105,8 +103,7 @@ export function recordImplementation(p, f, a) {
     if (!f.files.includes(file)) f.files.push(file)
     Object.assign(values, { file, start, end, digest, method: '직접 확인한 코드' })
   }
-  if (f.status === 'verified' && (a.kind === 'missing' || !f.proof?.files?.includes(a.file)))
-    f.status = 'stale'
+  if (a.kind === 'missing' || !f.proof?.files?.includes(a.file)) needsRecheck(f, { passOnly: true })
   if (a.kind === 'missing')
     f.status = ['plan', 'design', 'build', 'backend', 'connect'].includes(f.status) ? f.status : 'build'
   else if (f.status !== 'verified' && f.status !== 'failed') f.status = 'check'
@@ -153,31 +150,24 @@ export function judgment(p, f) {
   const scope = scopeOf(p, f)
   const pin = f.implementation,
     proof = f.proof
-  const current = proofIsCurrent(p, f, scope)
-  const tested =
-    current && ((f.status === 'verified' && proof.pass) || (f.status === 'failed' && !proof.pass))
+  const tested = resultStands(p, f, scope)
   const activePin =
     !!pin &&
     Number.isInteger(pin.version) &&
     pin.version <= f.version &&
     !!pin.note &&
-    !pin.expired &&
-    pin.scope?.key === scope.key &&
+    pinStands(pin, scope) &&
     ((pin.kind === 'code' &&
       sourceEligible(p.scan, pin.file) &&
       f.files.includes(pin.file) &&
       p.scan.files[pin.file].hash === pin.digest &&
-      Number.isInteger(pin.start) &&
-      pin.start > 0 &&
-      Number.isInteger(pin.end) &&
-      pin.end >= pin.start &&
-      pin.end - pin.start < 50) ||
+      lineRange(pin)) ||
       (pin.kind === 'control' && controlCurrent(p, f, pin)) ||
       pin.kind === 'missing')
   let state = 'unknown',
     reason = '채택한 조건이지만 아직 확인한 구현 코드나 동작 기록이 없어요.'
   if (p.offline) reason = '프로젝트 폴더를 열 수 없어 이전 기록을 집계에서 보류했습니다.'
-  else if (tested && proof.pass && f.files.every((k) => p.scan.files[k])) {
+  else if (tested && proof.pass) {
     state = 'verified'
     reason = proof.method + ' 통과 · ' + proof.note
   } else if (tested && !proof.pass) {

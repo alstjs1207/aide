@@ -97,7 +97,7 @@ try {
   await button('예제 동작 검증하기').waitFor()
   await screenshot('implemented', 1360, 876)
   await button('예제 동작 검증하기').click()
-  await page.getByText('2 / 3 확인', { exact: true }).waitFor()
+  await page.getByText('2 / 3 통과', { exact: true }).waitFor()
   await screenshot('verified', 1360, 876)
   await page.keyboard.press('Meta+k')
   await page.locator('dialog').waitFor()

@@ -2,6 +2,7 @@
 // file. The assistant wraps words of its reply in a mark such as [[C41|최고 점수 표시]]. The app
 // checks each mark against the project, keeps only what exists, and stores a stable identity,
 // so a link still leads to the same place after the numbers shift.
+import { sourcesCurrent } from './condition-rules.mjs'
 import { cleanObservation } from './portable.mjs'
 import { conditions, findPlaces, nameOf, noteSection, same } from './place-targets.mjs'
 
@@ -35,8 +36,7 @@ export function placeContext(p, { docs = [], recent = [] } = {}, numbered = fals
     )
   }
   // A policy read from code that has changed since is offered as a place only, never as a current rule.
-  const isCurrent = ({ sources }) =>
-    !sources || (sources.length > 0 && sources.every((r) => p.scan.files[r.file]?.hash === r.digest))
+  const isCurrent = ({ sources }) => !sources || sourcesCurrent(p, sources)
   const notes = (p.screenPlans || [])
     .map((note, i) => [isCurrent(note), [i + 1, noteSection(note), note.screen, note.title]])
     .slice(0, 160)

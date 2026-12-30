@@ -331,3 +331,23 @@ test('a temporarily unreadable subfolder is reported, but an inaccessible root f
   })
   await assert.rejects(analyze(root), /not available/)
 })
+
+test('paths · a refusal names the file and the reason, never the folders outside the project', (t) => {
+  const { root, write } = fixture(t)
+  write('index.html', '<h1>기록</h1>')
+  for (const [name, shown] of [
+    ['../secret.txt', 'secret.txt'],
+    ['a/../../secret.txt', 'secret.txt'],
+    ['/Users/someone/private/note.md', 'note.md'],
+    ['C:\\work\\note.md', 'note.md'],
+    ['..\\note.md', 'note.md'],
+  ])
+    assert.throws(
+      () => readText(root, name),
+      (e) =>
+        e.message === '프로젝트 폴더 밖의 파일은 열거나 바꾸지 않아요. ' + shown &&
+        !e.message.includes('someone'),
+    )
+  assert.throws(() => readText(root, '.env'), /숨김 파일이거나 .* \.env$/)
+  assert.throws(() => readText(root, ''), /빈 경로$/)
+})

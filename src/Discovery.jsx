@@ -11,7 +11,8 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react'
-import { useDesk, Spin, stamp, displayProvider } from './ui'
+import { settled } from '../desktop/condition-rules.mjs'
+import { useDesk, Spin, StopButton, stamp, displayProvider } from './ui'
 import { useLines, Excerpt } from './Evidence'
 import { MismatchNotice } from './Mismatch'
 import { Elapsed } from './Work'
@@ -22,7 +23,7 @@ function ReviewItem({ q, draft, change, active }) {
   const range = useLines(q.candidate || {})
   const old = p.features.find((f) => f.id === draft.match)
   const status = old && rowsByID.get(old.id)
-  const locked = !!old && (status.activePin || status.tested)
+  const locked = !!old && settled(status)
   const missing = !!old && !q.candidate
   const field = (name) => ({
     value: draft[name],
@@ -358,9 +359,7 @@ export function Discovery() {
           </p>
           {working && <Elapsed job={job} />}
           {working ? (
-            <button className="secondary" onClick={() => window.aide.request('stop')}>
-              분석 중지
-            </button>
+            <StopButton className="secondary">분석 중지</StopButton>
           ) : (
             <button
               className="primary"

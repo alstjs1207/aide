@@ -1,3 +1,4 @@
+import { builtInExample, filesPresent } from './condition-rules.mjs'
 import { archivedHTML, mountFor } from './static-paths.mjs'
 import { aliasesFrom, references, resolveReference } from './references.mjs'
 import { completed } from './progress.mjs'
@@ -93,21 +94,46 @@ export function safeName(name, asset = false) {
     (source.test(name) || planText.test(name) || (asset && media.test(name)))
   )
 }
+// Names the file and why it stays closed. A path outside the project may hold the account
+// name, so only its last part is shown.
+export function refusal(rel) {
+  const path = String(rel)
+  const outside = /^(?:[/~]|[a-z]:)|\\|(?:^|\/)\.\.(?:\/|$)/i.test(path)
+  const name =
+    path
+      .replace(/[\x00-\x1f]/g, '')
+      .split(/[\\/]/)
+      .filter(Boolean)
+      .at(-1) || '빈 경로'
+  return (
+    (outside
+      ? '프로젝트 폴더 밖의 파일은 열거나 바꾸지 않아요. '
+      : '숨김 파일이거나 지원하지 않는 형식이라 열거나 바꾸지 않아요. ') + name.slice(0, 80)
+  )
+}
 // Reject symlinks in every component, including parent directories for a new file.
 export function sourcePath(root, rel, { asset = false, create = false } = {}) {
-  if (!safeName(rel, asset) || fs.realpathSync(root) !== root) throw Error('접근할 수 없는 경로입니다.')
+  if (fs.realpathSync(root) !== root)
+    throw Error('프로젝트 폴더의 위치가 바뀌어 파일을 열지 않았어요. 폴더를 다시 연결하세요.')
+  if (!safeName(rel, asset)) throw Error(refusal(rel))
   let file = root
   const parts = rel.split('/')
   for (let i = 0; i < parts.length; i++) {
     file = path.join(file, parts[i])
     const stat = fs.lstatSync(file, { throwIfNoEntry: false })
     if (!stat && create) continue
-    if (
-      !stat ||
-      stat.isSymbolicLink() ||
-      (i < parts.length - 1 ? !stat.isDirectory() : !stat.isFile() || stat.nlink > 1)
-    )
-      throw Error('파일 또는 연결 경로를 확인하세요. ' + rel)
+    // Each reason has its own sentence: a link is refused on purpose, a missing file is not.
+    if (!stat) throw Error('파일을 찾을 수 없어요. ' + rel)
+    const at = parts.slice(0, i + 1).join('/')
+    if (stat.isSymbolicLink())
+      throw Error(
+        '다른 위치를 가리키는 링크라서 열거나 바꾸지 않아요. 프로젝트 폴더 밖으로 이어질 수 있어요. ' +
+          at,
+      )
+    if (i < parts.length - 1 ? !stat.isDirectory() : !stat.isFile())
+      throw Error('일반 파일이나 폴더가 아니라서 열거나 바꾸지 않아요. ' + at)
+    if (i === parts.length - 1 && stat.nlink > 1)
+      throw Error('다른 이름과 내용을 함께 쓰는 하드 링크라서 열거나 바꾸지 않아요. ' + at)
   }
   return file
 }
@@ -383,7 +409,7 @@ export function scopeOf(p, f, scan = p.scan) {
   const all = ![...files].some((k) => ['code', 'server', 'asset'].includes(scan.files[k]?.type))
   if (all) {
     for (const name of Object.keys(scan.files)) files.add(name)
-  } else if (!(p.demo && p.features.slice(0, 3).includes(f))) {
+  } else if (!builtInExample(p, f)) {
     // The built-in checks declare exact dependencies. The first payment uses
     // failed.html but does not exercise the separate retry action on that page.
     // Follow source imports, not links to unrelated pages or images.
@@ -472,28 +498,36 @@ function keepPin(p, f, pin, scope) {
     return false
   }
 }
+// The one place that sends a condition back to be checked again. A changed condition or its
+// code ends every result; an added note or place only ends a pass, never a known failure.
+export function needsRecheck(f, { passOnly = false } = {}) {
+  if ((passOnly ? ['verified'] : ['verified', 'failed', 'check']).includes(f.status)) f.status = 'stale'
+}
+// The one rule for whether a recorded result and a reviewed place in the code still count.
+export const resultStands = (p, f, scope = scopeOf(p, f)) =>
+  ['verified', 'failed'].includes(f.status) &&
+  proofIsCurrent(p, f, scope) &&
+  f.proof.pass === (f.status === 'verified') &&
+  (f.status === 'failed' || filesPresent(p, f))
+export const pinStands = (pin, scope) => !!pin && !pin.expired && pin.scope?.key === scope.key
+
 export function expireEvidence(p) {
   for (const f of p.features) {
     const tested = f.status === 'verified' || f.status === 'failed'
     const pin = f.implementation
     if (!tested && (!pin || pin.expired)) continue
     const scope = scopeOf(p, f)
-    const invalidProof =
-      tested &&
-      (!proofIsCurrent(p, f, scope) ||
-        f.proof.pass !== (f.status === 'verified') ||
-        (f.status === 'verified' && f.files.some((k) => !p.scan.files[k])))
+    const invalidProof = tested && !resultStands(p, f, scope)
     // Records made before 1.20 gain the fingerprint while their file is still unchanged.
-    if (pin?.kind === 'code' && !pin.expired && pin.scope?.key === scope.key) {
+    if (pin?.kind === 'code' && pinStands(pin, scope)) {
       if (!pin.print) pin.print = printOf(p, pin)
       pin.scope.base ??= scope.base
     }
-    const invalidPin = pin && !pin.expired && pin.scope?.key !== scope.key && !keepPin(p, f, pin, scope)
+    const invalidPin = pin && !pin.expired && !pinStands(pin, scope) && !keepPin(p, f, pin, scope)
     if (invalidPin) {
       pin.expired = true
-      if (f.status === 'check') f.status = 'stale'
     }
-    if (invalidProof) f.status = 'stale'
+    if (invalidProof || (invalidPin && f.status === 'check')) needsRecheck(f)
     if (invalidProof || invalidPin) record(p, f, '연결한 파일이나 조건이 변경되어 다시 확인이 필요해요.')
     if (tested && !invalidProof && !f.proof.scope) f.proof.scope = scope
   }

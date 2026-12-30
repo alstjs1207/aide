@@ -81,3 +81,11 @@
   border-radius: 11px;
   font-weight: 620;
 }
+.planningEmpty {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.planningEmpty button {
+  margin-top: 6px;
+}

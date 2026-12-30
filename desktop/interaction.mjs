@@ -1,5 +1,5 @@
 import { hash, isTest, readText } from './analyze.mjs'
-import { sourceEligible } from './evidence.mjs'
+import { sourceEligible } from './condition-rules.mjs'
 
 // Runs only inside a disposable, network-blocked local preview. Collect call sites,
 // not arguments, storage keys/values or application objects. Page reports are untrusted.

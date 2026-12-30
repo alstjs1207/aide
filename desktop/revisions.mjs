@@ -1,4 +1,4 @@
-import { record } from './analyze.mjs'
+import { needsRecheck, record } from './analyze.mjs'
 import { holdTest } from './automation.mjs'
 import { secret } from './discovery.mjs'
 import { completed } from './progress.mjs'
@@ -40,7 +40,7 @@ function replace(p, r, from, to, label) {
   delete f.suggestion
   if (['verified', 'failed'].includes(f.status)) {
     completed(f)
-    f.status = 'stale'
+    needsRecheck(f)
   }
   record(p, f, label, { note: from.condition + ' → ' + to.condition })
 }

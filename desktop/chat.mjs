@@ -1,11 +1,15 @@
+import { enoughUnits, sameCondition, unitProves, unitVerdict } from './condition-rules.mjs'
 import { saveScreenPlan } from './screen-plans.mjs'
 import { reviewKind } from './review.mjs'
 import { collectionsFor } from './collections.mjs'
-import { analyze, id, proof, record } from './analyze.mjs'
+import { analyze, id, needsRecheck, proof, record, scopeOf } from './analyze.mjs'
+import { canonical } from './planned.mjs'
 import { revision, picture, stamp, caseOf, beyondUnit, unitSummary } from './automation.mjs'
-import { inspectTests } from './checks.mjs'
+import { bundlePicture, inspectEarlier, inspectTests } from './checks.mjs'
 import { prepare } from './agent.mjs'
 import { collectRevisions } from './revisions.mjs'
+import { collectRequested } from './requested.mjs'
+import { leftOver, provedByScreen, provedByUnits } from './covers.mjs'
 import { fitBox, inside, layoutFor, occupiedFor, visual } from './layout.mjs'
 import { prototypeFor } from './prototype.mjs'
 
@@ -98,7 +102,7 @@ function register(p, s, draft, add) {
   }
   if (!rows.length) return
   const first = rows[0]
-  first.messages = s.messages.slice(-30)
+  first.messages = (s.messages || []).slice(-30)
   p.focus = first.id
   delete s.chatDraft
   return first
@@ -165,8 +169,7 @@ function observable(f, test) {
 const testFile = /^[\w./-]+\.(?:test|spec)\.[cm]?[jt]sx?$/
 function linkable(f, units) {
   return (
-    units.length > 0 &&
-    units.length <= 4 &&
+    enoughUnits(units) &&
     !f.autoTest &&
     (!f.supplement || f.supplement.kind === 'unit') &&
     !reviewKind(f) &&
@@ -180,29 +183,119 @@ function linkable(f, units) {
     )
   )
 }
-export function checksFor(p, features, tests, fromDraft = false, units = []) {
+const drawing = (v) => typeof v === 'string' && v.trim() && v.length <= 6000 && /\bimport\b/.test(v)
+export function checksFor(p, features, tests, fromDraft = false, units = [], pictures = []) {
   return features.map((v, i) => {
     const number = fromDraft ? i + 1 : p.features.indexOf(v) + 1
     const saved = v.chatCheck
     const test =
-      tests.find((t) => t.number === number) ||
-      (saved?.condition === v.condition && saved.check === v.check ? saved.test : null)
+      tests.find((t) => t.number === number) || (saved && sameCondition(v, saved) ? saved.test : null)
     const named = units.filter((u) => u.number === number)
     const linked =
       v.supplement?.kind === 'unit' && v.supplement.stamp === stamp(v)
         ? v.supplement.cases || [v.supplement]
         : []
-    const chosen = (named.length ? named : linked).map(({ file, name }) => ({ file, name }))
+    // Evidence linked by the automated setup was read against the whole condition there.
+    const chosen = (named.length ? named : linked).map(({ file, name, covers }) => ({
+      file,
+      name,
+      ...(covers && { covers }),
+    }))
+    const kept = v.chatPicture && sameCondition(v, v.chatPicture) ? v.chatPicture.code : null
+    const code = pictures.find((x) => x.number === number)?.code || kept
     return {
       id: v.id,
       test: observable(v, test) ? test : null,
       units: linkable(v, chosen) ? chosen : [],
+      ...(drawing(code) && !reviewKind(v) && { picture: code }),
       condition: v.condition,
       check: v.check,
     }
   })
 }
-export async function runChecks(service, checks, signal, messages, afterApply = false) {
+// The verdict on each thing the user asked for comes first, with what was looked at or why
+// nothing could be. A pass of a condition that was there before never stands in for it.
+function requestLines(requested, results, why) {
+  if (!requested.length)
+    return [
+      '요청한 내용을 확인할 조건이 없어 기존 조건만 검사했어요. 요청한 내용은 직접 확인하거나 완료 조건으로 추가해 주세요.',
+    ]
+  return [
+    '요청한 내용',
+    ...requested.map((item) => {
+      const r = item.id && results.find((x) => x.f.id === item.id)
+      if (r)
+        return (r.pass ? '✓ ' : '× ') + item.title + (r.pass ? ' · 통과 · ' : ' · 실패 · ') + noteOf(r)
+      return (
+        '? ' +
+        item.title +
+        ' · 확인 필요 · ' +
+        (item.skipped
+          ? '완료 조건에 넣지 않고 적용해 검사하지 않았어요.'
+          : !item.id
+            ? '확인할 조건을 만들지 못했어요.'
+            : why.get(item.id) || '검사하지 못했어요. 다시 검증해 주세요.')
+      )
+    }),
+  ]
+}
+const noteOf = (r) => (r.unit ? '단위 테스트 · ' : '') + (r.note || r.f.proof?.note || r.f.title)
+// Draws the result of every check that has a drawing. Before a change is applied the same code
+// draws the project as it is, so the user can compare the two.
+export async function drawResults(service, checks, signal) {
+  const { p } = service
+  const drawn = new Map()
+  // Why a drawing did not work, so the user hears about it.
+  drawn.failed = new Map()
+  // Any page of the project will do. The setup marks the pages it visited, so they count too.
+  const s = p.screens.find((x) => x.kind === 'html' && !x.scene)
+  if (!s || p.origin || p.offline) return drawn
+  // Conditions that share a drawing share the picture.
+  const made = new Map()
+  for (const c of checks) {
+    if (!c.picture || signal?.aborted || (!made.has(c.picture) && made.size >= 4)) continue
+    if (!made.has(c.picture)) {
+      service.progress?.('결과 그림을 그리고 있어요')
+      try {
+        const code = await bundlePicture(p, c.picture)
+        made.set(c.picture, await service.preview.picture(p, s, code, signal))
+      } catch (error) {
+        // The condition is left to the other ways of checking.
+        made.set(c.picture, String(error?.message || error).slice(0, 300))
+      }
+    }
+    const image = made.get(c.picture)
+    if (typeof image === 'string') drawn.failed.set(c.id, image)
+    else drawn.set(c.id, image)
+  }
+  return drawn
+}
+// What a check proved and what is left of the condition, when the check says so itself.
+function partsOf(f, c, r) {
+  if (!r.pass) return []
+  if (r.unit) {
+    if (r.old?.length === r.unit.length) return [f.condition]
+    if (c.units.some((u) => !u.covers)) return []
+    return leftOver(
+      f.condition,
+      provedByUnits(
+        c.units.flatMap((u) => u.covers),
+        r.unit,
+        r.old,
+      ),
+    )
+  }
+  return c.test?.covers ? leftOver(f.condition, provedByScreen(f.condition, c.test)) : []
+}
+export async function runChecks(
+  service,
+  checks,
+  signal,
+  messages,
+  afterApply = false,
+  requested,
+  { pictures: before, changes, settled } = {},
+) {
   const p = service.p
   const results = []
   const selected = p.features.find((v) => v.id === p.focus)
@@ -213,6 +306,10 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
   const known = new Set(p.automation?.unavailable || [])
   const blocked = new Set()
   let held = 0
+  // Why a condition stays unverified, by its ID.
+  const why = new Map()
+  // Conditions a check confirmed only in part.
+  const partial = new Map()
   const observe = async (f, c, t, page, base) => {
     const steps = [
       ...(page.auto ? page.steps || [] : []),
@@ -295,8 +392,15 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
   }
   // Each named test has to be one the app can read and run by itself, and to import the code
   // the condition is linked to. Anything else stays unverified, with the reason.
-  let units
+  let units, earlier
   const refused = new Set()
+  const passedEarlier = async (cases) => {
+    if (!changes?.some((c) => p.scan.files[c.file] && p.scan.files[c.file].type !== 'test')) return []
+    earlier ??= await inspectEarlier(p, changes, signal).catch(() => [])
+    return cases.filter((u) =>
+      earlier.some((x) => x.file === u.file && x.name === u.name && x.status === 'pass'),
+    )
+  }
   const unitResult = async (f, c) => {
     try {
       units ??= await inspectTests(p, signal)
@@ -308,41 +412,35 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
       ? '그 이름의 테스트를 읽지 못했어요(최상위 선언, 고정된 이름, 한 줄 120자 이내의 단언이 필요해요)'
       : cases.some((x) => x.mocked)
         ? '모의 객체나 전역 객체를 쓰는 테스트 파일이에요'
-        : !cases.every((x) => x.asserts && x.imports.some((k) => f.files.includes(k)))
+        : !cases.every((x) => unitProves(x, f.files))
           ? '조건에 연결된 구현 파일을 직접 불러오지 않아요'
-          : !cases.every((x) => ['pass', 'fail'].includes(x.status))
+          : !unitVerdict(cases)
             ? '격리 환경에서 실행하지 못했어요'
             : ''
     if (reason) {
       refused.add(c.units[0].file + ' · ' + reason)
+      why.set(f.id, '단위 테스트를 근거로 쓰지 못했어요. ' + c.units[0].file + ' · ' + reason + '.')
       return
     }
-    return {
-      f,
-      pass: cases.every((x) => x.status === 'pass'),
-      note: cases
-        .map(
-          (x) =>
-            x.file +
-            ' ' +
-            x.line +
-            '행 · ' +
-            x.name +
-            ' (' +
-            (x.status === 'pass' ? '통과' : '실패') +
-            ')',
-        )
-        .join(' / '),
-      check: c,
-      unit: cases,
-    }
+    const verdict = unitVerdict(cases)
+    // What was asked for in this change has to make a difference to one of its tests.
+    const old =
+      verdict.pass && requested?.some((r) => r.id === f.id) && !settled?.has(f.id)
+        ? await passedEarlier(cases)
+        : cases.filter((u) => {
+            const kept = f.sameBefore?.stamp === stamp(f) ? f.sameBefore.cases : []
+            return kept.some((x) => x.file === u.file && x.name === u.name && x.print === u.print)
+          })
+    // Checking again later must not take the same test for a proof.
+    if (old.length) f.sameBefore = { stamp: stamp(f), cases: old.map(caseOf) }
+    return { f, ...verdict, check: c, unit: cases, old }
   }
   try {
     if (!afterApply) await service.refresh(true, signal, true)
     const start = revision(p)
     for (const c of checks) {
       const f = p.features.find((v) => v.id === c.id)
-      if (!f || f.condition !== c.condition || f.check !== c.check || signal.aborted) continue
+      if (!f || !sameCondition(f, c) || signal.aborted) continue
       if (
         p.automation &&
         (f.autoTest || f.supplement) &&
@@ -356,18 +454,40 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
       const page = p.screens.find((x) => x.id === f.screen)
       const base = page?.auto ? p.screens.find((x) => x.id === page.auto.base) : page
       let result
+      why.set(f.id, '화면 문구나 단위 테스트로 확인할 방법이 없어요. 직접 확인해 주세요.')
+      if (t) why.set(f.id, '이 화면에서는 자동 검사를 실행할 수 없어요. 직접 확인해 주세요.')
       if (t && base && !base.scene && !p.origin && base.kind === 'html' && attempts < 30) {
         attempts++
+        const before = held
         service.progress('실행 검사 · ' + f.title)
         try {
           result = await observe(f, c, t, page, base)
         } catch {
           /* Blocked, ambiguous and unavailable actions remain unverified. */
         }
+        why.set(
+          f.id,
+          held > before
+            ? '이 Mac에서 열 수 없는 경로 때문에 화면 검사를 마치지 못했어요.'
+            : '화면에서 조작을 재현하지 못했거나 확인할 요소를 하나로 정하지 못했어요. 직접 확인해 주세요.',
+        )
       }
       if (!result && c.units?.length && !signal.aborted) {
         service.progress('단위 테스트 실행 · ' + f.title)
         result = await unitResult(f, c)
+      }
+      const rest = result ? partsOf(f, c, result) : []
+      if (rest.length) {
+        const how = result.unit ? '단위 테스트' : '화면 검사'
+        const unchanged = result.old?.length === result.unit?.length && result.unit
+        why.set(
+          f.id,
+          unchanged
+            ? '단위 테스트가 고치기 전 코드에서도 통과해서 이번 변경을 확인하지 못했어요. 직접 확인해 주세요.'
+            : how + '는 통과했지만 이 내용까지는 확인하지 못했어요. 남은 내용: ' + rest.join(', ') + '.',
+        )
+        partial.set(f.id, { rest, note: noteOf(result) })
+        result = null
       }
       if (result) results.push(result)
     }
@@ -378,11 +498,29 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
       guide(messages, '검사가 중지됐거나 소스가 바뀌어 결과를 저장하지 않았어요. 다시 검증해 주세요.')
       return
     }
+    const open = checks.filter((c) => !results.some((r) => r.f.id === c.id))
+    const after = await drawResults(service, open, signal)
+    for (const c of open) {
+      const f = p.features.find((v) => v.id === c.id)
+      if (f && after.failed.has(c.id))
+        why.set(c.id, (why.get(c.id) || '') + ' 결과 그림을 그리지 못해 보여 드리지 못했어요.')
+      if (!f || !after.has(c.id)) continue
+      f.chatPicture = { condition: f.condition, check: f.check, code: c.picture }
+      why.set(
+        c.id,
+        [partial.has(c.id) && why.get(c.id), '아래 결과 그림을 보고 통과나 실패를 골라 주세요.']
+          .filter(Boolean)
+          .join(' '),
+      )
+    }
     for (const r of results)
       if (!r.existing) {
         if (r.unit) {
           // The test and what it imports belong to the proof: editing either makes it stale.
-          const cases = r.unit.map(caseOf)
+          const cases = r.unit.map((u, i) => ({
+            ...caseOf(u),
+            ...(r.check.units[i].covers && { covers: r.check.units[i].covers }),
+          }))
           const added = r.unit.flatMap((u) => [u.file, ...u.imports]).filter((k) => p.scan.files[k])
           r.f.files = [...new Set([...r.f.files, ...added])]
           r.f.supplement = { kind: 'unit', ...cases[0], cases, stamp: stamp(r.f) }
@@ -410,7 +548,10 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
           selected.chatReplay = { ...replay, version: selected.proof.version }
       }
     const passed = results.filter((r) => r.pass).length
-    const pending = checks.length - results.length
+    // A request without a condition of its own is one more thing nobody has checked.
+    const pending = checks.length - results.length + (requested?.filter((r) => !r.id).length || 0)
+    const asked = new Set(requested?.map((r) => r.id))
+    const rest = results.filter((r) => !asked.has(r.f.id))
     const unresolved = checks
       .filter((c) => !results.some((r) => r.f.id === c.id))
       .map((c) => p.features.find((f) => f.id === c.id)?.title)
@@ -421,16 +562,17 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
         passed +
         ' · 실패 ' +
         (results.length - passed) +
-        ' · 미확인 ' +
+        ' · 확인 필요 ' +
         pending +
-        results
+        (requested ? '\n' + requestLines(requested, results, why).join('\n') : '') +
+        (requested && rest.length ? '\n함께 검사한 기존 조건' : '') +
+        rest
           .slice(0, 6)
-          .map(
-            (r) =>
-              '\n' + (r.pass ? '✓ ' : '× ') + (r.unit ? '단위 테스트 · ' : '') + (r.note || r.f.title),
-          )
+          .map((r) => '\n' + (r.pass ? '✓ ' : '× ') + (requested ? r.f.title + ' · ' : '') + noteOf(r))
           .join('') +
-        (pending ? '\n재현할 수 없거나 화면만으로 판단하기 어려운 조건은 미확인으로 남겼어요.' : '') +
+        (checks.some((c) => !asked.has(c.id) && !results.some((r) => r.f.id === c.id))
+          ? '\n재현할 수 없거나 화면만으로 판단하기 어려운 조건은 확인 필요로 남겼어요.'
+          : '') +
         (held
           ? '\n그중 ' +
             held +
@@ -440,11 +582,34 @@ export async function runChecks(service, checks, signal, messages, afterApply = 
             ') 때문에 화면 검사를 마치지 못했어요.'
           : '') +
         (refused.size ? '\n근거로 쓰지 못한 단위 테스트: ' + [...refused].slice(0, 2).join(' / ') : ''),
-      pointers(results.map((r) => r.f)),
+      pointers([
+        ...new Set([
+          ...p.features.filter((f) => asked.has(f.id) && checks.some((c) => c.id === f.id)),
+          ...results.map((r) => r.f),
+        ]),
+      ]),
     )
     if (p.automation && units?.length && results.some((r) => r.unit))
       p.automation.audit = { ...p.automation.audit, ...unitSummary(units) }
-    if (pending) messages.at(-1).pending = unresolved
+    if (unresolved.length) messages.at(-1).pending = unresolved
+    const shown = open
+      .filter((c) => after.has(c.id))
+      .map((c) => {
+        const f = p.features.find((v) => v.id === c.id)
+        const old = before?.get(c.id)
+        return {
+          id: f.id,
+          version: f.version,
+          scope: scopeOf(p, f).key,
+          title: requested?.find((r) => r.id === f.id)?.title || f.title,
+          condition: f.condition,
+          rest: partial.get(f.id)?.rest || [],
+          checked: partial.get(f.id)?.note || '',
+          after: after.get(f.id),
+          ...(old && { before: old, same: old.src === after.get(f.id).src }),
+        }
+      })
+    if (shown.length) messages.at(-1).shown = shown
   } catch (e) {
     guide(messages, '검사를 마치지 못했어요. ' + clean(e.message, 160))
   }
@@ -513,8 +678,27 @@ export async function converse(service, p, f, s, out, query, selection, name, si
         ? group(p, f)
         : p.features.filter((v) => v.screen === s.id)
     if (!targets.length) guide(messages, '현재 검사할 완료 조건이 없어요.')
-    else await runChecks(service, checksFor(p, targets, out.tests, false, out.units), signal, messages)
+    else
+      await runChecks(
+        service,
+        checksFor(p, targets, out.tests, false, out.units, out.pictures),
+        signal,
+        messages,
+      )
     return result
+  }
+  // Another condition can be asked for while one is selected. Only what is new is registered.
+  let parked
+  if (action === 'register' && f) {
+    const fresh = out.criteria.filter(
+      (c) => !p.features.some((v) => canonical(v.condition) === canonical(c.condition)),
+    )
+    if (fresh.length) {
+      out = { ...out, criteria: fresh }
+      parked = { draft: s.chatDraft, messages: structuredClone(messages.slice(-2)) }
+      delete s.chatDraft
+      f = null
+    }
   }
   if (action === 'register' && f) {
     guide(
@@ -536,7 +720,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     if (f && target === f) {
       service.proposals.delete(f.id)
       f.plan = [f.plan, plan].filter(Boolean).join('\n')
-      if (f.status === 'verified') f.status = 'stale'
+      needsRecheck(f, { passOnly: true })
       record(p, f, '기획에 결정을 저장했어요.', { note: plan })
       guide(messages, '「' + f.title + '」의 기획과 결정에 저장했어요.\n' + plan, pointers([f]))
     } else {
@@ -556,6 +740,17 @@ export async function converse(service, p, f, s, out, query, selection, name, si
       guide(messages, '옮길 초안이 없어요. 먼저 새 기능을 이야기해 주세요.')
       return result
     }
+    // Without a condition or a draft to change, what was asked for is the new feature.
+    if (action === 'implement' && !out.criteria.length && !s.chatDraft?.criteria.length) {
+      const own = (list) => list.map((v) => (v.number < 0 ? { ...v, number: -v.number } : v))
+      out = {
+        ...out,
+        criteria: out.requested,
+        tests: own(out.tests),
+        units: own(out.units),
+        pictures: own(out.pictures),
+      }
+    }
     const d = (s.chatDraft = draftFor(p, s, s.chatDraft, out, query))
     if (action === 'propose') {
       d.criteria = []
@@ -568,9 +763,22 @@ export async function converse(service, p, f, s, out, query, selection, name, si
         guide(messages, '이미 등록된 조건이에요. 해당 조건을 선택해 이어가세요.')
         return result
       }
+      if (parked) {
+        f.messages = parked.messages
+        if (parked.draft) s.chatDraft = parked.draft
+      }
       created = true
       messages = f.messages
-      guide(messages, '완료 조건 ' + group(p, f).length + '개를 등록했어요.', pointers(group(p, f)))
+      guide(
+        messages,
+        '완료 조건 ' +
+          group(p, f).length +
+          '개를 등록했어요.' +
+          (action === 'register' && /(?:확인|검증|테스트|검사)\s*(?:까지\s*)?(?:해|하|진행)/.test(query)
+            ? '\n구현된 동작이면 ‘이 조건 검증해 줘’라고 요청해 검사하세요.'
+            : ''),
+        pointers(group(p, f)),
+      )
     } else return result
   }
   if (!created && action === 'plan') {
@@ -602,21 +810,67 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     if (out.edits.length)
       try {
         const changes = prepare(p.root, out.edits)
+        const revisions = created ? [] : collectRevisions(p, f, out.revisions)
+        const at = (list, i) => list.filter((v) => v.number === -1 - i).map((v) => ({ ...v, number: 1 }))
+        const requested = created
+          ? group(p, f).map(({ id, title, condition }) => ({ id, title, condition, kind: 'existing' }))
+          : collectRequested(
+              p,
+              s.id,
+              out.requested,
+              revisions,
+              (v, i) =>
+                checksFor(p, [v], at(out.tests, i), true, at(out.units, i), at(out.pictures, i))[0],
+            )
         // One request can finish several conditions. Each is recorded and checked on its own.
         const related = group(p, f)
         const others = created
           ? []
-          : [...new Set(out.resolves)]
+          : [
+              ...new Set([
+                ...out.resolves,
+                ...requested.map((r) => p.features.findIndex((v) => v.id === r.id) + 1),
+              ]),
+            ]
               .map((n) => p.features[n - 1])
               .filter((v) => v && !related.includes(v))
               .slice(0, 8)
+        // A check named for a request belongs to the condition the request was linked to.
+        const owned = (list) =>
+          list.map((v) => {
+            const item = v.number < 0 && requested[-1 - v.number]
+            const at = item ? p.features.findIndex((x) => x.id === item.id) : -1
+            return at < 0 ? v : { ...v, number: at + 1 }
+          })
+        const tests = owned(out.tests)
+        const units = owned(out.units)
+        const pictures = owned(out.pictures)
+        // New wording needs a check of its own. It is used only if the wording is accepted.
+        const reworded = (c) => {
+          const r = revisions.find((x) => x.id === c.id)
+          const i = p.features.findIndex((x) => x.id === c.id)
+          if (!r) return c
+          const at = (list) => list.filter((v) => v.number === i + 1).map((v) => ({ ...v, number: 1 }))
+          const [next] = checksFor(
+            p,
+            [{ ...p.features[i], ...r.after }],
+            at(tests),
+            true,
+            at(units),
+            at(pictures),
+          )
+          return { ...c, revised: { test: next.test, units: next.units, picture: next.picture } }
+        }
         const checks = [
-          ...checksFor(p, related, out.tests, created, out.units),
-          ...checksFor(p, others, out.tests, false, out.units).map((c) => ({ ...c, resolved: true })),
-        ]
+          ...checksFor(p, related, tests, created, units, pictures),
+          ...checksFor(p, others, tests, false, units, pictures).map((c) => ({ ...c, resolved: true })),
+        ].map(reworded)
         service.chatChecks.set(changes, checks)
-        const revisions = created ? [] : collectRevisions(p, f, out.revisions)
+        service.requested.set(changes, requested)
         if (revisions.length) service.revisions.set(changes, revisions)
+        // The same drawing before and after the change shows what it did.
+        const added = requested.filter((r) => r.kind === 'new')
+        service.drawings?.set(changes, await drawResults(service, [...checks, ...added], signal))
         service.proposals.set(f.id, changes)
         guide(messages, '변경안을 검토한 뒤 “적용해줘”라고 하면 저장하고 실행 검사까지 진행해요.')
       } catch (e) {

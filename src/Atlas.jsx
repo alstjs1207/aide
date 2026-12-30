@@ -35,7 +35,7 @@ import {
   CornerDownRight,
   GitBranch,
 } from 'lucide-react'
-import { useDesk, IconBtn, EvidenceLink, State, forScreen } from './ui'
+import { useDesk, IconBtn, EvidenceLink, Nothing, State, direct, forScreen } from './ui'
 import { Surface } from './Surface'
 import { ActionMap } from './ActionMap'
 import { flowTargets, sharedControls } from './flowModel.mjs'
@@ -185,7 +185,7 @@ function GoalCard({ n }) {
         <Ring summary={s} />
         <span>
           <b>
-            {s.done} / {s.total} 확인
+            {s.done} / {s.total} 통과
           </b>
           <small>
             {n.root
@@ -196,7 +196,7 @@ function GoalCard({ n }) {
                   ? '선행 조건 확인'
                   : s.done
                     ? '진행 중'
-                    : '확인 필요'}
+                    : '통과 전'}
           </small>
         </span>
       </span>
@@ -255,7 +255,15 @@ function SearchBox({ placeholder, items, onPick }) {
               </button>
             ))
           ) : (
-            <p>일치하는 항목이 없어요.</p>
+            <Nothing
+              label="검색어 지우기"
+              act={() => {
+                set('')
+                field.current.focus()
+              }}
+            >
+              ‘{q.trim()}’와 일치하는 항목이 없어요. 다른 이름으로 찾아보세요.
+            </Nothing>
           )}
         </div>
       )}
@@ -286,7 +294,9 @@ function Score({ n, screen }) {
         <i style={{ width: (s.verified.value || 0) + '%' }} />
       </span>
       <small>
-        {s.total ? s.done + '개 통과 · ' + (s.total - s.done) + '개 남음' : '아직 연결한 조건이 없어요.'}
+        {s.total
+          ? s.done + '개 통과 · ' + (s.total - s.done) + '개 남음'
+          : '아직 연결한 조건이 없어요. ＋를 눌러 추가하세요.'}
       </small>
     </button>
   )
@@ -300,7 +310,7 @@ function Tasks({ n, screen }) {
         {screen ? '연결된' : '목표별'} 완료 조건 <em>{n.items.length}</em>
         {screen && (
           <IconBtn
-            label="이 화면에 조건 추가"
+            label="이 화면에 완료 조건 추가"
             icon={Plus}
             onClick={() => modalOpen('feature', { screen: n.id })}
           />
@@ -313,11 +323,11 @@ function Tasks({ n, screen }) {
             <span>
               {q.title}
               {needsReview(q) && q.status !== 'failed' && (
-                <small style={{ color: '#965009' }}> · 사용자 확인</small>
+                <small style={{ color: '#965009' }}> · {direct.wait}</small>
               )}
             </span>
           </button>
-          <EvidenceLink item={q} compact />
+          <EvidenceLink item={q} />
         </div>
       ))}
     </>
@@ -376,7 +386,11 @@ function ScreenInfo({ n, model, go, inspect }) {
           </button>
         )
       })}
-      {!routes.length && <p className="atlasNote">기록된 이동이나 공통 조건이 없어요.</p>}
+      {!routes.length && (
+        <p className="atlasNote">
+          기록된 이동이나 공통 조건이 없어요. 캔버스의 실행에서 화면을 이동하면 여기에 표시돼요.
+        </p>
+      )}
     </>
   )
 }
@@ -589,14 +603,29 @@ function GoalInfo({ n, model, go, edit }) {
         className="atlasOwner"
         onClick={() => modalOpen('feature', { screen: n.custom || n.root ? undefined : n.id })}
       >
-        <Plus size={14} />새 완료 조건
+        <Plus size={14} />
+        완료 조건 추가
       </button>
     </>
   )
 }
 
 export function Atlas({ title, icon: Icon, switcher }) {
-  const { p, view, report, s, f, right, toggleRight, modalOpen, observations, spot, setSpot } = useDesk()
+  const {
+    p,
+    view,
+    report,
+    s,
+    f,
+    right,
+    toggleRight,
+    modalOpen,
+    observations,
+    spot,
+    setSpot,
+    busy,
+    refresh,
+  } = useDesk()
   const [expanded, expand] = useState(false)
   const [restore, targetRecord] = useState(null)
   const [file, selectFile] = useState('')
@@ -716,7 +745,7 @@ export function Atlas({ title, icon: Icon, switcher }) {
       </span>
       <span>
         <i className="lgAmber" />
-        확인 필요
+        통과 전
       </span>
     </>
   ) : (
@@ -854,8 +883,18 @@ export function Atlas({ title, icon: Icon, switcher }) {
               <p>
                 {find.length
                   ? '파일 경로 검색으로 개별 파일을 열어 보세요.'
-                  : '웹 프로젝트 폴더를 연결하세요.'}
+                  : '연결한 폴더에 소스를 추가한 뒤 분석하거나 다른 폴더를 연결하세요.'}
               </p>
+              {!find.length && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!!busy || p.offline}
+                  onClick={() => refresh(true)}
+                >
+                  변경 사항 분석
+                </button>
+              )}
             </div>
           )}
         </div>

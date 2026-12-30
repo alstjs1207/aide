@@ -89,6 +89,7 @@ async function renderScene(p, page, placement, item, cache, signal) {
     slots: JSON.parse(placement),
     collection: JSON.parse(item),
   }
+  if (p.originDown) throw Error('서버에 연결할 수 없어요')
   // Retry the display only. Never repeat server actions or modify verification evidence.
   const retry = !p.origin && page.auto && page.steps?.length
   for (let attempt = 0; ; attempt++) {

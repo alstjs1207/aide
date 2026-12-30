@@ -28,14 +28,27 @@ import {
   Square,
   ImagePlus,
 } from 'lucide-react'
-import { useDesk, State, IconBtn, stamp, demoBase, Mark, displayProvider, displayHistory } from './ui'
+import {
+  useDesk,
+  State,
+  IconBtn,
+  StopButton,
+  stamp,
+  demoBase,
+  Mark,
+  displayProvider,
+  displayHistory,
+  Nothing,
+  direct,
+} from './ui'
 import { canPreview, destinationSelection } from './Prototype'
 import { Interaction } from './Interaction'
 import { ChatModels } from './ChatModels'
 import { Answer } from './Places'
 import { ImagePanel } from './ImagePanel'
+import { ResultPictures } from './ResultPictures'
 import { EvidenceSummary } from './Evidence'
-import { RevisionList } from './Modals'
+import { RequestedList, RevisionList } from './Modals'
 import { StageProgress } from './Progress'
 import { WorkStatus } from './Work'
 import { visual } from '../desktop/layout.mjs'
@@ -258,9 +271,10 @@ function ChatSummary({ draft, rows }) {
     </section>
   )
 }
-const InlineReview = React.memo(function InlineReview({ changes, revisions }) {
+const InlineReview = React.memo(function InlineReview({ changes, revisions, requested }) {
   return (
     <div className="chatDiff">
+      {requested && <RequestedList requested={requested} />}
       {revisions?.length > 0 && <RevisionList revisions={revisions} />}
       {changes.map((c) => (
         <details open key={c.file}>
@@ -300,22 +314,24 @@ function PendingList({ titles }) {
   const { p, pick, busy } = useDesk()
   return (
     <details className="chatPending">
-      <summary>미확인 조건 {titles.length}개 보기</summary>
+      <summary>확인이 필요한 조건 {titles.length}개 보기</summary>
       {titles.map((title, i) => {
         const rows = p.features.filter((v) => v.title === title)
         const f = rows.length === 1 ? rows[0] : null
-        const open = f && !['verified', 'failed'].includes(f.status)
-        return open ? (
+        const later = { verified: '이후 통과', failed: '이후 실패' }[f?.status]
+        return f ? (
           <button key={i} disabled={!!busy} onClick={() => pick(f.screen, f.id, true)}>
             <span>
               {i + 1}. {title}
+              {later && ' · ' + later}
             </span>
-            {f.check && <small>확인 방법 · {f.check}</small>}
+            {later
+              ? f.proof?.note && <small>검사한 내용 · {f.proof.note}</small>
+              : f.check && <small>확인 방법 · {f.check}</small>}
           </button>
         ) : (
           <div key={i}>
             {i + 1}. {title}
-            {f && <small> · {f.status === 'verified' ? '이후 통과' : '이후 실패'}</small>}
           </div>
         )
       })}
@@ -335,6 +351,7 @@ const ChatHistory = React.memo(function ChatHistory({ history }) {
         <Assistant name={m.who === 'error' ? '변경안 오류' : 'Aide'}>
           <Answer message={m} />
           {m.screenPlanId && <SavedPlan id={m.screenPlanId} />}
+          {m.shown?.length > 0 && <ResultPictures shown={m.shown} />}
           {m.pending?.length > 0 && <PendingList titles={m.pending} />}
         </Assistant>
       )}
@@ -360,6 +377,7 @@ function Conversation() {
     fileChanges,
     diffKey,
     revisions,
+    requested,
     applied,
     setMode,
     setTool,
@@ -451,7 +469,7 @@ function Conversation() {
               version: f?.version,
               selection: selection ? describe(selection) : '',
             },
-            local ? '사용자 확인 중' : 'AI 작업 중',
+            local ? direct.doing : 'AI 작업 중',
           )
     if (result) {
       setDrafts((prev) => ({ ...prev, [key]: {} }))
@@ -529,7 +547,7 @@ function Conversation() {
           <ChatSummary draft={proposal || undefined} rows={related} />
         )}
         {!busy && fileChanges && mode === 'chat' && (
-          <InlineReview changes={fileChanges} revisions={revisions} />
+          <InlineReview changes={fileChanges} revisions={revisions} requested={requested} />
         )}
         {fileChanges && (
           <button className="primary block" onClick={() => modalOpen('diff')}>
@@ -698,6 +716,11 @@ function Conversation() {
               }}
             />
           </div>
+          {!busy && fileChanges && (
+            <button className="reviewJump" onClick={() => modalOpen('diff')}>
+              변경안 검토 열기 <small>파일 {fileChanges.length}개</small>
+            </button>
+          )}
           <div className="sendline">
             <div className="choice">
               {[
@@ -754,12 +777,7 @@ function Conversation() {
               )}
             </div>
             {busy.includes('AI') ? (
-              <IconBtn
-                icon={Square}
-                label="생성 중지"
-                className="send"
-                onClick={() => window.aide.request('stop')}
-              />
+              <StopButton className="icon send" icon={Square} label="생성 중지" />
             ) : (
               <IconBtn
                 label={mode === 'record' ? '기획에 저장' : '전송'}
@@ -944,7 +962,12 @@ function Evidence() {
   const pending = p.demo && f && p.features[1] === f && ['plan', 'build'].includes(f.status)
   return (
     <div className="pad overflow verification" key={f?.id}>
-      {p.automation && !reviewKind(f) && <AutomaticResults />}
+      {!report.total && (
+        <Nothing label="완료 조건 추가" act={() => modalOpen('feature')} disabled={p.offline}>
+          검증할 완료 조건이 아직 없어요. 조건을 추가하면 통과와 실패를 여기에서 확인할 수 있어요.
+        </Nothing>
+      )}
+      {p.automation && report.total > 0 && !reviewKind(f) && <AutomaticResults />}
       {f && (
         <>
           {reviewKind(f) && !p.demo && (
@@ -954,7 +977,7 @@ function Evidence() {
                   await run(
                     'ai',
                     { mode: 'chat', feature: f.id, version: f.version, text: '이 기능 확인하자' },
-                    '사용자 확인 중',
+                    direct.doing,
                   )
                 ) {
                   setMode('current')
@@ -977,7 +1000,9 @@ function Evidence() {
               <p>{f.proof.note}</p>
             </>
           ) : (
-            <p>이 조건의 실행 결과가 없어요.</p>
+            <p>
+              이 조건의 실행 결과가 없어요. 대화에서 검증을 요청하거나 직접 확인한 결과를 기록하세요.
+            </p>
           )}
           {!demoBase(p, f) && (
             <button className="quick" onClick={() => modalOpen('proof')}>
@@ -1024,7 +1049,7 @@ function Evidence() {
           )}
         </>
       )}
-      {p.automation ? (
+      {!report.total ? null : p.automation ? (
         reviewKind(f) && <AutomaticResults />
       ) : (
         <>
@@ -1143,7 +1168,13 @@ export function Inspector() {
           <Versions />
         ) : (
           <div className="pad">
-            <p>완료 조건을 선택하면 버전별 변경 내용을 볼 수 있어요.</p>
+            {p.features.length ? (
+              <p>왼쪽 목록에서 완료 조건을 선택하면 버전별 변경 내용을 볼 수 있어요.</p>
+            ) : (
+              <Nothing label="완료 조건 추가" act={() => modalOpen('feature')} disabled={p.offline}>
+                변경 이력을 볼 완료 조건이 아직 없어요.
+              </Nothing>
+            )}
           </div>
         )
       ) : (

@@ -115,7 +115,7 @@ desktop(
     await text('.configPage h4', '포함한 조건 · 1')
     await click('작업 공간 열기', setup)
     await done()
-    await see('0 / 1 확인')
+    await see('0 / 1 통과')
     const input = page.getByLabel('메시지', { exact: true })
     await input.fill('미완 질문')
     await page.locator('.sidebar').getByRole('button', { name: '완료 조건 추가', exact: true }).click()
@@ -197,7 +197,7 @@ desktop(
     await button('영역 선택 Revised').waitFor()
     assert.equal(read('index.html'), '<button>Revised</button>')
     assert.equal(read('status.js'), 'const ok=true')
-    await see('0 / 1 확인')
+    await see('0 / 1 통과')
     await click('버전')
     await click('변경 전후 비교')
     await page.waitForFunction(

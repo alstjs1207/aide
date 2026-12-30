@@ -27,7 +27,7 @@
 }
 .pageHeading .backLink,
 .quiet {
-  color: #756b5b;
+  color: var(--sub);
   font-weight: 510;
   font-size: 12.5px;
   padding: 6px 9px;
@@ -179,7 +179,7 @@
 .accountState {
   gap: 8px;
   font-size: 12.5px;
-  color: #6d6978;
+  color: var(--sub);
 }
 .accountState i {
   width: 7px;
@@ -198,7 +198,7 @@
 .folderChoice p {
   font-size: 12.5px;
   line-height: 1.65;
-  color: #847966;
+  color: var(--sub);
   word-break: keep-all;
 }
 .providerHelp {
@@ -249,7 +249,7 @@
   font-weight: 615;
 }
 .detailsText small {
-  color: #817c8c;
+  color: var(--sub);
   line-height: 1.45;
   font-size: 12px;
 }
@@ -280,7 +280,7 @@
 .configFoot {
   justify-content: space-between;
   font-size: 12px;
-  color: #888493;
+  color: var(--sub);
   margin-top: 20px;
 }
 .configFoot span {
@@ -305,7 +305,7 @@
   flex: 1;
   min-height: 37px;
   font-weight: 580;
-  color: #77727f;
+  color: var(--sub);
 }
 .sourceTabs button[aria-pressed='true'] {
   background: #fff;
@@ -337,7 +337,7 @@
   user-select: text;
 }
 .gitForm input::placeholder {
-  color: #aea697;
+  color: var(--sub);
 }
 .destination button {
   display: flex;
@@ -404,7 +404,7 @@ button.submitProject {
   border-radius: 8px;
   background: #f6f4f1;
   padding: 3px 7px;
-  color: #897e6a;
+  color: var(--sub);
 }
 .recentItem {
   width: 100%;

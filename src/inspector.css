@@ -138,6 +138,10 @@
   color: var(--brand-on-fill);
   box-shadow: 0 1px 3px #a1731f16;
 }
+.primary:disabled {
+  background: #efece6;
+  box-shadow: none;
+}
 .primary:hover:not(:disabled) {
   background: var(--brand-fill-hover);
 }
@@ -165,7 +169,7 @@
 .busy {
   gap: 6px;
   font-size: 12.5px;
-  color: #138260;
+  color: var(--new-ink);
   padding: 10px 0;
 }
 .done svg {
@@ -185,8 +189,8 @@
   transition: border-color 0.15s;
 }
 .composeBox:focus-within {
-  border-color: #e6c875;
-  box-shadow: 0 0 0 3px #fffcf5;
+  border-color: var(--brand-strong);
+  box-shadow: 0 0 0 1px var(--brand-strong);
 }
 .chiprow,
 .sendline,
@@ -215,7 +219,7 @@
 }
 textarea::placeholder,
 input::placeholder {
-  color: #9694a1;
+  color: var(--sub);
 }
 .sendline {
   justify-content: space-between;
@@ -249,7 +253,7 @@ input::placeholder {
 }
 .composeBox .send:disabled {
   background: #f1efeb;
-  color: #b0a797;
+  color: #6b6455;
 }
 .composeBox .send:hover:not(:disabled) {
   background: var(--brand-fill-hover);
@@ -386,7 +390,7 @@ input::placeholder {
   margin: 22px 0 6px;
   font-size: 12px;
   font-weight: 650;
-  color: #8b7f6b;
+  color: var(--sub);
 }
 .pad h4:first-child {
   margin-top: 0;
@@ -481,7 +485,7 @@ input::placeholder {
   gap: 8px;
 }
 .versionLink {
-  color: #8c816d;
+  color: var(--sub);
   background: #f7f5f3;
   border-radius: 6px;
   font-size: 11px;
@@ -683,12 +687,12 @@ input::placeholder {
   background: #fffdf5;
 }
 .chatPending small {
-  color: #8a826f;
+  color: var(--sub);
   font-size: 11px;
 }
 .chatPending p {
   margin: 8px 0 0;
-  color: #8a826f;
+  color: var(--sub);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -733,7 +737,7 @@ input::placeholder {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #9694a1;
+  color: var(--sub);
   font-size: 11px;
   pointer-events: none;
 }
@@ -742,7 +746,7 @@ input::placeholder {
   border-radius: 6px;
   border: 1px solid #e3dfd6;
   background: #faf8f3;
-  color: #7d7a88;
+  color: var(--sub);
   font: inherit;
   font-weight: 600;
 }
@@ -929,4 +933,100 @@ tr.located {
   .located {
     animation: none;
   }
+}
+.resultPictures {
+  margin-top: 10px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #f8f7f3;
+  font-size: 12px;
+}
+.resultPictures h4 {
+  margin: 0;
+  font-size: 12px;
+}
+.resultPictures article {
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #ece8df;
+  border-radius: 8px;
+  background: #fff;
+}
+.resultPictures .judged {
+  margin-top: 10px;
+}
+.resultPictures .judged + .judged {
+  padding-top: 10px;
+  border-top: 1px solid #ece8df;
+}
+.resultPictures p {
+  margin: 4px 0 0;
+  color: var(--sub);
+  line-height: 1.5;
+}
+.resultPictures .pictures {
+  display: flex;
+  gap: 8px;
+}
+.resultPictures figure {
+  flex: 1;
+  min-width: 0;
+  max-width: 220px;
+  margin: 0;
+}
+.resultPictures figure button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid #ece8df;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+.resultPictures img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.resultPictures figcaption {
+  margin-top: 3px;
+  color: var(--sub);
+  font-size: 11px;
+  text-align: center;
+}
+.resultPictures .actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.resultPictures .actions button {
+  flex: 1;
+  justify-content: center;
+}
+.resultPictures .answered {
+  margin-top: 8px;
+  text-decoration: underline;
+}
+.largePicture {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: 0 auto;
+}
+
+/* Seen while the keyboard is on it: the review button above the message box is one Tab away. */
+.reviewJump {
+  color: var(--brand-ink);
+  font-weight: 600;
+  padding: 5px 9px;
+  margin-bottom: 6px;
+}
+.reviewJump:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

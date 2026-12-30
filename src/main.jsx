@@ -45,6 +45,7 @@ import {
   forScreen,
   EvidenceLink,
   normalized,
+  StopButton,
 } from './ui'
 import { Board } from './Board'
 import { Graphs } from './Graphs'
@@ -57,6 +58,8 @@ import './app.css'
 import './pages.css'
 import './images.css'
 import './progress.css'
+import { about } from './about.mjs'
+import { keepFocus } from './focus.mjs'
 import './evidence.css'
 import './graphs.css'
 
@@ -120,6 +123,21 @@ function Header() {
         )}
       </div>
     </header>
+  )
+}
+// The keyboard would otherwise pass every remaining condition and every element on the canvas.
+function SkipToChat() {
+  const { focusMessage, toChat } = useDesk()
+  return (
+    <button
+      className="skip"
+      onClick={() => {
+        toChat()
+        focusMessage()
+      }}
+    >
+      대화로 이동
+    </button>
   )
 }
 function Group({ name, children, add, action }) {
@@ -201,7 +219,7 @@ function Sidebar() {
             <button className="reviewNav" onClick={reviewDiscovery} disabled={!!busy || p.offline}>
               <Sparkles size={15} />
               {discoveryStale
-                ? 'AI 기능 다시 분석'
+                ? 'AI로 다시 분석'
                 : p.discovery?.items.length
                   ? 'AI 제안 검토'
                   : 'AI 기능 분석'}
@@ -226,17 +244,20 @@ function Sidebar() {
           </Group>
           <Group name="완료 조건" add="완료 조건 추가" action={() => modalOpen('feature')}>
             {p.features.map((q) => (
-              <div className={'navrow featureRow ' + (f === q ? 'chosen' : '')} key={q.id}>
-                <button
-                  aria-label={q.title}
-                  title={q.condition}
-                  onClick={() => pick(q.screen, q.id, true)}
-                >
-                  <State status={q.status} mini />
-                  <span className="ell">{q.title}</span>
-                </button>
-                <EvidenceLink item={q} compact />
-              </div>
+              <React.Fragment key={q.id}>
+                <div className={'navrow featureRow ' + (f === q ? 'chosen' : '')}>
+                  <button
+                    aria-label={q.title}
+                    title={q.condition}
+                    onClick={() => pick(q.screen, q.id, true)}
+                  >
+                    <State status={q.status} mini />
+                    <span className="ell">{q.title}</span>
+                  </button>
+                  <EvidenceLink item={q} />
+                </div>
+                {f === q && view === 'board' && <SkipToChat />}
+              </React.Fragment>
             ))}
             {!!p.proposals.length && (
               <button className="navrow" onClick={() => modalOpen('goals')}>
@@ -312,9 +333,7 @@ function AutoStage({ name, text, job }) {
         ))}
       </ol>
       <Elapsed job={job} />
-      <button className="text" onClick={() => api.request('stop')}>
-        설정 중지
-      </button>
+      <StopButton>설정 중지</StopButton>
       <small>원본 파일을 유지하며 격리된 환경에서 확인합니다. 다른 메뉴를 봐도 계속 진행돼요.</small>
     </section>
   )
@@ -330,6 +349,7 @@ function App() {
   const [modal, setModal] = useState(null),
     [job, setJob] = useState(null),
     [busy, setBusy] = useState(''),
+    [stopping, setStopping] = useState(false),
     [tip, toast] = useState(''),
     [error, fail] = useState('')
   const [drafts, setDrafts] = useState({})
@@ -359,7 +379,7 @@ function App() {
   // Views are unmounted on navigation. Their snapshots belong to the open project.
   const canvasCache = useMemo(
     () => new CanvasCache(),
-    [p?.id, p?.origin, !!p?.offline, data.renderRevision],
+    [p?.id, p?.origin, !!p?.originDown, !!p?.offline, data.renderRevision],
   )
   useLayoutEffect(() => () => canvasCache.clear(), [canvasCache])
   function notify(message) {
@@ -395,7 +415,13 @@ function App() {
           authRequest.current++
           setConnections(r)
           if (active !== r.provider)
-            update((prev) => ({ ...prev, fileChanges: undefined, revisions: undefined, diffKey: null }))
+            update((prev) => ({
+              ...prev,
+              fileChanges: undefined,
+              revisions: undefined,
+              requested: undefined,
+              diffKey: null,
+            }))
         } else if (r.destination)
           setConnections((prev) => ({
             ...prev,
@@ -453,6 +479,7 @@ function App() {
         return null
       } finally {
         blocker.current = false
+        setStopping(false)
         setJob(null)
         setBusy('')
         report('')
@@ -460,6 +487,10 @@ function App() {
     },
     [active],
   )
+  const stop = () => {
+    setStopping(true)
+    api.request('stop')
+  }
   const refreshAuth = async () => {
     const seq = ++authRequest.current
     try {
@@ -566,6 +597,7 @@ function App() {
   }, [p])
   const refresh = async (capture) => {
     const r = await run('scan', { capture, manual: true }, '변경 사항 분석 중')
+    if (r?.p?.originDown) return
     if (r) notify(r.changed ? '파일 ' + r.changed + '개의 변경 사항을 반영했어요.' : '최신 상태예요.')
   }
   const openImage = async (area = selection, item = null, seed = '', screen = s) => {
@@ -788,7 +820,7 @@ function App() {
           '개 설정 · 동작 ' +
           result.report.done +
           '개 통과' +
-          (count ? ' · 기획과 코드 불일치 ' + count + '건' : ''),
+          (count || result.p.comparison ? ' · 기획과 코드 불일치 ' + count + '건' : ''),
       )
     }
   }
@@ -833,7 +865,9 @@ function App() {
             </button>
           </>
         ) : (
-          <Spin />
+          <p role="status">
+            <Spin /> {progress || busy || '작업 공간 여는 중'}
+          </p>
         )}
       </div>
     )
@@ -849,6 +883,8 @@ function App() {
     auth,
     connections,
     page,
+    stop,
+    stopping,
     navigate,
     attach,
     analyzeAgain,
@@ -885,6 +921,10 @@ function App() {
     setDrafts,
     draftKey: draftKey(p),
     focusMessage,
+    toChat: () => {
+      setRight(true)
+      setTab('chat')
+    },
     caretAt,
     notify,
     refresh,
@@ -909,11 +949,26 @@ function App() {
         {left && <Sidebar />}
         <main className="workspace">
           <div className="content">
+            {view === 'board' && job?.op !== 'automate' && <SkipToChat />}
             {p.offline && (
               <div className="warning">
                 <CloudOff size={15} />
                 연결한 폴더를 찾을 수 없어요. 저장된 기록을 표시합니다.
                 <button onClick={connect}>폴더 연결</button>
+              </div>
+            )}
+            {p.demo && view === 'board' && <p className="about">{about}</p>}
+            {p.originDown && !p.offline && (
+              <div className="warning" role="alert">
+                <CloudOff size={15} />
+                서버 주소({p.origin})에 연결할 수 없어요. 로컬 서버를 실행한 뒤 다시 연결하세요. 저장된
+                화면과 결과는 바뀌지 않아요.
+                <button disabled={!!busy} onClick={() => refresh(true)}>
+                  다시 연결
+                </button>
+                <button disabled={!!busy} onClick={() => navigate('preview')}>
+                  주소 변경
+                </button>
               </div>
             )}
             {job?.op === 'automate' && view === 'board' ? (
@@ -930,7 +985,7 @@ function App() {
       {!page && !modal && (error || tip || busy) && (
         <div className={error ? 'toast bad' : aiBusy ? 'toast aiProgress' : 'toast'} role="status">
           {busy ? <Spin /> : error ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}
-          {error || progress || busy || tip}
+          {error || (stopping && '중지하는 중') || progress || busy || tip}
           {!error && aiBusy && !(job?.op === 'automate' && view === 'board') && <Elapsed job={job} />}
           {error && <button onClick={() => fail('')}>닫기</button>}
         </div>
@@ -959,4 +1014,5 @@ function ReadOnlyPreview() {
 }
 const root = document.getElementById('root')
 if (!api) root.inert = true
+else keepFocus()
 createRoot(root).render(api ? <App /> : <ReadOnlyPreview />)

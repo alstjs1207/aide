@@ -9,7 +9,7 @@ import {
 import { predict, waitForSpec, finishComparison } from './specs.mjs'
 import { startCoverage, endCoverage } from './impact.mjs'
 import { scanCollections } from './collections.mjs'
-import { BrowserWindow, WebContentsView, session, protocol, net } from 'electron'
+import { BrowserWindow, WebContentsView, nativeImage, session, protocol, net } from 'electron'
 import path from 'node:path'
 import { listPath } from './public-check.mjs'
 import { target } from './locations.mjs'
@@ -266,43 +266,68 @@ export class Preview {
   }
   async probe(p, s, steps, signal, verify = false, reply) {
     if (signal?.aborted) throw Error('요청을 중지했어요.')
-    return this.hidden({ ...p, probe: true, trace: verify, reply }, s, async (wc) => {
-      const run = (code) => wc.executeJavaScriptInIsolatedWorld(347, [{ code }])
-      const abort = () => {
-        if (!wc.isDestroyed()) wc.close()
-      }
-      signal?.addEventListener('abort', abort, { once: true })
-      try {
-        if (signal?.aborted) throw Error('요청을 중지했어요.')
-        let before
-        if (verify && steps.length) {
-          await run(recipeCode(steps.slice(0, -1)))
-          before = await run(inspect)
+    return this.hidden(
+      { ...p, probe: true, trace: verify, reply },
+      s,
+      async (wc) => {
+        const run = (code) => wc.executeJavaScriptInIsolatedWorld(347, [{ code }])
+        const abort = () => {
+          if (!wc.isDestroyed()) wc.close()
         }
-        const controls = await run(
-          recipeCode(verify ? steps.slice(-1) : steps, { controls: true, requireContent: true }),
-        )
-        const probe = this.probes.get(wc.probeKey)
-        if (reply) await wait(320)
-        const meta = await run(inspect)
-        if (probe) {
-          meta.requests = [...probe.requests]
-          meta.replayed = !!probe.replayed
+        signal?.addEventListener('abort', abort, { once: true })
+        try {
+          if (signal?.aborted) throw Error('요청을 중지했어요.')
+          let before
+          if (verify && steps.length) {
+            await run(recipeCode(steps.slice(0, -1)))
+            before = await run(inspect)
+          }
+          const controls = await run(
+            recipeCode(verify ? steps.slice(-1) : steps, { controls: true, requireContent: true }),
+          )
+          const probe = this.probes.get(wc.probeKey)
+          if (reply) await wait(320)
+          const meta = await run(inspect)
+          if (probe) {
+            meta.requests = [...probe.requests]
+            meta.replayed = !!probe.replayed
+          }
+          if (!p.origin && meta.nodes.some((n) => n.tag === 'a')) {
+            meta.download = await run('(' + String(inspectDownload) + ')()').catch(() => null)
+          }
+          return {
+            ...meta,
+            before,
+            controls,
+            unavailable: [...(this.missing.get(wc.probeKey) || [])],
+            at: Date.now(),
+          }
+        } finally {
+          signal?.removeEventListener('abort', abort)
         }
-        if (!p.origin && meta.nodes.some((n) => n.tag === 'a')) {
-          meta.download = await run('(' + String(inspectDownload) + ')()').catch(() => null)
-        }
-        return {
-          ...meta,
-          before,
-          controls,
-          unavailable: [...(this.missing.get(wc.probeKey) || [])],
-          at: Date.now(),
-        }
-      } finally {
-        signal?.removeEventListener('abort', abort)
-      }
-    })
+      },
+      signal,
+    )
+  }
+  // Runs the drawing code in a hidden copy of the page and keeps the picture it returns.
+  async picture(p, s, code, signal) {
+    const url = await this.hidden(
+      { ...p, probe: true },
+      s,
+      (wc) =>
+        wc.executeJavaScript(
+          '(' + String(drawPicture) + ')(async()=>{' + code + '\nreturn AidePicture.default()})',
+        ),
+      signal,
+    )
+    const data = /^data:image\/png;base64,([A-Za-z\d+/=]+)$/.exec(url || '')?.[1]
+    if (!data) throw Error('결과 그림을 만들지 못했어요.')
+    const image = nativeImage.createFromBuffer(Buffer.from(data, 'base64'))
+    if (image.isEmpty()) throw Error('결과 그림을 만들지 못했어요.')
+    const png = image.toPNG()
+    const name = hash(png) + '.png'
+    fs.writeFileSync(path.join(this.folder, name), png, { mode: 0o600 })
+    return { src: 'sf-shot://img/' + name, ...image.getSize() }
   }
   async interaction(p, s, node, signal, gesture = 'tap', point) {
     const fallback = (message) => ({ message, refs: p.offline ? [] : interactionSources(p, s, node) })
@@ -379,6 +404,7 @@ export class Preview {
             signal.removeEventListener('abort', abort)
           }
         },
+        signal,
       )
     } catch {
       return signal.aborted
@@ -404,7 +430,14 @@ export class Preview {
     fs.writeFileSync(path.join(this.folder, name), png, { mode: 0o600 })
     return { ...meta, src: 'sf-shot://img/' + name, at: Date.now() }
   }
-  async hidden(p, s, fn) {
+  // A stop ends the hidden page at once, also while it is still loading.
+  async hidden(p, s, fn, signal) {
+    if (signal?.aborted) throw Error('요청을 중지했어요.')
+    let stop
+    const stopped = new Promise((_, reject) => {
+      stop = () => reject(Error('요청을 중지했어요.'))
+      signal?.addEventListener('abort', stop, { once: true })
+    })
     const win = new BrowserWindow({
       width: s.w,
       height: s.h,
@@ -415,7 +448,7 @@ export class Preview {
       webPreferences: this.prefs(p),
     })
     const wc = win.webContents
-    try {
+    const work = async () => {
       const trace = p.trace && !p.origin
       if (trace) await deadline(wc.loadURL('about:blank'))
       const enabled = trace && (await deadline(startCoverage(wc), 1800).catch(() => false))
@@ -429,7 +462,14 @@ export class Preview {
         ).catch(() => null)
       if (result?.observed) finishComparison(p, result, entries)
       return result
+    }
+    const working = work()
+    try {
+      return await Promise.race([working, stopped])
     } finally {
+      // Whatever still runs in the closed page fails on its own and has no reader left.
+      working.catch(() => {})
+      signal?.removeEventListener('abort', stop)
       this.probes.delete(wc.probeKey)
       this.missing.delete(wc.probeKey)
       if (!win.isDestroyed()) {
@@ -437,15 +477,15 @@ export class Preview {
       }
     }
   }
-  async capture(p, s) {
+  async capture(p, s, signal) {
     if (s.scene) throw Error('저장한 장면은 실행 중에 해당 화면으로 이동해 갱신하세요.')
     if (!p.origin && s.file === 'index.html' && builtFile(p.root, s.file)) {
-      const { nodes, w, h, title, state, at, shell } = await this.probe(p, s, [])
+      const { nodes, w, h, title, state, at, shell } = await this.probe(p, s, [], signal)
       s.pic = { nodes, w, h, title, state, at, shell, src: 'code-' + id() }
       delete s.outdated
       return s.pic
     }
-    const pic = await this.hidden(p, s, (wc) => this.snap(wc))
+    const pic = await this.hidden(p, s, (wc) => this.snap(wc), signal)
     s.pic = pic
     delete s.outdated
     return pic
@@ -549,6 +589,24 @@ export class Preview {
   }
 }
 
+// The page hands back a finished canvas or a PNG. Anything else, or a picture in one color,
+// shows nothing worth confirming.
+async function drawPicture(draw) {
+  const made = await draw()
+  const drawable = made instanceof Blob ? await createImageBitmap(made) : made
+  const { width, height } = drawable || {}
+  if (!(width > 0 && height > 0 && width <= 5000 && height <= 5000)) return
+  const scale = Math.min(1, 1400 / Math.max(width, height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(width * scale))
+  canvas.height = Math.max(1, Math.round(height * scale))
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  context.drawImage(drawable, 0, 0, canvas.width, canvas.height)
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+  const pixels = new Uint32Array(data.buffer)
+  if (pixels.every((v) => v === pixels[0])) return
+  return canvas.toDataURL('image/png')
+}
 // Inspect a generated browser blob without granting filesystem or sharing access.
 async function inspectDownload() {
   for (let i = 0; i < 9; i++) {

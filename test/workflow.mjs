@@ -125,7 +125,7 @@ try {
     assert.equal(p.features.length, 1)
     assert.deepEqual(p.features[0].issues, ['backend'])
     assert.deepEqual(p.features[0].files, ['index.html', 'status.html'])
-    await page.getByText('0 / 1 확인', { exact: true }).waitFor()
+    await page.getByText('0 / 1 통과', { exact: true }).waitFor()
     console.log('OK    one condition from two screens and multiple gaps')
   }
   assert.deepEqual(errors, [])

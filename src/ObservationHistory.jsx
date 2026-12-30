@@ -15,7 +15,7 @@ const time = (at) =>
   })
 const result = (r) => r.checks?.at(-1)?.actual || r.changes?.[0] || r.timing?.[0] || '표시 변화 없음'
 function status(r, last) {
-  if (r.stale) return '확인 필요'
+  if (r.stale) return '재확인 필요'
   if (last?.results.some((v) => v.id === r.id) && r.files.length)
     return r.changed ? '결과 변경' : '재검증 완료'
   return last && r.observedAt <= last.at ? '유지' : '저장됨'

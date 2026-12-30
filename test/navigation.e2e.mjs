@@ -27,7 +27,7 @@ desktop(
     await text('.crumb', '결제 실패')
     await click('검색 (⌘K)')
     await page.getByLabel('이름 검색').fill('nothing_match')
-    await see('검색 결과가 없어요.')
+    await text('.nothing', '‘nothing_match’와 일치하는 결과가 없어요.')
     await page.getByLabel('이름 검색').fill('같은 결제 알림')
     await dialog.locator('.listitem').click()
     await text('.sidebar .chosen', '중복 주문 방지')

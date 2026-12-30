@@ -195,6 +195,23 @@ test('Codex image · pre-cancelled jobs, provider mismatch and missing prompts n
   await assert.rejects(generatePNG({ signal: AbortSignal.abort() }), /중지/)
   assert.match(codexImagePrompt('색상', true, '1:1', [0.15, 0, 0.25, 0.5]), /15\.0%/)
 })
+test('Codex image · the request hides every kind of secret and keeps the rest', () => {
+  // Assembled here, so that no scanner mistakes this file for a leak.
+  const key = 'sk-' + 'proj-' + 'FAKE1234'.repeat(3)
+  const token = 'gh' + 'p_' + 'FAKEfake12'.repeat(3)
+  const pem = ['BEGIN', 'END'].map((word) => '-----' + word + ' PRIVATE' + ' KEY-----')
+  for (const [text, value] of [
+    ["password = 'FakePw!Hunter42'", 'FakePw!Hunter42'],
+    ['비밀번호는 FakePw!Hunter42입니다', 'FakePw!Hunter42'],
+    ['키는 ' + key, key],
+    ['토큰 ' + token, token],
+    [pem.join('\nFAKEKEYBODY1234567890\n'), 'FAKEKEYBODY1234567890'],
+  ]) {
+    const request = codexImagePrompt('라일락 배너 ' + text + '\n글자 없이', false, '1:1')
+    assert.ok(!request.includes(value), request)
+    assert.match(request, /라일락 배너 .*\[비공개\].*글자 없이/)
+  }
+})
 test('image writes · preexisting file, symlink, failed source edit and rollback preserve local content', async (t) => {
   const { p, asset, write, file, read, markup } = await setup(t)
   const data = png(5, 8, 128)
@@ -206,8 +223,8 @@ test('image writes · preexisting file, symlink, failed source edit and rollback
   assert.throws(() => writeImage(p, asset, data), /EEXIST/)
   assert.equal(read('app/' + asset), 'unrelated')
   fs.symlinkSync(file('app/aide-images'), file('app/redirect'))
-  assert.throws(() => writeImage(p, 'redirect/link.png', data), /연결 경로/)
-  assert.throws(() => writeImage(p, '../unrelated.png', data), /경로/)
+  assert.throws(() => writeImage(p, 'redirect/link.png', data), /링크라서/)
+  assert.throws(() => writeImage(p, '../unrelated.png', data), /폴더 밖.*unrelated\.png/)
 })
 test('image writes · reject edits after source changes and duplicate application, never delete the original', async (t) => {
   const { p, s, anchor, asset, root, markup, write, file } = await setup(t)

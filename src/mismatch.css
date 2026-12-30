@@ -26,6 +26,9 @@
 .mismatchDone button {
   white-space: nowrap;
 }
+.mismatchIntro > p {
+  flex: 1;
+}
 .mismatchIntro {
   margin: 18px 0 14px;
   color: var(--sub);
@@ -151,4 +154,87 @@
 }
 .mismatchDone small {
   display: block;
+}
+
+.mismatchSides ul {
+  margin: 7px 0 0;
+  padding-left: 17px;
+  font-size: 13px;
+}
+.mismatchAdd,
+.comparison {
+  margin-bottom: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.mismatchAdd label {
+  display: block;
+  margin-bottom: 11px;
+}
+.mismatchAdd textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.mismatchAdd > div {
+  display: flex;
+  gap: 8px;
+}
+.comparison {
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+.comparison h2 {
+  font-size: 16px;
+}
+.comparison p b {
+  color: #8b420b;
+}
+.comparison details {
+  border-top: 1px solid var(--line);
+}
+.comparison details:first-of-type {
+  margin-top: 11px;
+}
+.comparison summary {
+  padding: 9px 0;
+  cursor: pointer;
+}
+.comparison ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comparison li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px dashed var(--line);
+}
+.comparison li > span {
+  flex: 1;
+  min-width: 0;
+}
+.comparison li button {
+  white-space: nowrap;
+}
+.comparison small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mismatchAdd textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  line-height: 1.6;
 }

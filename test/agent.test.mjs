@@ -340,6 +340,167 @@ test('one chat request can finish several conditions, and undo restores all of t
   )
   assert.equal(second.condition, '안내가 있다')
 })
+const implement = (more) => ({
+  action: 'implement',
+  reply: '바꿀게요.',
+  title: '',
+  plan: '',
+  layout: { kind: 'none', label: '', detail: '', items: [], x: 0, y: 0, width: 0, height: 0 },
+  criteria: [],
+  design: { kind: 'section', summary: '', sections: [] },
+  edits,
+  collection: 0,
+  position: 0,
+  target: 0,
+  register: false,
+  remaining: false,
+  tests: [],
+  ...more,
+})
+const stage = {
+  title: '공유 카드 도달 단계',
+  condition: '공유 카드에 도달 단계가 표시된다',
+  check: '게임을 끝내고 카드를 본다',
+}
+async function asking(t, more) {
+  const ready = await setup(t)
+  const { f, call } = ready
+  Object.assign(f, {
+    title: '기록 PNG 만들기',
+    condition: '기록 카드를 PNG로 만든다',
+    status: 'verified',
+  })
+  cli.set({ answer: implement(more) })
+  const say = (text) =>
+    call('ai', {
+      mode: 'chat',
+      text,
+      feature: f.id,
+      version: f.version,
+      diffKey: ready.repo.review(f.id).diffKey,
+    })
+  return { ...ready, say, r: await say('카드에 도달 단계도 넣어줘') }
+}
+test('a request no condition describes becomes a condition of its own, with a verdict and a way back', async (t) => {
+  // The AI points at the related condition, which says nothing about the stage.
+  const { p, f, r, repo, say } = await asking(t, { requested: [{ number: 1, ...stage }] })
+  assert.deepEqual(r.requested, [
+    { id: r.requested[0].id, title: stage.title, kind: 'new', condition: stage.condition, by: 'hand' },
+  ])
+  assert.equal(p.features.length, 1)
+  // The proposal survives a restart together with the condition it would add.
+  repo.persist()
+  repo.proposals.clear()
+  repo.changes.cache.clear()
+  repo.restoreChanges()
+  assert.equal(repo.review(f.id).diffKey, r.diffKey)
+  await say('적용해줘')
+  const [, added] = p.features
+  assert.equal(p.features.length, 2)
+  assert.equal(added.id, r.requested[0].id)
+  assert.equal(added.condition, stage.condition)
+  assert.equal(added.status, 'check')
+  assert.ok(added.files.includes('index.html'))
+  assert.equal(p.focus, f.id)
+  const result = f.messages.at(-1)
+  assert.match(
+    result.text,
+    /요청한 내용\n\? 공유 카드 도달 단계 · 확인 필요 · 화면 문구나 단위 테스트로/,
+  )
+  assert.ok(result.pending.includes(stage.title))
+  assert.ok(result.links.some((link) => link.id === added.id))
+  assert.ok(repo.changes.recent(p.id).includes(added.id))
+  await say('되돌려줘')
+  assert.deepEqual(
+    p.features.map((x) => x.id),
+    [f.id],
+  )
+  assert.equal(p.archived.at(-1).id, added.id)
+})
+test('a condition the user edited after the change stays when the code is undone', async (t) => {
+  const { p, say } = await asking(t, { requested: [{ number: 0, ...stage }] })
+  await say('적용해줘')
+  p.features[1].condition = '공유 카드에 도달 단계와 이름이 표시된다'
+  await say('되돌려줘')
+  assert.equal(p.features.length, 2)
+  assert.equal(p.features[1].status, 'stale')
+})
+test('a request is linked to a condition only when its wording, or its new wording, says so', async (t) => {
+  const revised = { condition: '기록 카드를 도달 단계와 함께 PNG로 만든다', check: '' }
+  const { p, f, r, call } = await asking(t, {
+    requested: [{ number: 1, ...stage, title: '도달 단계' }],
+    revisions: [{ number: 1, ...revised }],
+  })
+  assert.equal(r.requested[0].id, f.id)
+  assert.equal(r.requested[0].kind, 'revised')
+  assert.equal(r.requested[0].condition, revised.condition)
+  // Without the new wording the old condition is not evidence for the request.
+  await call('apply', { diffKey: r.diffKey, keepConditions: true })
+  assert.equal(p.features.length, 1)
+  assert.equal(f.condition, '기록 카드를 PNG로 만든다')
+  assert.match(f.messages.at(-1).text, /\? 도달 단계 · 확인 필요 · 완료 조건에 넣지 않고 적용해/)
+})
+test('a request that repeats the new wording of a condition does not add it twice', async (t) => {
+  const wording = { condition: '첫 화면에 이름은 5글자까지라고 표시된다', check: '첫 화면을 연다' }
+  const name = { kind: 'visible', number: -1, steps: [], key: '#limit', label: '이름은 5글자까지' }
+  const { p, f, r, repo } = await asking(t, {
+    requested: [{ number: 1, title: '이름 안내 문구 변경', ...wording }],
+    revisions: [{ number: 1, ...wording }],
+    tests: [name],
+  })
+  assert.deepEqual(
+    r.requested.map((x) => [x.id, x.kind, x.by]),
+    [[f.id, 'revised', 'screen']],
+  )
+  // The check fits only the new wording, so the old one does not carry it.
+  const [check] = repo.chatChecks.get(repo.proposals.get(f.id))
+  assert.equal(check.test, null)
+  assert.equal(check.revised.test.label, name.label)
+  assert.equal(p.features.length, 1)
+})
+test('a request named only in common words is linked by what it asks for', async (t) => {
+  const { f, r, say } = await asking(t, {
+    requested: [
+      { number: 1, title: '버튼 색 변경', condition: '공유 버튼이 파란색으로 보인다', check: '' },
+    ],
+  })
+  assert.equal(r.requested[0].kind, 'new')
+  cli.set({
+    answer: implement({
+      requested: [{ number: 1, title: '기능 구현', condition: f.condition, check: '' }],
+    }),
+  })
+  assert.equal((await say('이 조건 구현해줘')).requested[0].id, f.id)
+})
+test('a request for another number is never taken as already described', async (t) => {
+  const { p, f, r, say } = await asking(t, {
+    requested: [
+      { number: 1, title: '기록 PNG', condition: '기록 카드 2장을 PNG로 만든다', check: '' },
+      { number: 0, title: '이름 글자 수', condition: '이름은 3글자까지 적는다', check: '' },
+    ],
+  })
+  assert.deepEqual(
+    r.requested.map((x) => x.kind),
+    ['new', 'new'],
+  )
+  assert.equal(p.features.length, 1)
+  f.condition = '이름은 3글자까지 적는다'
+  const next = { number: 1, title: '이름 글자 수', condition: '이름은 5글자까지 적는다', check: '' }
+  cli.set({ answer: implement({ requested: [next] }) })
+  const { requested, revisions } = await say('5글자로 바꿔줘')
+  assert.deepEqual(
+    requested.map((x) => [x.id, x.kind, x.condition]),
+    [[f.id, 'revised', next.condition]],
+  )
+  assert.equal(revisions[0].before.condition, f.condition)
+})
+test('a change without a stated request never presents an older condition as the answer', async (t) => {
+  const { p, f, r, say } = await asking(t, {})
+  assert.deepEqual(r.requested, [])
+  await say('적용해줘')
+  assert.equal(p.features.length, 1)
+  assert.match(f.messages.at(-1).text, /요청한 내용을 확인할 조건이 없어 기존 조건만 검사했어요/)
+})
 test('a chat message undoes the latest applied change without calling the AI', async (t) => {
   const { call, edit, read, f } = await setup(t)
   const say = (text) => call('ai', { mode: 'chat', text, feature: f.id, version: f.version })

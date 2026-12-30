@@ -3,7 +3,15 @@ import assert from 'node:assert/strict'
 import { fixture } from './fixtures.mjs'
 import path from 'node:path'
 import fs from 'node:fs'
-import { analyze, applyScan, projectFrom, feature, proof, sourcePath } from '../desktop/analyze.mjs'
+import {
+  analyze,
+  applyScan,
+  projectFrom,
+  feature,
+  proof,
+  readText,
+  sourcePath,
+} from '../desktop/analyze.mjs'
 import { prepare, applyChanges } from '../desktop/agent.mjs'
 
 test('discovers Next.js routes, docs, tests and dependencies without indexing credentials or dependencies', async (t) => {
@@ -72,6 +80,33 @@ test('reviewed changes cannot write via paths outside the folder or to protected
     assert.throws(() => prepare(root, [{ file, find: '', replace: 'code' }]))
   fs.symlinkSync('file.js', path.join(root, 'other.js'))
   assert.throws(() => sourcePath(root, 'other.js'))
+})
+test('a refused path says why and which file, and not what a missing file says', (t) => {
+  const { root, write } = fixture(t)
+  const outside = fixture(t)
+  outside.write('out.js', 'secret')
+  fs.symlinkSync(outside.root, path.join(root, 'linked'))
+  fs.symlinkSync(path.join(outside.root, 'out.js'), path.join(root, 'alias.js'))
+  fs.linkSync(outside.file('out.js'), path.join(root, 'hard.js'))
+  write('kept.js', 'text')
+  const calls = [
+    (file) => readText(root, file),
+    (file) => prepare(root, [{ file, find: '', replace: 'code' }]),
+    (file) => applyChanges(root, [{ file, before: null, after: 'code' }]),
+  ]
+  for (const call of calls) {
+    for (const file of ['../out.js', outside.file('out.js')])
+      assert.throws(() => call(file), /프로젝트 폴더 밖의 파일은 .* out\.js/)
+    for (const [file, named] of [
+      ['alias.js', /링크라서 .* alias\.js/],
+      ['linked/out.js', /링크라서 .* linked/],
+      ['hard.js', /하드 링크라서 .* hard\.js/],
+    ])
+      assert.throws(() => call(file), named)
+  }
+  assert.throws(() => readText(root, 'none.js'), /찾을 수 없어요\. none\.js/)
+  assert.throws(() => calls[1]('vite.config.js'), /설정 파일.* vite\.config\.js/)
+  assert.equal(outside.read('out.js'), 'secret')
 })
 test('rejects ambiguous changes and protects every reviewed file against concurrent writes', (t) => {
   const { root, read, write } = fixture(t)

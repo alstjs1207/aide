@@ -19,7 +19,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react'
 import { WorkStatus } from './Work'
-import { useDesk, IconBtn, Dialog, pos, stamp } from './ui'
+import { useDesk, IconBtn, StopButton, Dialog, pos, stamp } from './ui'
 
 function InspectImage({ src, region, select, close, previous }) {
   const [drag, setDrag] = useState(null)
@@ -319,6 +319,11 @@ export function ImagePanel() {
           </div>
         )}
         {item && <p className="artPrompt">{item.prompt}</p>}
+        {item?.redacted && (
+          <p className="artCaption artNote" role="status">
+            비밀번호나 키로 보이는 값은 [비공개]로 바꿔 AI에 보냈어요.
+          </p>
+        )}
         {!item && (
           <p className="artCaption artNote">
             캔버스에서 다른 요소를 선택해 대상을 바꿀 수 있어요. 원본 파일은 보존합니다.
@@ -352,11 +357,7 @@ export function ImagePanel() {
           <div className="artBusy">
             <WorkStatus compact />
             {busy.includes('AI') && (
-              <IconBtn
-                icon={Square}
-                label="이미지 생성 중지"
-                onClick={() => window.aide.request('stop')}
-              />
+              <StopButton className="icon" icon={Square} label="이미지 생성 중지" />
             )}
           </div>
         ) : !ready ? (

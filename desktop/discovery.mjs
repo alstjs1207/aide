@@ -6,11 +6,15 @@ import os from 'node:os'
 import path from 'node:path'
 import { plannedControls, canonical } from './planned.mjs'
 import { hash, id, readText, isChecklist, checklist } from './analyze.mjs'
-import { sourceEligible, sourceRange, judgment } from './evidence.mjs'
+import { sourceRange, judgment } from './evidence.mjs'
+import { lineRange, settled, sourceEligible } from './condition-rules.mjs'
 import { account, label } from './providers.mjs'
 import { infer } from './agent.mjs'
+import { comparePlan } from './compare.mjs'
+import { projectSize } from './parts.mjs'
 import { references, resolveReference } from './references.mjs'
 import { linkedEntries } from './entries.mjs'
+import { inSentence, withoutKeys } from './passwords.mjs'
 
 const clean = (v, max = 320) =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''
@@ -19,8 +23,9 @@ const key = (s) =>
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '')
-export const secret =
-  /(?:(?<![a-z\d])(?:[a-z\d]+[_-])*(?:password|passwd|api[_-]?key|client[_-]?secret|secret[_-]?key|access[_-]?key|access[_-]?token|refresh[_-]?token|authorization|private[_-]?key|auth[_-]?token)(?![a-z\d])|(?:pass(?:word|wd)|secret|token|api_?key)\w{0,80}[\"']?\s{0,40}[:=]\s{0,40}[\"'`][^\"'`\s가-힣]{8,4096}[\"'`]|-----BEGIN |[a-z]{1,30}:\/\/[^\s/:]{1,255}:[^\s]{1,512}@|\b(?:gh[pousr]_|github_pat_|sk-|sk_live_|xox[baprs]-|AKIA|AIza|eyJ)[\w-]{10}|[\w-]{55,})/i
+const code =
+  /(?:(?<![a-z\d])(?:[a-z\d]+[_-])*(?:password|passwd|api[_-]?key|client[_-]?secret|secret[_-]?key|access[_-]?key|access[_-]?token|refresh[_-]?token|authorization|private[_-]?key|auth[_-]?token)(?![a-z\d])|(?:pass(?:word|wd)|secret|token|api_?key)\w{0,80}[\"']?\s{0,40}[:=]\s{0,40}[\"'`][^\"'`\s가-힣]{8,4096}[\"'`]|-----BEGIN |[a-z]{1,30}:\/\/[^\s/:]{0,255}:[^\s]{1,512}@|\b(?:gh[pousr]_|github_pat_|glpat-|npm_|sk-|(?:sk|rk|pk)_(?:live|test)_|xox[abeoprs]-|A[KS]IA|AIza|ya29\.|eyJ|SG\.|hf_|dop_v1_|shp(?:at|ca|pa|ss)_)[\w-]{10}|(?:hooks\.slack|discord(?:app)?)\.com\/(?:services|workflows|triggers|api\/webhooks)\/[\w/-]{10}|[\w-]{55,})/i
+export const secret = { test: (text) => code.test(text) || inSentence(text) }
 const excluded =
   /(?:^|\/)(?:examples?|fixtures?|samples?|mocks?|__mocks__|snapshots?|generated|\.?env|certs?|secrets?|credentials?)(?:\/|\.|$)|(?:^|[./_-])(?:config|lock|credentials?|secrets?|auth[_-]?keys?|passwords?|tokens?|private[-_]?key)(?:[./_-]|$)|\.(?:css|scss|sass|less|d\.ts|json)$/i
 // Root-level build scripts often dominate small web apps. Keep runtime modules
@@ -36,8 +41,20 @@ const isPlan = (p, k) =>
   (isChecklist.test(k) ||
     /^(?:readme|qa|기획|요구사항|spec|prd|docs\/(?:readme|qa|기획|요구사항|spec|prd))(?:$|[-_. ])/i.test(
       k.replace(/\.(?:mdx?|txt)$/i, ''),
-    ))
-const pagesOf = (p) => [
+    ) ||
+    // Specification folders, such as openspec/changes/<name>/specs/<name>/spec.md.
+    (!/(?:^|\/)(?:archive|archived|node_modules|templates?)\//i.test(k) &&
+      (/(?:^|\/)(?:specs?|requirements?|prd|기획|기획서|명세|요구사항)\/.+\.(?:mdx?|txt)$/i.test(k) ||
+        /(?:^|\/)(?:spec|specification|prd|requirements?|기획서?|명세서?|요구사항)(?:[-_. ][^/]*)?\.(?:mdx?|txt)$/i.test(
+          k,
+        ))))
+// Requirements come before a general introduction when the share is limited.
+const general = (k) => Number(/(?:^|\/)(?:readme|qa)/i.test(k))
+export const planFiles = (p) =>
+  Object.keys(p.scan.files)
+    .filter((k) => isPlan(p, k) && !secret.test(k))
+    .sort((a, b) => general(a) - general(b) || a.localeCompare(b))
+export const pagesOf = (p) => [
   ...new Set(p.screens.filter((s) => !archivedHTML(s.file || s.url)).map((s) => s.url)),
 ]
 export function discoveryKey(p) {
@@ -115,7 +132,7 @@ export function checklistPlans(
     const text = readText(p.root, file)
     const digest = p.scan.files[file].hash
     if (hash(text) !== digest) throw Error('분석 중 체크리스트가 바뀌었어요. 다시 분석하세요.')
-    for (const item of checklist(file, text, Infinity).pending) {
+    for (const item of checklist(file, withoutKeys(text), Infinity).pending) {
       if (secret.test(item.text)) continue
       excerpts.push(file + ':' + item.line + ' ' + item.text)
       for (const control of plannedControls(item.text)) {
@@ -135,20 +152,16 @@ export function inventory(p, extended = false, views, part) {
   const docs = [],
     planDocs = []
   const names = Object.keys(p.scan.files)
-  const plans = names.filter((k) => isPlan(p, k) && !secret.test(k))
-  // Requirements come before a general introduction when the share is limited.
-  const general = (k) => Number(/(?:^|\/)(?:readme|qa)/i.test(k))
-  const written = plans
-    .filter((k) => !isChecklist.test(k))
-    .sort((a, b) => general(a) - general(b) || a.localeCompare(b))
-  let share = part ? 30000 : 15000
-  for (const k of written.slice(0, part ? 10 : 5)) {
+  const plans = planFiles(p)
+  const written = plans.filter((k) => !isChecklist.test(k))
+  let share = extended ? 30000 : 15000
+  for (const k of written.slice(0, extended ? 10 : 5)) {
     const text = readText(p.root, k)
     if (hash(text) !== p.scan.files[k].hash)
       throw Error('분석 중 기획 문서가 바뀌었어요. 다시 분석하세요.')
     const lines = []
     let room = Math.min(share, 6000)
-    for (const [i, line] of text.split(/\r?\n/).entries()) {
+    for (const [i, line] of withoutKeys(text).split(/\r?\n/).entries()) {
       if (secret.test(line) || line.length > 400) continue
       if (line.length + 1 > room) break
       room -= line.length + 1
@@ -178,7 +191,8 @@ export function inventory(p, extended = false, views, part) {
       throw Error('분석 중 소스가 바뀌었어요. 다시 분석하세요.')
     bytes += text.length
     if (bytes > 4000000) break
-    groups.push({ file, text, blocks: chunks(text, extended).slice(0, extended ? 35 : 14) })
+    const safe = withoutKeys(text)
+    groups.push({ file, text: safe, blocks: chunks(safe, extended).slice(0, extended ? 35 : 14) })
   }
   const existing = p.features
     .slice(0, 80)
@@ -229,14 +243,7 @@ export function inventory(p, extended = false, views, part) {
     const { file, start, end, digest } = pin
     const group = byFile.get(file)
     if (!group || digest !== p.scan.files[file].hash || included(file, start, end)) continue
-    if (
-      !Number.isInteger(start) ||
-      !Number.isInteger(end) ||
-      start < 1 ||
-      end < start ||
-      end - start >= 50
-    )
-      continue
+    if (!lineRange(pin)) continue
     const rows = (group.lines ??= group.text.split(/\r?\n/)).slice(start - 1, end)
     if (rows.length !== end - start + 1 || !rows.every(safeLine)) continue
     const code = rows.join('\n')
@@ -361,13 +368,18 @@ export async function discover(p, { provider, progress, signal }) {
     }
   }
   let mismatches = [],
+    compared,
     response,
     passes = 1,
     notice = ''
   try {
-    progress('AI가 기능과 완료 조건을 정리하고 있어요')
-    response = await ask(request)
+    progress('AI가 기능과 완료 조건을 정리하고 기획 문장을 코드와 대조하고 있어요')
+    ;[response, compared] = await Promise.all([
+      ask(request),
+      comparePlan(p, { provider, data: temp, signal, parts: projectSize(p).parts }),
+    ])
     if (signal.aborted) throw Error('요청을 중지했어요.')
+    for (const m of compared.items) m.existing = duplicate(p.features, m.title, m.condition)?.id || null
     mismatches = collectMismatches(p, input, response.mismatches, {
       provider,
       screenOf: (raw) => p.screens.find((s) => !s.scene && s.url === raw.screen)?.id,
@@ -376,6 +388,7 @@ export async function discover(p, { provider, progress, signal }) {
           ? p.features[raw.existing - 1]
           : duplicate(p.features, raw.title, raw.condition)
         )?.id,
+      compared: compared.items,
     }).items
     collect(response, request)
     const missing = request.snippets
@@ -418,6 +431,7 @@ export async function discover(p, { provider, progress, signal }) {
     count: proposals.length,
     items: proposals,
     mismatches,
+    comparison: compared.comparison,
   }
 }
 
@@ -451,7 +465,7 @@ export function decisions(p, a) {
       throw Error('같은 이름이나 완료 조건이 있어요. 기존 조건에 연결하거나 내용을 구분하세요.')
     if (old) {
       const status = judgment(p, old)
-      if (targets.has(old.id) || status.tested || status.activePin || choice.code !== true)
+      if (targets.has(old.id) || settled(status) || choice.code !== true)
         throw Error('기존 판정을 유지합니다. 근거가 필요한 조건 하나에만 코드를 연결하세요.')
       targets.add(old.id)
     } else newFeatures.push({ title, condition })

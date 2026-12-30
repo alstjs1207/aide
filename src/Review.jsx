@@ -9,7 +9,7 @@ import {
   CircleCheck,
   Play,
 } from 'lucide-react'
-import { useDesk, pos } from './ui'
+import { useDesk, direct, pos } from './ui'
 import { anchorFor, reviewKind, needsReview, purposes, sessionFor } from '../desktop/review.mjs'
 import './review.css'
 
@@ -39,7 +39,7 @@ export function ReviewQueue() {
         })
       }}
     >
-      <Hand size={15} /> 사용자 확인 필요 <b>{count}</b>
+      <Hand size={15} /> {direct.wait} <b>{count}</b>
     </button>
   )
 }
@@ -51,7 +51,7 @@ export function ReviewList() {
   return (
     <section className="reviewList">
       <header>
-        <Hand size={15} /> 사용자 확인 필요 <b>{rows.length}</b>
+        <Hand size={15} /> {direct.wait} <b>{rows.length}</b>
       </header>
       {rows.map((f) => (
         <button key={f.id} disabled={!!busy} onClick={() => choose(f)}>
@@ -89,13 +89,7 @@ export function ReviewDetail({ start }) {
     <section className="reviewDetail" data-state={f.status}>
       <header>
         <Icon size={15} />
-        {session
-          ? '사용자 확인 중'
-          : done
-            ? '직접 확인 통과'
-            : failed
-              ? '직접 확인 실패'
-              : '사용자 확인 필요'}
+        {session ? direct.doing : done ? direct.pass : failed ? direct.fail : direct.wait}
         <small>{label}</small>
       </header>
       {f.plan && (
@@ -169,7 +163,7 @@ export function FlowReviews({ page }) {
       <button
         key={f.id}
         className="flowReview"
-        title={f.title + ' · 사용자 확인 필요'}
+        title={f.title + ' · ' + direct.wait}
         onClick={() => choose(f)}
       >
         <Hand size={13} />
@@ -205,7 +199,7 @@ export function ReviewMarkers({ page }) {
       {rows.map(({ f, anchor, placed }) => {
         if (!placed && folds && !unfolded) return null
         const badge =
-          f.status === 'verified' ? '확인 완료' : f.status === 'failed' ? '확인 실패' : '사용자 확인'
+          f.status === 'verified' ? direct.pass : f.status === 'failed' ? direct.fail : direct.wait
         const index = loose.findIndex((row) => row.f === f) + (folds ? 1 : 0)
         return (
           <button
@@ -236,7 +230,7 @@ export function ReviewMarkers({ page }) {
         >
           <span>
             <Hand size={12} />
-            사용자 확인 {loose.length}
+            {direct.wait} {loose.length}
             {unfolded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </span>
         </button>

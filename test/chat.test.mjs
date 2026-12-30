@@ -144,7 +144,7 @@ test('chat · hidden, ambiguous, unsafe, remote or already visible results never
     await runChecks(service, checks, controller.signal, messages)
     assert.equal(called, scenario !== 'remote')
     assert.equal(f.proof, undefined)
-    assert.match(messages.at(-1).text, /미확인 1|중지/)
+    assert.match(messages.at(-1).text, /확인 필요 1|중지/)
     // The reason is named, so the user is not left guessing why nothing was checked.
     if (scenario === 'missingAsset')
       assert.match(messages.at(-1).text, /열 수 없는 경로\(\/api\/items\)/)
@@ -202,7 +202,7 @@ test('chat · a path the automated run already could not open does not block a p
     } else {
       assert.equal(f.proof, undefined)
       assert.equal(f.status, 'check')
-      assert.match(messages.at(-1).text, /통과 0 · 실패 0 · 미확인 1/)
+      assert.match(messages.at(-1).text, /통과 0 · 실패 0 · 확인 필요 1/)
       assert.match(messages.at(-1).text, /열 수 없는 경로/)
     }
   }
@@ -281,7 +281,7 @@ test('chat · a named unit test proves a condition only after the app runs it, a
     assert.equal(f.supplement, undefined)
   }
   const text = messages.at(-1).text
-  assert.match(text, /통과 1 · 실패 1 · 미확인 4/)
+  assert.match(text, /통과 1 · 실패 1 · 확인 필요 4/)
   assert.match(text, /근거로 쓰지 못한 단위 테스트/)
   assert.match(text, /mocked\.test\.mjs · 모의 객체나 전역 객체/)
 
@@ -290,4 +290,17 @@ test('chat · a named unit test proves a condition only after the app runs it, a
   applyScan(p, await analyze(root))
   await recheck(p, service.preview, { progress() {}, signal })
   assert.notEqual(kept.status, 'verified')
+})
+
+test('chat checks · a unit test can prove what a share card shows, but not that sharing works', () => {
+  const units = [{ number: 1, file: 'card.test.mjs', name: '카드에 단계를 그린다' }]
+  const linked = (title, condition) => {
+    const f = feature({ title, condition, check: '', status: 'check' })
+    return checksFor({ features: [f] }, [f], [], false, units)[0].units.length
+  }
+  assert.equal(linked('공유 카드에 도달 단계 표시', '공유 카드에 도달 단계가 표시된다'), 1)
+  assert.equal(linked('공유용 이미지', '공유용 이미지에 봉지 수를 그린다'), 1)
+  assert.equal(linked('결과 공유', '결과를 친구에게 공유한다'), 0)
+  assert.equal(linked('공유 이미지 보내기', '공유 이미지 전송이 끝나면 완료를 표시한다'), 0)
+  assert.equal(linked('로그인', '로그인하면 이름이 보인다'), 0)
 })

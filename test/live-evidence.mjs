@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { desktop } from './session.mjs'
 
-if (process.env.AIDE_LIVE_CANVAS !== '1')
-  throw Error('Requires explicit opt-in to one live AI request.')
+if (process.env.AIDE_LIVE_CANVAS !== '1') throw Error('Requires explicit opt-in to one live AI request.')
 const provider = process.env.AIDE_LIVE_PROVIDER === 'claude' ? 'Claude' : 'Codex'
 desktop(
   'evidence · ' +
@@ -58,7 +57,7 @@ desktop(
       .getByLabel('판단 이유')
       .fill('주문 금액에서 3,000원을 빼고 결과의 하한을 0으로 제한합니다.')
     await click('검토한 코드 연결')
-    await text('.ledgerDetail .verdict', '구현 근거')
+    await text('.ledgerDetail .verdict', '구현 확인')
     await page.locator('.ledgerTabs .implemented').click()
     await text('.ledgerFormula', '1점 ÷ 1점')
     await text('.ledgerRecord', 'Math.max')

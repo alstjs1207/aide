@@ -428,7 +428,9 @@
 .excerpt pre i {
   display: inline-block;
   width: 32px;
-  color: var(--brand-strong);
+  /* Code stands on a dark and on a light background, so the number follows its color. */
+  color: inherit;
+  opacity: 0.75;
   font-style: normal;
   user-select: none;
 }

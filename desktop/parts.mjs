@@ -1,4 +1,5 @@
 import { inventory, sourceFiles, secret } from './discovery.mjs'
+import { withoutKeys } from './passwords.mjs'
 import { policyTables } from './policies.mjs'
 import { observations, checkStop } from './explore.mjs'
 import { canonical } from './planned.mjs'
@@ -26,7 +27,7 @@ export function prepareParts(p, parts, analysis, input) {
     const text = readText(p.root, file)
     if (hash(text) !== p.scan.files[file].hash)
       throw Error('분석 중 소스가 바뀌었어요. 자동 설정을 다시 시작하세요.')
-    return { file, text }
+    return { file, text: withoutKeys(text) }
   })
   const tables = policyTables(p, sources, analysis.views)
   const groups = parts.map((part) => ({ ...part, name: nameOf(p, part) }))
@@ -51,14 +52,16 @@ export function prepareParts(p, parts, analysis, input) {
         },
         ...request,
         plannedUI: input.plans.length,
+        knownMismatches: input.request.knownMismatches,
         policyTables: tables.filter((t) => part.own.has(t.file)),
         unitTests: input.units
           .filter((u) => u.imports.some((f) => part.own.has(f)))
           .slice(0, 100)
-          .map(({ digest, print, ...unit }) => unit),
+          .map(({ digest, print, lines, ...unit }) => unit),
         extraChecks: input.extra
           .filter(own)
           .map(({ id, kind, ref, count }) => ({ id, kind, ref, count })),
+        savedValues: (input.request.savedValues || []).filter((v) => part.own.has(v.file)),
         externalActions: all.externalActions.filter(own),
         views: all.views.filter(own),
         nearbyViews: all.views

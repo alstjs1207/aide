@@ -16,7 +16,7 @@
 .reviewFoot small,
 .reviewList small {
   display: block;
-  color: #7a705e;
+  color: var(--sub);
   margin-top: 3px;
   font-size: 12px;
 }
@@ -29,9 +29,10 @@
   flex-shrink: 0;
   cursor: pointer;
 }
-.reviewNav {
+.reviewNav,
+.compareNav {
   margin: 7px 0;
-  color: #9d7b1d;
+  color: var(--brand-strong);
   display: flex;
   width: 100%;
   justify-content: flex-start;
@@ -40,10 +41,12 @@
   font-weight: 570;
   gap: 9px;
 }
-.reviewNav:hover {
+.reviewNav:hover,
+.compareNav:hover {
   background: white;
 }
-.reviewNav b {
+.reviewNav b,
+.compareNav b {
   margin-left: auto;
   background: #fef7e3;
   padding: 1px 6px;
@@ -135,7 +138,7 @@
   align-items: center;
   gap: 7px;
   background: var(--brand-tint);
-  color: #a3801e;
+  color: var(--brand-strong);
   font-weight: 590;
   border-radius: 7px;
   padding: 5px 9px;
@@ -321,7 +324,7 @@
 .reviewCheck.adopt {
   padding: 12px;
   background: #fffbf0;
-  color: #9e7d1d;
+  color: var(--brand-strong);
   border-radius: 10px;
 }
 .existingCondition,

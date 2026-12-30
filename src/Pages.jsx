@@ -23,7 +23,8 @@ import {
   Gauge,
   Workflow,
 } from 'lucide-react'
-import { useDesk, IconBtn, Spin } from './ui'
+import { useDesk, IconBtn, Spin, StopButton } from './ui'
+import { about } from './about.mjs'
 import { Discovery } from './Discovery'
 import { Mismatches } from './Mismatch'
 import { Planning } from './Planning'
@@ -330,6 +331,7 @@ function ConnectPage() {
         title="프로젝트 연결"
         description="Git 저장소를 가져오거나 이 Mac에 있는 프로젝트를 여세요."
       />
+      <p className="about">{about}</p>
       <div className="connectGrid">
         <section className="connectCard">
           <div className="sourceTabs">
@@ -369,8 +371,8 @@ function ConnectPage() {
               <small>
                 {automatic
                   ? setup === 'auto'
-                    ? '선택한 AI에 코드·기획 발췌, 화면 동작과 테스트 결과를 보냅니다. 예정 UI 설계·검토는 여러 번 요청하고 재시작 후 이어집니다. 구독 사용량이 발생해요.'
-                    : '선택한 AI에 파일 경로, 코드·기획 발췌와 기존 조건을 보냅니다. 누락 점검 포함 최대 2회 요청하며 구독 사용량이 발생할 수 있어요.'
+                    ? '선택한 AI에 코드·기획 발췌, 화면 동작과 테스트 결과를 보냅니다. 기획 문장은 나눠서 코드와 대조하고, 예정 UI 설계·검토는 여러 번 요청하고 재시작 후 이어집니다. 구독 사용량이 발생해요.'
+                    : '선택한 AI에 파일 경로, 코드·기획 발췌와 기존 조건을 보냅니다. 기능 분석 최대 2회와 기획 문장 대조를 요청하며 구독 사용량이 발생할 수 있어요.'
                   : '파일 목록은 이 Mac에서만 분석합니다. 나중에 AI 분석을 시작할 수 있어요.'}
               </small>
             </span>
@@ -578,7 +580,7 @@ export function Pages() {
         <div className={'feedback pageFeedback ' + (error ? 'bad' : '')} role="status">
           {error ? <TriangleAlert size={16} /> : <Spin />}
           {error || progress || busy}
-          {pending && <button onClick={() => window.aide.request('stop')}>중지</button>}
+          {pending && <StopButton className="" />}
           {error && <IconBtn label="오류 닫기" icon={X} onClick={() => fail('')} />}
         </div>
       )}

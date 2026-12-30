@@ -1,13 +1,11 @@
 import React from 'react'
+import { sourcesCurrent } from '../desktop/condition-rules.mjs'
 import { useDesk } from './ui'
 
 export function PolicySource({ note }) {
   const { p } = useDesk()
   if (!note.sources) return null
-  const stale =
-    !note.sources.length ||
-    p.offline ||
-    note.sources.some((r) => p.scan.files[r.file]?.hash !== r.digest)
+  const stale = p.offline || !sourcesCurrent(p, note.sources)
   const lines = [
     ...new Set(
       note.sources.map((r) => r.file + ' ' + r.start + (r.start === r.end ? '' : '–' + r.end) + '행'),

@@ -76,3 +76,44 @@ test('screen plans · explicitly scoped Markdown only, with distinct screens eve
   p.screens.push({ ...first })
   assert.deepEqual(screenPlans(p, first), [])
 })
+
+test('conversation · a new condition is registered while another one is selected, a repeated one is not', async (t) => {
+  const files = fixture(t)
+  files.write('index.html', '<title>메뉴</title>')
+  const p = projectFrom(files.root, await analyze(files.root))
+  const s = p.screens[0]
+  const { feature } = await import('../desktop/analyze.mjs')
+  const add = (p, v) => {
+    const f = feature({ ...v, files: v.files || [] })
+    p.features.push(f)
+    return f
+  }
+  const f = add(p, { title: '저장', condition: '저장할 수 있다', screen: s.id })
+  p.focus = f.id
+  const draft = (s.chatDraft = { id: 'draft', title: '다른 초안', criteria: [], layout: {} })
+  const service = { p, proposals: new Map() }
+  const ask = (criteria) =>
+    converse(
+      service,
+      p,
+      f,
+      s,
+      { action: 'register', reply: '', title: '빈 이름', plan: '', criteria, tests: [], units: [] },
+      '이 내용도 완료 조건으로 등록하고 검증해 줘',
+      '',
+      'OpenAI',
+      new AbortController().signal,
+      add,
+    )
+  const next = { title: '빈 이름', condition: '이름이 비면 안내를 표시한다', check: '이름 없이 저장' }
+  await ask([{ title: '저장', condition: '저장할 수 있다', check: '' }, next])
+  assert.equal(p.features.length, 2)
+  assert.equal(p.features[1].condition, next.condition)
+  assert.equal(p.focus, p.features[1].id)
+  assert.match(p.features[1].messages.at(-1).text, /1개를 등록했어요/)
+  assert.equal(p.features[1].messages[0].who, 'user')
+  assert.equal(s.chatDraft, draft)
+  await ask([next])
+  assert.equal(p.features.length, 2)
+  assert.match(f.messages.at(-1).text, /이미 등록된 조건/)
+})

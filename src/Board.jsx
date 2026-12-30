@@ -668,7 +668,7 @@ function FlowOverview() {
               {progress.total > 0 && (
                 <button
                   className="flowScore"
-                  aria-label={page.title + ' 검증 근거'}
+                  aria-label={page.title + ' 판단 근거'}
                   onClick={() => modalOpen('ledger', { metric: 'verified', screen: page.id })}
                 >
                   <span>
@@ -745,6 +745,18 @@ export function Board() {
   function wheel(e) {
     if (e.ctrlKey || e.metaKey) inc(Math.exp(-e.deltaY * 0.008))
     else shift(([a, b]) => [a - e.deltaX, b - e.deltaY])
+  }
+  // The keyboard reaches what a zoomed or moved canvas shows only in part or not at all.
+  function reveal({ target }) {
+    const el = ref.current
+    if (!target.closest('.frame') || !target.matches(':focus-visible')) return
+    el.scrollTo(0, 0)
+    const [a, b] = [target.getBoundingClientRect(), el.getBoundingClientRect()]
+    const move = (from, to, start, end) =>
+      to < start + 24 ? start + 24 - to : from > end - 24 ? end - 24 - from : 0
+    const dx = move(a.left, a.right, b.left, b.right),
+      dy = move(a.top, a.bottom, b.top, b.bottom)
+    if (dx || dy) shift(([x, y]) => [x + dx, y + dy])
   }
   const idx = p.screens.indexOf(s)
   let frames = []
@@ -842,6 +854,7 @@ export function Board() {
           className={'canvas ' + tool}
           ref={ref}
           onWheel={wheel}
+          onFocus={reveal}
           onPointerDown={(e) => {
             if (e.target !== e.currentTarget && tool !== 'hand' && e.button !== 1) return
             if (e.target === e.currentTarget && tool === 'pointer' && e.button === 0) setSelection(null)

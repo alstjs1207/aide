@@ -1,3 +1,4 @@
+import { answerLapsed, builtInExample, sameCondition } from './condition-rules.mjs'
 import { reviewIntent } from './review.mjs'
 import { reviewChat } from './review-chat.mjs'
 import { ObservationBook } from './observations.mjs'
@@ -19,6 +20,7 @@ import {
   readText,
   safeName,
   hash,
+  needsRecheck,
 } from './analyze.mjs'
 import { editMilestone } from './journey.mjs'
 import { prepareModules } from './compiler.mjs'
@@ -37,13 +39,16 @@ import {
   revision as projectRevision,
 } from './automation.mjs'
 import { discover, discoveryKey, decisions } from './discovery.mjs'
-import { mergeMismatches, resolveMismatch, syncMismatches } from './mismatch.mjs'
+import { addMismatch, mergeMismatches, resolveMismatch, syncMismatches } from './mismatch.mjs'
+import { planLines } from './compare.mjs'
 import { demoProject, decide, installRetry, demoCheck } from './demo.mjs'
 import { approves, converse, runChecks } from './chat.mjs'
 import { documentList, readPlaces, withoutMarks } from './places.mjs'
 import { applyChanges, prepare, infer } from './agent.mjs'
 import { ChangeBook, undoes } from './changes.mjs'
+import { checkServer, unreachable } from './reach.mjs'
 import { applyRevisions, collectRevisions, revisable, undoRevisions } from './revisions.mjs'
+import { applyRequested, removeRequested, reviewRequested } from './requested.mjs'
 import { originOf } from './locations.mjs'
 import { gitInfo } from './git.mjs'
 import { label } from './providers.mjs'
@@ -173,6 +178,8 @@ export class Projects {
     this.forecasts = new WeakMap()
     this.chatChecks = new WeakMap()
     this.revisions = new WeakMap()
+    this.requested = new WeakMap()
+    this.drawings = new WeakMap()
     this.renderRevisions = new WeakMap()
   }
   file(key) {
@@ -234,6 +241,8 @@ export class Projects {
                 forecast: this.forecasts.get(changes),
                 checks: this.chatChecks.get(changes),
                 revisions: this.revisions.get(changes),
+                requested: this.requested.get(changes),
+                drawings: [...(this.drawings.get(changes) || [])],
               },
             ]
           : []
@@ -255,10 +264,14 @@ export class Projects {
       forecast,
       checks,
       revisions,
+      requested,
+      drawings,
     } of this.changes.pending(this.p)) {
       if (forecast) this.forecasts.set(changes, forecast)
       if (checks) this.chatChecks.set(changes, checks)
       if (revisions) this.revisions.set(changes, revisions)
+      if (requested) this.requested.set(changes, requested)
+      if (drawings?.length) this.drawings.set(changes, new Map(drawings))
       if (thread === this.p.activeThread) this.proposals.set(feature, changes)
       else {
         if (!this.threadChanges.has(thread)) this.threadChanges.set(thread, new Map())
@@ -277,17 +290,29 @@ export class Projects {
       delete p.reviewSession
       p.recovered = recovered || this.indexRecovered
       this.indexRecovered = false
+      let changed = 0
+      this.progress('프로젝트 파일을 읽고 있어요')
       try {
         const scan = await analyze(p.root)
-        applyScan(p, scan, stableJobs(p, scan))
+        changed = applyScan(p, scan, stableJobs(p, scan))
         if (!p.demo) p.git = await gitInfo(p.root)
         p.offline = false
         ensureSpecs(p)
       } catch {
         p.offline = true
       }
-      if (!p.offline && p.automation) await recheck(p, this.preview, { progress: this.progress })
-      if (!p.offline && !p.automation && !p.demo) await prepareModules(p, projectRevision(p))
+      if (!p.offline && !p.demo) {
+        this.progress('화면을 준비하고 있어요')
+        await prepareModules(p, projectRevision(p))
+        await checkServer(p)
+      }
+      // The workspace opens with the last results. The first scan repeats what is out of date.
+      this.unchecked =
+        !p.offline &&
+        (changed > 0 ||
+          (!!p.automation &&
+            (p.automation.revision !== projectRevision(p) || p.features.some((f) => f.recheck))) ||
+          p.screens.some((s) => s.outdated && !s.error))
       for (const f of p.features) {
         if (f.planSources && f.layout && visual(f) && !f.prototype)
           f.prototype = prototypeFor({
@@ -296,7 +321,8 @@ export class Projects {
             text: f.condition,
           })
       }
-      if (!p.offline && p.agents) {
+      if (!p.offline && p.agents && this.unchecked && p.automation) p.agents.awaitScan = true
+      else if (!p.offline && p.agents) {
         delete p.agents.awaitScan
         syncPlans(p)
         prepareQueue(p)
@@ -306,11 +332,13 @@ export class Projects {
     this.threadChanges.clear()
     this.proposals.clear()
     if (!this.p.offline) this.restoreChanges()
-    await this.observations.recheck(this.p, this.preview, undefined, this.progress)
+    this.observations.open(this.p)
     return this.persist()
   }
-  async refresh(capture = false, signal, force = false) {
+  // `force` repeats every check. Otherwise only what the changed files can affect is repeated.
+  async refresh(capture = false, signal, force = capture) {
     const p = this.p
+    this.unchecked = false
     const changed = await this.refreshProject(capture, signal, force)
     const replayed = await this.observations.recheck(p, this.preview, signal, this.progress)
     return changed || Number(replayed)
@@ -322,13 +350,10 @@ export class Projects {
     if (!p.demo) p.git = await gitInfo(p.root)
     p.offline = false
     ensureSpecs(p)
+    // A stopped server must not turn saved screens and results into failures.
+    if (!(await checkServer(p, signal))) return changed
     if (p.automation) {
-      const checked = await recheck(
-        p,
-        this.preview,
-        { progress: this.progress, signal },
-        force || capture,
-      )
+      const checked = await recheck(p, this.preview, { progress: this.progress, signal }, force)
       if (p.agents && (checked || changed || p.agents.awaitScan)) {
         delete p.agents.awaitScan
         syncPlans(p)
@@ -343,9 +368,10 @@ export class Projects {
       const s = row(p.screens, p.selected)
       if (!s.scene && (s.kind === 'html' || p.origin)) {
         try {
-          await this.preview.capture(p, s)
+          await this.preview.capture(p, s, signal)
           delete s.error
         } catch (e) {
+          if (signal?.aborted) throw e
           s.error = e.message
         }
       }
@@ -356,14 +382,16 @@ export class Projects {
     const fileChanges = this.proposals.get(key)
     const forecast = this.forecasts.get(fileChanges)
     const revisions = this.revisions.get(fileChanges)
+    const requested = reviewRequested(this.requested.get(fileChanges), this.chatChecks.get(fileChanges))
     return {
       fileChanges,
       forecast,
       revisions,
-      diffKey: fileChanges ? hash(JSON.stringify([fileChanges, forecast, revisions])) : null,
+      requested,
+      diffKey: fileChanges ? hash(JSON.stringify([fileChanges, forecast, revisions, requested])) : null,
     }
   }
-  async updated(f, changes, label) {
+  async updated(f, changes, label, signal) {
     const p = this.p
     const s = row(p.screens, p.selected)
     const before = s.pic,
@@ -375,8 +403,14 @@ export class Projects {
     if (forecast) Object.assign(f, reviewed(f, forecast))
     else advance(f, f.issues?.shift() || 'check')
     p.focus = f.id
-    this.progress('적용한 화면을 불러오고 있어요')
-    await this.refresh(true)
+    this.progress('코드를 저장했어요 · 영향받는 화면과 조건을 검사하고 있어요')
+    const { progress } = this
+    this.progress = (text) => progress('코드를 저장했어요 · ' + text)
+    try {
+      await this.refresh(true, signal, false)
+    } finally {
+      this.progress = progress
+    }
     const control = reconcileControl(f, s, before)
     let evidence = knownBefore ? observedControl(p, f, s, control) : undefined
     if (
@@ -610,6 +644,22 @@ export class Projects {
       }
     }
   }
+  // Reads the project again before a person's answer is kept, and refuses one that was given
+  // about another version of the condition or its code.
+  async answered(p, f, { pass, version, scope, bound }) {
+    const seen = scope || (bound ? scopeOf(p, f).key : undefined)
+    await this.refresh()
+    if (pass && builtInExample(p, f)) throw Error('기본 예제는 실행 검사로 확인해 주세요.')
+    const lapsed = answerLapsed(p, f, { version, scope: seen }, scopeOf(p, f).key, pass)
+    if (lapsed)
+      throw Error(
+        {
+          condition: '조건이 바뀌었어요. 다시 확인하세요.',
+          files: '확인하는 동안 연결 파일이 변경됐어요. 다시 분석한 뒤 동작을 확인하세요.',
+          missing: '연결한 파일을 찾을 수 없어요. 기획 탭에서 파일 연결을 먼저 수정하세요.',
+        }[lapsed],
+      )
+  }
   async request(op, a, signal) {
     if (op === 'boot') {
       if (this.p) return this.view()
@@ -655,7 +705,8 @@ export class Projects {
       this.threadChanges.clear()
       this.proposals.clear()
       if (restored) {
-        if (a.automate) await rediscoverScenes(fresh, this.preview, { signal, progress: this.progress })
+        // Finding the saved screens again runs the pages on this Mac and asks no AI.
+        await rediscoverScenes(fresh, this.preview, { signal, progress: this.progress })
         for (const f of fresh.features) {
           if (f.screen !== s.id || !f.layout || !visual(f) || !s.pic) continue
           const position = layoutFor(f, s)
@@ -756,6 +807,7 @@ export class Projects {
       case 'automate': {
         if (a.provider !== this.connections.provider) throw Error('설정에서 사용할 AI를 확인하세요.')
         await this.refresh()
+        if (p.originDown) throw Error(unreachable(p.origin))
         const work = structuredClone(p)
         await automate(work, this.preview, {
           online: a.online === true,
@@ -783,8 +835,9 @@ export class Projects {
         await this.refresh()
         if (signal.aborted) throw Error('요청을 중지했어요.')
         if (discoveryKey(p) !== revision) throw Error('분석 중 파일이 바뀌었어요. 다시 분석하세요.')
-        const { mismatches, ...rest } = batch
+        const { mismatches, comparison, ...rest } = batch
         mergeMismatches(p, mismatches)
+        p.comparison = comparison
         p.discovery = rest
         extra.mismatched = mismatches.length
         break
@@ -799,6 +852,12 @@ export class Projects {
         const m = resolveMismatch(p, a, { add, select })
         if (m.feature) this.proposals.delete(m.feature)
         if (fresh) p.discovery.key = discoveryKey(p)
+        break
+      }
+      case 'addMismatch': {
+        if (p.demo) throw Error('실제 프로젝트를 연결하세요.')
+        await this.refresh()
+        extra.mismatch = addMismatch(p, a, planLines(p)).id
         break
       }
       case 'resolveDiscovery': {
@@ -865,7 +924,7 @@ export class Projects {
             { screen: s.id, box: v.box },
           ]
         if (s.file && p.scan.files[s.file] && !linked.files.includes(s.file)) linked.files.push(s.file)
-        if (linked.status === 'verified') linked.status = 'stale'
+        needsRecheck(linked, { passOnly: true })
         record(p, linked, '화면 영역 연결', { note: s.title + ' · ' + s.url })
         p.focus = linked.id
         break
@@ -875,7 +934,7 @@ export class Projects {
           throw Error('해제할 화면 연결을 찾을 수 없어요.')
         const page = row(p.screens, a.screen)
         f.links = f.links.filter((x) => x.screen !== a.screen)
-        if (f.status === 'verified') f.status = 'stale'
+        needsRecheck(f, { passOnly: true })
         p.selected = f.screen
         record(p, f, '추가 화면 연결 해제', { note: page.title })
         break
@@ -896,8 +955,7 @@ export class Projects {
         this.proposals.delete(f?.id)
         break
       case 'update': {
-        if (p.demo && p.features.slice(0, 3).includes(f))
-          throw Error('기본 예제 조건은 수정할 수 없어요.')
+        if (builtInExample(p, f)) throw Error('기본 예제 조건은 수정할 수 없어요.')
         // The form displays uneditable proof states as "check" until the user picks a new state.
         const obj = valuesFor(p, {
             ...a,
@@ -937,7 +995,8 @@ export class Projects {
         const target = row(p.features, a.id)
         if (a.version !== target.version) throw Error('조건이 바뀌었어요. 다시 확인하세요.')
         const held = relinkTest(target, p)
-        if (['verified', 'failed', 'check', 'unknown'].includes(target.status)) target.status = 'stale'
+        if (target.status === 'unknown') target.status = 'check'
+        needsRecheck(target)
         record(p, target, '자동 검사 다시 연결', { note: held.note })
         this.progress('수정한 조건을 다시 검사하고 있어요')
         await this.refresh(false, signal)
@@ -973,7 +1032,7 @@ export class Projects {
       case 'effort': {
         if (f.id !== a.id || f.version !== a.version) throw Error('조건이 바뀌었어요. 다시 확인하세요.')
         const reposition = a.box !== undefined
-        const demo = p.demo && p.features.slice(0, 3).includes(f)
+        const demo = builtInExample(p, f)
         if (reposition && (!inside(a.box) || demo)) throw Error('시안 위치를 다시 확인하세요.')
         const previous = score(f)
         saveEffort(f, a, demo)
@@ -1000,7 +1059,7 @@ export class Projects {
         if (reposition) {
           f.box = [...a.box]
           if (a.layout) f.layout = layoutFor({ ...f, status: 'build', layout: a.layout }, s).layout
-          if (f.status === 'verified') f.status = 'stale'
+          needsRecheck(f, { passOnly: true })
         }
         this.proposals.delete(f.id)
         record(p, f, '단계별 진척과 배점 저장', {
@@ -1019,13 +1078,12 @@ export class Projects {
         if (!trim(a.text)) throw Error('기록할 내용을 입력하세요.')
         this.proposals.delete(f.id)
         f.plan = [f.plan, trim(a.text)].filter(Boolean).join('\n')
-        if (f.status === 'verified') f.status = 'stale'
+        needsRecheck(f, { passOnly: true })
         if (f.status === 'plan' && !(p.demo && f === p.features[1])) advance(f, 'build')
         activity(p, f, '기획에 결정을 저장했어요.', trim(a.text))
         break
       case 'remove':
-        if (p.demo && p.features.slice(0, 3).includes(f))
-          throw Error('기본 예제 조건은 제외할 수 없어요.')
+        if (builtInExample(p, f)) throw Error('기본 예제 조건은 제외할 수 없어요.')
         this.proposals.delete(f.id)
         record(p, f, '목표에서 제외됨')
         ;(p.archived ??= []).push(f)
@@ -1035,7 +1093,7 @@ export class Projects {
       case 'restore': {
         const saved = row(p.archived || [], a.id)
         p.archived = p.archived.filter((x) => x.id !== saved.id)
-        if (saved.status === 'verified') saved.status = 'stale'
+        needsRecheck(saved, { passOnly: true })
         if (saved.implementation) saved.implementation.expired = true
         p.features.push(saved)
         select(p, saved.screen, saved.id)
@@ -1099,6 +1157,7 @@ export class Projects {
           delete page.pic
           delete page.error
         }
+        delete p.originDown
         // Preview settings requests one capture at the chosen size after switching origin.
         await this.refresh()
         break
@@ -1110,11 +1169,13 @@ export class Projects {
         }
         if (p.automation) await this.refresh(false, signal, true)
         else {
-          await this.preview.capture(p, s)
+          if (!(await checkServer(p, signal))) throw Error(unreachable(p.origin))
+          await this.preview.capture(p, s, signal)
           delete s.error
         }
         break
       case 'live':
+        if (!(await checkServer(p, signal))) throw Error(unreachable(p.origin))
         await this.preview.open(p, s, a.bounds)
         return {}
       case 'saveScene':
@@ -1132,22 +1193,33 @@ export class Projects {
       }
       case 'proof':
         if (!trim(a.note)) throw Error('확인한 결과를 작성하세요.')
-        if (a.id !== undefined && (a.id !== f.id || a.version !== f.version))
-          throw Error('조건이 바뀌었어요. 다시 확인하세요.')
-        const revision = scopeOf(p, f).key
-        await this.refresh()
-        if (a.pass && p.demo && p.features.slice(0, 3).includes(f))
-          throw Error('기본 예제는 실행 검사로 확인해 주세요.')
-        if (
-          (a.pass || a.id !== undefined) &&
-          (revision !== scopeOf(p, f).key || (a.scope && a.scope !== revision))
-        )
-          throw Error('확인하는 동안 연결 파일이 변경됐어요. 다시 분석한 뒤 동작을 확인하세요.')
-        if (a.pass && f.files.some((file) => !p.scan.files[file]))
-          throw Error('연결한 파일을 찾을 수 없어요. 기획 탭에서 파일 연결을 먼저 수정하세요.')
+        if (a.id !== undefined && a.id !== f.id) throw Error('조건이 바뀌었어요. 다시 확인하세요.')
+        await this.answered(p, f, {
+          pass: !!a.pass,
+          version: a.id === undefined ? undefined : a.version,
+          scope: a.scope,
+          bound: a.pass || a.id !== undefined,
+        })
         delete p.reviewSession
         proof(p, f, !!a.pass, trim(a.note), '직접 확인')
         break
+      case 'confirmPicture': {
+        // The answer is about the picture in the conversation, not the condition in focus.
+        const owner = row(p.features, a.id)
+        // A message can be kept under more than one condition of the same conversation.
+        const copies = [...p.features, ...p.screens]
+          .flatMap((x) => x.messages || [])
+          .flatMap((m) => m.shown || [])
+          .filter((x) => x.id === a.id && x.after.src === a.src && !x.answer)
+        const shown = copies.at(-1)
+        if (!shown) throw Error('결과 그림을 다시 확인하세요.')
+        await this.answered(p, owner, { pass: !!a.pass, version: shown.version, scope: shown.scope })
+        delete p.reviewSession
+        const seen = '결과 그림을 보고 ' + (a.pass ? '통과로 확인함' : '실패로 확인함')
+        proof(p, owner, !!a.pass, [seen, shown.checked].filter(Boolean).join(' · '), '직접 확인')
+        for (const x of copies) x.answer = a.pass ? 'pass' : 'fail'
+        break
+      }
       case 'decide':
         decide(p, f, a.kind)
         break
@@ -1186,18 +1258,13 @@ export class Projects {
         const changes = this.proposals.get(f.id)
         if (!changes || a.diffKey !== this.review(f.id).diffKey) throw Error('변경안을 다시 요청하세요.')
         const checks = this.chatChecks.get(changes)
-        if (
-          checks?.some(
-            (c) =>
-              !p.features.some(
-                (v) => v.id === c.id && v.condition === c.condition && v.check === c.check,
-              ),
-          )
-        )
+        if (checks?.some((c) => !p.features.some((v) => v.id === c.id && sameCondition(v, c))))
           throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
-        const revisions = a.keepConditions === true ? [] : this.revisions.get(changes) || []
+        const keep = a.keepConditions === true
+        const revisions = keep ? [] : this.revisions.get(changes) || []
         if (!revisable(p, revisions)) throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
         this.progress('검토한 코드를 저장하고 있어요')
+        const settled = new Set(p.features.filter((v) => v.status === 'verified').map((v) => v.id))
         const backup = this.changes.remember(
           p.id,
           f,
@@ -1216,10 +1283,14 @@ export class Projects {
         applyRevisions(p, revisions)
         for (const c of checks || []) {
           const revised = revisions.find((r) => r.id === c.id)
-          if (revised) Object.assign(c, revised.after)
+          if (revised) Object.assign(c, revised.after, c.revised)
         }
-        await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용')
+        const requested = applyRequested(p, this.requested.get(changes), changes, keep)
+        const earlier = { changes, settled, pictures: this.drawings.get(changes) }
+        this.changes.added(p.id, backup, requested.added)
+        await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용', signal)
         if (checks) {
+          checks.push(...requested.added)
           for (const c of checks) {
             const v = p.features.find((x) => x.id === c.id)
             if (!v || v === f || (!c.resolved && v.chatGroup !== f.chatGroup)) continue
@@ -1233,7 +1304,7 @@ export class Projects {
           delete f.messages.at(-1).links
           f.messages.at(-1).text = '검토한 변경안을 적용했어요.'
           this.persist()
-          await runChecks(this, checks, signal, f.messages, true)
+          await runChecks(this, checks, signal, f.messages, true, requested.list, earlier)
         }
         break
       }
@@ -1244,16 +1315,14 @@ export class Projects {
         for (const { feature, status, issues, effort } of entry.states) {
           const f = p.features.find((x) => x.id === feature)
           if (!f) continue
-          Object.assign(f, {
-            status: ['verified', 'failed', 'check'].includes(status) ? 'stale' : status,
-            issues: issues || [],
-            effort,
-          })
+          Object.assign(f, { status, issues: issues || [], effort })
+          needsRecheck(f)
           delete f.suggestion
         }
         if (target) select(p, target.screen, target.id)
         undoRevisions(p, entry.revisions)
-        await this.refresh(true, signal)
+        removeRequested(p, entry.added)
+        await this.refresh(true, signal, false)
         const files = entry.changes.map((c) => c.file)
         record(p, target, '적용한 코드 되돌리기', { files, note: files.join(', ') })
         const messages = target ? target.messages : (row(p.screens, p.selected).messages ??= [])

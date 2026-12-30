@@ -113,7 +113,12 @@ test('scene restoration only matches fingerprints from local exploration, even o
   savePortable(p)
   const q = projectFrom(p.root, p.scan)
   assert.ok(restorePortable(q))
-  assert.doesNotMatch(JSON.stringify(q.sharedScenes), /#peek|steps/)
+  // The list is there before anything runs, without the steps that led to it.
+  assert.deepEqual(
+    q.screens.map((x) => x.title),
+    p.screens.map((x) => x.title),
+  )
+  assert.doesNotMatch(JSON.stringify(q.screens), /#peek|steps/)
   const visited = []
   await rediscoverScenes(
     q,
@@ -141,7 +146,9 @@ test('scene restoration only matches fingerprints from local exploration, even o
     },
     { progress() {} },
   )
-  assert.equal(alternate.screens.length, 1)
+  // A scene this Mac does not reach stays in the list, without a picture that is not its own.
+  assert.equal(alternate.screens.length, 2)
+  assert.ok(alternate.screens[1].outdated && !alternate.screens[1].pic && !alternate.screens[1].steps)
 })
 
 test('modal overlay blocks code expectations on the covered page', async (t) => {

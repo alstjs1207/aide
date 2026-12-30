@@ -212,7 +212,7 @@ export function canvasWorkflow(live = false) {
         assert.deepEqual(await metrics(), ['100%', '0%', '0%'])
       }
       assert.ok(read('index.html').includes('영수증 보기'))
-      await see('0 / 1 확인')
+      await see('0 / 1 통과')
       await save('applied')
       assert.deepEqual(await metrics(), ['100%', '0%', '0%'])
       await page.locator('.sfMeter.implemented').click()
@@ -236,7 +236,7 @@ export function canvasWorkflow(live = false) {
         .fill('영수증 보기 클릭 후 주문 금액 28,000원 표시 확인')
       await click('확인 결과 저장')
       await done()
-      await see('1 / 1 확인')
+      await see('1 / 1 통과')
       assert.equal((await state()).features[0].status, 'verified')
       assert.deepEqual(await metrics(), ['100%', '100%', '0%'])
       await save('verified')

@@ -2,8 +2,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { desktop } from './session.mjs'
 
-if (process.env.AIDE_LIVE_CANVAS !== '1')
-  throw Error('Explicit opt-in to a live AI request is required')
+if (process.env.AIDE_LIVE_CANVAS !== '1') throw Error('Explicit opt-in to a live AI request is required')
 const provider = process.env.AIDE_LIVE_PROVIDER === 'claude' ? 'Claude' : 'Codex'
 desktop(
   'discover · real ' +

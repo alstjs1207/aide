@@ -5,6 +5,7 @@ import { applyChanges } from './agent.mjs'
 import { targetFor, destination, patchFor, validBox } from './image-target.mjs'
 import { loadPNG, remember, combine, referenceFor, decode } from './image-pixels.mjs'
 import { generatePNG } from './image-cli.mjs'
+import { redact } from './workspace.mjs'
 
 function getImage(s, key) {
   const image = s.images?.find((item) => item.id === key)
@@ -22,8 +23,10 @@ export async function createImage(repo, s, f, args, signal) {
   const p = repo.p
   if (repo.connections.provider !== 'codex')
     throw Error('이미지를 만들려면 설정에서 OpenAI를 선택하세요.')
-  const text = String(args.text || '').trim()
-  if (!text || text.length > 2400) throw Error('이미지 요청을 1~2,400자로 입력하세요.')
+  const written = String(args.text || '').trim()
+  if (!written || written.length > 2400) throw Error('이미지 요청을 1~2,400자로 입력하세요.')
+  // Only what the AI receives is kept, so the draft shows what was hidden.
+  const text = redact(written)
   const target = describeImage(repo.folder, p, s, args.anchor)
   if (target.token !== args.token) throw Error('이미지 또는 위치가 변경됐어요. 다시 선택하세요.')
   const parent = args.from ? getImage(s, args.from) : null
@@ -55,6 +58,7 @@ export async function createImage(repo, s, f, args, signal) {
     at: Date.now(),
     thread: p.activeThread,
     prompt: text,
+    ...(text !== written && { redacted: true }),
     reference: reference?.src || null,
     region: region || null,
     feature: f?.id || null,

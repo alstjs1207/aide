@@ -10,7 +10,7 @@ import {
   validWeights,
   applicableWeights,
 } from '../desktop/progress.mjs'
-import { useDesk, demoBase, Spin } from './ui'
+import { useDesk, demoBase, Spin, StopButton } from './ui'
 import { Position } from './Layout'
 
 export function StageProgress() {
@@ -243,11 +243,7 @@ export function StageProgress() {
           )}
         </button>
       )}
-      {busy.includes('진척 분석') && (
-        <button className="text" onClick={() => window.aide.request('stop')}>
-          분석 중지
-        </button>
-      )}
+      {busy.includes('진척 분석') && <StopButton>분석 중지</StopButton>}
       {edit && (
         <div className="phaseActions">
           <button className="text" onClick={reset} disabled={!!busy}>

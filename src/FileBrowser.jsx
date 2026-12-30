@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { ChevronRight, FileCode2, Folder, Files } from 'lucide-react'
-import { Dialog, useDesk } from './ui'
+import { Dialog, Nothing, useDesk } from './ui'
 import { codeTypes, fileType } from './graphModel.mjs'
 
 export function FileBrowser({ mod, close, choose }) {
@@ -68,7 +68,26 @@ export function FileBrowser({ mod, close, choose }) {
                 <ChevronRight size={12} />
               </button>
             ))}
-            {!results.length && <p>현재 조건에 맞는 파일이 없어요.</p>}
+            {!results.length &&
+              (all.length ? (
+                <Nothing
+                  label={query.trim() ? '검색어와 필터 지우기' : '필터 지우기'}
+                  act={() => {
+                    search('')
+                    filter('all')
+                    set(null)
+                  }}
+                >
+                  {query.trim() ? '‘' + query.trim() + '’와 일치하는 파일이 없어요. ' : ''}
+                  {selected !== null || mode !== 'all'
+                    ? '선택한 폴더나 참조 필터에 맞는 파일만 찾고 있어요.'
+                    : '파일 이름이나 폴더의 일부만 입력해 보세요.'}
+                </Nothing>
+              ) : (
+                <Nothing label="닫기" act={close}>
+                  분석한 파일이 없어요. 폴더에 소스를 추가한 뒤 다시 분석하세요.
+                </Nothing>
+              ))}
           </div>
         </div>
       </div>

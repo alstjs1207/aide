@@ -54,7 +54,7 @@ desktop(
     await page.locator('.treeRoot').click()
     await modal('이번 목표')
     await click('닫기', dialog)
-    await click('새 완료 조건')
+    await click('완료 조건 추가', page.locator('.tree'))
     await modal('완료 조건 추가')
     await click('닫기', dialog)
     await click('화면 열기')
@@ -76,7 +76,7 @@ desktop(
     write('specs/pay.test.js', '// unit test fixture')
     write('ui.js', '// TODO: 카드 연결\nexport const x=1')
     write('binary.js', Buffer.from([0, 1]))
-    await click('다시 분석')
+    await click('변경 사항 분석', page.locator('dialog'))
     await text('dialog .warn', '1개 건너뜀')
     await text('dialog', '목표 변경')
     for (const [label, pattern] of [

@@ -249,3 +249,39 @@ test('portable · legacy project records still restore and accept updates in pla
   assert.ok(restorePortable(restored))
   assert.equal(restored.goal, '수정한 목표')
 })
+
+test('portable · work size and excluded conditions come back, invalid sizes and older records are accepted', async (t) => {
+  const { p } = await setup(t, 3)
+  const [kept, sized, left] = p.features
+  sized.size = 5
+  left.size = 3
+  record(p, left, '목표에서 제외됨')
+  p.archived = [left]
+  p.features = [kept, sized]
+  savePortable(p)
+  const copy = projectFrom(p.root, await analyze(p.root))
+  assert.ok(restorePortable(copy))
+  assert.deepEqual(
+    copy.features.map((f) => [f.id, f.size]),
+    [
+      [kept.id, kept.size],
+      [sized.id, 5],
+    ],
+  )
+  assert.deepEqual(
+    copy.archived.map((f) => [
+      f.id,
+      f.size,
+      f.condition,
+      f.history.some((e) => e.label === '목표에서 제외됨'),
+    ]),
+    [[left.id, 3, left.condition, true]],
+  )
+  p.archived = []
+  sized.size = 4
+  savePortable(p)
+  const old = projectFrom(p.root, await analyze(p.root))
+  assert.ok(restorePortable(old))
+  assert.equal(old.archived, undefined)
+  assert.equal(old.features[1].size, undefined)
+})

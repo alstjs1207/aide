@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { fixture } from './fixtures.mjs'
 import { analyze, projectFrom, applyScan, safeName } from '../desktop/analyze.mjs'
 import { inventory, discoveryKey, decisions } from '../desktop/discovery.mjs'
-import { sourceEligible, reportFor } from '../desktop/evidence.mjs'
+import { reportFor } from '../desktop/evidence.mjs'
+import { sourceEligible } from '../desktop/condition-rules.mjs'
 import { geometry } from '../desktop/layout.mjs'
 
 test('scenes · portrait HTML in a Node project excludes QA views, non-product snippets and arbitrary text', async (t) => {

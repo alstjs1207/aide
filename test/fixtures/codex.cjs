@@ -77,7 +77,22 @@ if (role) {
   }
   if (scenario.latency) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, scenario.latency)
 }
-if (!role)
+// The plan is compared sentence by sentence next to the main analysis.
+const comparing = schema.properties.results
+if (comparing) {
+  const { requirements } = JSON.parse(raw.trim().split('\n').at(-1))
+  fs.appendFileSync(path.join(__dirname, 'compare.jsonl'), JSON.stringify({ raw }) + '\n')
+  const blank = { same: 0, title: '', actual: '', condition: '', check: '', evidence: '', note: '' }
+  scenario.answer = {
+    results: requirements.flatMap(({ number, text }) => {
+      const found = (scenario.compare || []).find((c) => text.includes(c.text))
+      if (found?.omit) return []
+      const { text: _, ...v } = found || {}
+      return [{ ...blank, number, verdict: 'unclear', ...v }]
+    }),
+  }
+}
+if (!role && !comparing)
   fs.writeFileSync(
     path.join(__dirname, 'request.json'),
     JSON.stringify({ args, raw, schema, cwd: process.cwd() }),

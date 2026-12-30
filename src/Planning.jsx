@@ -7,6 +7,55 @@ import './planning.css'
 const sections = ['서비스 기획', '기능 명세', '운영 정책', '의사결정 이력']
 const decisionLabel = '기획에 결정을 저장했어요.'
 
+// An empty section says how something gets here and opens the place where that starts.
+function Empty({ section, children }) {
+  const { p, busy, navigate, modalOpen, reviewDiscovery, toChat, focusMessage } = useDesk()
+  const locked = !!busy || p.offline
+  const [hint, label, open, needsFolder] = {
+    '서비스 기획': [
+      '이번 목표를 정하거나 .aide/planning 폴더에 Markdown 문서를 추가하면 여기에 표시돼요.',
+      '이번 목표 정하기',
+      () => navigate('projectGoal'),
+    ],
+    '기능 명세': [
+      '완료 조건을 추가하거나 AI 기능 분석을 실행하면 기능마다 조건과 상태를 볼 수 있어요.',
+      '완료 조건 추가',
+      () => {
+        navigate(null)
+        modalOpen('feature')
+      },
+    ],
+    '운영 정책': [
+      'AI 기능 분석이 코드에서 정책을 찾아요. .aide/policies 폴더에 Markdown 문서로 직접 등록할 수도 있어요.',
+      'AI 기능 분석',
+      reviewDiscovery,
+      true,
+    ],
+    '의사결정 이력': [
+      '대화에서 결정을 기록해 달라고 하거나 기획과 코드 불일치에서 맞는 쪽을 고르면 여기에 남아요.',
+      '대화로 이동',
+      () => {
+        navigate(null)
+        toChat()
+        focusMessage()
+      },
+    ],
+  }[section]
+  return (
+    <div className="planningEmpty">
+      <p>{children}</p>
+      <p className="hint">{hint}</p>
+      <button
+        type="button"
+        className="secondary"
+        disabled={needsFolder ? locked : !!busy}
+        onClick={open}
+      >
+        {label}
+      </button>
+    </div>
+  )
+}
 function Document({ document }) {
   return (
     <details className="planningDocument" data-place={'document:' + document.file}>
@@ -18,7 +67,8 @@ function Document({ document }) {
 }
 
 function FeatureTable({ features, documents }) {
-  if (!features.length && !documents.length) return <p>등록된 기능 명세가 없어요.</p>
+  if (!features.length && !documents.length)
+    return <Empty section="기능 명세">등록된 기능 명세가 없어요.</Empty>
   return (
     <table className="planningTable">
       <thead>
@@ -74,7 +124,8 @@ function DecisionTable({ features, documents, mismatches }) {
         })),
     )
     .sort((a, b) => b.at - a.at)
-  if (!history.length && !documents.length) return <p>기록한 의사결정이 없어요.</p>
+  if (!history.length && !documents.length)
+    return <Empty section="의사결정 이력">기록한 의사결정이 없어요.</Empty>
   return (
     <table className="planningTable">
       <thead>
@@ -211,7 +262,7 @@ export function Planning() {
                   </button>
                 )}
                 {!p.goal && !p.screenPlans?.some((n) => !n.sources) && !docs.planning.length && (
-                  <p>등록된 서비스 기획이 없어요.</p>
+                  <Empty section="서비스 기획">등록된 서비스 기획이 없어요.</Empty>
                 )}
               </div>
             )}
@@ -227,12 +278,13 @@ export function Planning() {
                       </li>
                     ))}
                   </ul>
-                ) : (
+                ) : policies.length ? (
                   <p>
-                    {policies.length
-                      ? '문서로 등록한 운영 정책은 없어요.'
-                      : '등록된 운영 정책이 없어요.'}
+                    문서로 등록한 운영 정책은 없어요. 코드에서 찾은 정책은 아래에 있어요. 직접 등록하려면
+                    .aide/policies 폴더에 Markdown 문서를 추가하세요.
                   </p>
+                ) : (
+                  <Empty section="운영 정책">등록된 운영 정책이 없어요.</Empty>
                 )}
                 <div className="planningCards">
                   {(policies.length > 0 || audit) && (

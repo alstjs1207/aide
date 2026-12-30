@@ -1,12 +1,14 @@
+import { enoughUnits, filesPresent, unitProves, unitVerdict } from './condition-rules.mjs'
 import { applyPolicies } from './policies.mjs'
 import { collectMismatches, mergeMismatches, openMismatches, repeats } from './mismatch.mjs'
-import { purpose, anchorFor } from './review.mjs'
+import { purpose, anchorFor, sharing } from './review.mjs'
 import { affected } from './impact.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { analyze, id, feature, record, proof, hash, applyScan, scopeOf } from './analyze.mjs'
 import { pin, sourceRange, observedControl } from './evidence.mjs'
+import { keptRequest, keptValues, missingSwitches } from './kept.mjs'
 import { destination, prototypeFor } from './prototype.mjs'
 import { canonical, samePlan } from './planned.mjs'
 import { layoutFor, occupiedFor, reconcileControl, navPosition, visibleControl } from './layout.mjs'
@@ -16,8 +18,10 @@ import { analyzeParts, projectSize } from './parts.mjs'
 import { coverage } from './partition.mjs'
 import { publicOrigin, probeList } from './public-check.mjs'
 import { inventory, checklistPlans } from './discovery.mjs'
+import { comparePlan } from './compare.mjs'
 import { account, label } from './providers.mjs'
 import { infer } from './agent.mjs'
+import { sideBySide } from './lanes.mjs'
 import { ensureSpecs } from './specs.mjs'
 import {
   identity,
@@ -65,8 +69,11 @@ export function holdTest(f, condition) {
 }
 export const caseOf = ({ file, digest, name, line, print }) => ({ file, digest, name, line, print })
 // What an isolated test cannot stand for: a success that needs an account, a server or a device.
-export const beyondUnit =
-  /로그인|인증|등록|공유|서버|다운로드|결제|외부|API|네트워크|클립보드|(?:^|\s)기기(?:에서|로|의|\s|$)/i
+export const beyondUnit = RegExp(
+  sharing +
+    '|로그인|인증|등록|서버|다운로드|결제|외부|API|네트워크|클립보드|(?:^|\\s)기기(?:에서|로|의|\\s|$)',
+  'i',
+)
 // A test edited together with the code keeps its name or, once renamed, its place in the file.
 function currentCases(p, cases) {
   return cases.map((c) => {
@@ -146,8 +153,8 @@ function discoveredRoutes(analysis, pages) {
 // Never replay instructions from the repository. Match titles only to screens
 // reached by this run of the local explorer, with no imported verification credit.
 export async function rediscoverScenes(p, preview, options) {
-  if (!p.sharedScenes?.length || p.origin || p.offline || !preview.probe) return
-  const known = new Map(p.sharedScenes.map((s) => [s.key, s]))
+  const known = new Map(p.screens.filter((s) => s.sceneKey).map((s) => [s.sceneKey, s]))
+  if (!known.size || p.origin || p.offline || !preview.probe) return
   const analysis = await explore(p, preview, options)
   const matches = analysis.views.flatMap((v) => {
     const saved = known.get(sceneKey(v.base.url, v.steps, v.meta))
@@ -163,15 +170,17 @@ export async function rediscoverScenes(p, preview, options) {
         ))
     )
       return []
-    return [{ ...saved, ref: v.ref }]
+    return [{ page: saved, view: v }]
   })
-  const pages = place(
-    p,
-    analysis.views.filter((v) => matches.some((m) => m.ref === v.ref)),
-    matches,
-  )
-  for (const saved of matches)
-    for (const f of p.features) if (saved.features.includes(f.id)) f.screen = pages.get(saved.ref).id
+  const pages = new Map()
+  for (const { page, view } of matches) {
+    page.steps = view.steps
+    page.auto = { base: view.base.id, state: view.meta.state }
+    page.pic = picture(view.meta, id())
+    delete page.outdated
+    delete page.error
+    pages.set(view.ref, page)
+  }
   p.localRoutes = discoveredRoutes(analysis, pages).map((r) => ({ ...r, current: true }))
 }
 // Preserve discovered first arrivals and resumes when a planner spends its
@@ -307,9 +316,18 @@ export function adopt(p, analysis, input, out, provider) {
   const differences = collectMismatches(p, input, out.mismatches || [], {
     provider,
     screenOf: (raw) => pages.get(raw.screen)?.id,
+    compared: input.compared?.items,
   })
+  if (input.compared) p.comparison = input.compared.comparison
   mergeMismatches(p, differences.items)
-  for (const raw of coverTransitions(analysis, out, input.limits?.features)) {
+  const described = coverTransitions(analysis, out, input.limits?.features)
+  const switches = input.kept ? missingSwitches(p, input.kept, described, input.ranges) : []
+  for (const { name, ...item } of switches) {
+    // It belongs to the screen that has the control.
+    const view = analysis.views.find((v) => v.meta.nodes?.some((n) => n.label?.includes(name)))
+    described.push({ ...item, screen: view?.ref || analysis.views[0]?.ref || '' })
+  }
+  for (const raw of described) {
     const title = clean(raw.title, 90),
       condition = clean(raw.condition, 800),
       check = clean(raw.check, 500)
@@ -387,14 +405,12 @@ export function adopt(p, analysis, input, out, provider) {
       !kind &&
       !external &&
       raw.support === 'direct' &&
-      units.length > 0 &&
-      units.length <= 4 &&
-      units.every(
-        (unit) =>
-          unit &&
-          !unit.mocked &&
-          unit.asserts &&
-          unit.imports.some((file) => sources.some((r) => r.file === file)),
+      enoughUnits(units) &&
+      units.every((unit) =>
+        unitProves(
+          unit,
+          sources.map((r) => r.file),
+        ),
       ) &&
       !beyondUnit.test(title + ' ' + condition)
     const files = [
@@ -600,23 +616,19 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
     if (pages.length || features.length || paths.length) jobs.push({ ...j, pages, features, paths })
   }
   untouched.push(...extras.filter((f) => !supplemental.includes(f)))
-  let index = 0,
-    count = 0
-  async function worker() {
-    while (index < jobs.length) {
-      checkStop(signal)
-      const j = jobs[index++]
-      progress('코드 재실행 및 검증 · ' + count + ' / ' + jobs.length)
+  await sideBySide(
+    jobs,
+    async (j, left) => {
+      progress('코드 재실행 및 검증 · 남은 검사 ' + left() + ' / ' + jobs.length)
       try {
         if (!j.base || (j.steps.length && p.origin)) throw Error('실행 환경이 달라졌어요.')
         j.meta = await preview.probe(p, j.base, j.steps, signal, true)
       } catch (err) {
         j.error = clean(err.message, 140)
       }
-      count++
-    }
-  }
-  await Promise.all([worker(), worker(), worker()])
+    },
+    signal,
+  )
   checkStop(signal)
   const units = supplemental.some((f) => f.supplement.kind === 'unit')
     ? await inspectTests(p, signal)
@@ -635,31 +647,14 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
             // Editing another test of the file does not change what this one proves.
             (x.digest === c.digest || (c.print && x.print === c.print)) &&
             x.name === c.name &&
-            !x.mocked &&
-            x.asserts &&
-            x.imports.some((k) => f.files.includes(k)),
+            unitProves(x, f.files),
         ),
       )
-      if (cases.length && cases.every((u) => u && ['pass', 'fail'].includes(u.status))) {
-        t.cases = cases.map(caseOf)
-        Object.assign(t, t.cases[0])
-        result = {
-          pass: cases.every((u) => u.status === 'pass'),
-          method: '격리 단위 테스트',
-          note: cases
-            .map(
-              (u) =>
-                u.file +
-                ' ' +
-                u.line +
-                '행 · ' +
-                u.name +
-                ' (' +
-                (u.status === 'pass' ? '통과' : '실패') +
-                ')',
-            )
-            .join(' / '),
-        }
+      const verdict = unitVerdict(cases)
+      if (verdict) {
+        t.cases = cases.map((u, i) => ({ ...t.cases?.[i], ...caseOf(u) }))
+        Object.assign(t, caseOf(cases[0]))
+        result = { ...verdict, method: '격리 단위 테스트' }
       }
     } else if (job?.meta) {
       const observed =
@@ -734,7 +729,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         continue
       }
       delete f.pendingReason
-      const pass = verdict.pass && f.files.every((k) => p.scan.files[k])
+      const pass = verdict.pass && filesPresent(p, f)
       if (pass) passed++
       else failed++
       delete t.example
@@ -751,7 +746,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
     }
   }
   for (const { f, result } of results) {
-    if (!result || !f.files.every((k) => p.scan.files[k])) {
+    if (!result || !filesPresent(p, f)) {
       waiting++
       f.pendingReason = '현재 실행 환경에서 추가 검사를 완료하지 못했어요. 검증 대기 중입니다.'
       if (f.proof) f.status = 'stale'
@@ -838,33 +833,61 @@ export async function automate(p, preview, { provider, progress, signal, online 
   ensureSpecs(p)
   await prepareModules(p, version)
   const size = projectSize(p)
-  const analysis = await explore(p, preview, { signal, progress, wide: !!size.parts })
-  progress('코드의 선택지별 수치와 조건을 화면에 연결하고 있어요')
-  const input = inventory(p, true, analysis.views)
-  progress('기존 테스트와 실행 화면을 대조하고 있어요')
-  input.units = await inspectTests(p, signal)
-  input.extra = []
-  const origin = online && publicOrigin(p)
-  const checked = new Set()
-  for (const view of analysis.views) {
-    const add = (x) => input.extra.push({ ...x, id: 'X' + (input.extra.length + 1), ref: view.ref })
-    if (view.meta.download) add(view.meta.download)
-    for (const path of view.meta.requests || []) {
-      if (!origin || checked.has(path) || checked.size >= 3) continue
-      checked.add(path)
-      progress('공개 API 응답과 로컬 목록을 대조하고 있어요')
-      const result = await probeList(p, preview, view, origin, path, signal)
-      if (result) add(result)
-    }
-  }
-  // Only the count goes to the source analyst. Specialists receive every plan in batches.
-  input.request.plannedUI = input.plans.length
-  input.request.unitTests = input.units.slice(0, 100).map(({ digest, print, ...unit }) => unit)
-  input.request.extraChecks = input.extra.map(({ id, kind, ref, count }) => ({ id, kind, ref, count }))
-  if (!input.request.snippets.length && !input.request.docs.length && !analysis.views.length)
-    throw Error('분석할 소스 또는 실행 화면이 필요해요.')
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-tour-'))
+  // Comparing the plan needs only the files, so it runs while the screens are explored.
+  const ended = new AbortController()
+  let waiting = false,
+    compareStep = ''
+  const comparing = comparePlan(p, {
+    provider,
+    data: temp,
+    signal: AbortSignal.any([signal, ended.signal]),
+    parts: size.parts,
+    onProgress(done, count) {
+      compareStep = ' · ' + done + ' / ' + count
+      if (waiting) progress('기획 문장을 하나씩 코드와 대조하고 있어요' + compareStep)
+    },
+  })
+  // A stopped or failed exploration must not leave an unhandled rejection behind.
+  comparing.catch(() => {})
   try {
+    const analysis = await explore(p, preview, { signal, progress, wide: !!size.parts })
+    progress('코드의 선택지별 수치와 조건을 화면에 연결하고 있어요')
+    const input = inventory(p, true, analysis.views)
+    progress('기존 테스트와 실행 화면을 대조하고 있어요')
+    input.units = await inspectTests(p, signal)
+    input.extra = []
+    const origin = online && publicOrigin(p)
+    const checked = new Set()
+    for (const view of analysis.views) {
+      const add = (x) => input.extra.push({ ...x, id: 'X' + (input.extra.length + 1), ref: view.ref })
+      if (view.meta.download) add(view.meta.download)
+      for (const path of view.meta.requests || []) {
+        if (!origin || checked.has(path) || checked.size >= 3) continue
+        checked.add(path)
+        progress('공개 API 응답과 로컬 목록을 대조하고 있어요')
+        const result = await probeList(p, preview, view, origin, path, signal)
+        if (result) add(result)
+      }
+    }
+    // Only the count goes to the source analyst. Specialists receive every plan in batches.
+    input.request.plannedUI = input.plans.length
+    input.request.unitTests = input.units.slice(0, 100).map(({ digest, print, lines, ...unit }) => unit)
+    input.request.extraChecks = input.extra.map(({ id, kind, ref, count }) => ({ id, kind, ref, count }))
+    if (!input.request.snippets.length && !input.request.docs.length && !analysis.views.length)
+      throw Error('분석할 소스 또는 실행 화면이 필요해요.')
+    waiting = true
+    progress('기획 문장을 하나씩 코드와 대조하고 있어요' + compareStep)
+    input.compared = await comparing
+    waiting = false
+    checkStop(signal)
+    input.kept = keptValues(p)
+    input.request.savedValues = keptRequest(input.kept)
+    input.request.knownMismatches = input.compared.items.map(({ planned, title, actual }) => ({
+      quote: planned,
+      title,
+      actual,
+    }))
     let result
     if (size.parts)
       result = await analyzeParts(p, size.parts, analysis, input, {
@@ -904,6 +927,8 @@ export async function automate(p, preview, { provider, progress, signal, online 
       throw Error('검증 중 파일이 바뀌었어요. 자동 설정을 다시 시작하세요.')
     progress('근거를 대조하고 진척률을 계산하고 있어요')
   } finally {
+    ended.abort()
+    await comparing.catch(() => {})
     fs.rmSync(temp, { recursive: true, force: true })
   }
 }

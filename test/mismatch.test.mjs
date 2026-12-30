@@ -240,3 +240,33 @@ test('mismatch · shared records restore decisions and reject malformed ones', a
   )
   assert.ok(fs.existsSync(file('source/.aide')))
 })
+test('shared records · screens, their conditions and the compared sentences come back without a run', async (t) => {
+  const { p, scan, decide, root } = await init(t)
+  await scan(answer([difference()]))
+  await decide('plan')
+  const base = p.screens[0]
+  const scene = { ...base, id: 'opened', title: '연체 목록', scene: true, auto: { base: base.id } }
+  p.screens.push(scene)
+  p.mismatches[0].screen = scene.id
+  p.features[0].screen = scene.id
+  p.features[0].effort = { weights: [5, 5, 40, 40, 5, 5] }
+  const { savePortable } = await import('../desktop/portable.mjs')
+  savePortable(p)
+  const fresh = projectFrom(root, await analyze(root))
+  assert.equal(restorePortable(fresh), true)
+  const titleOf = (project, id) => project.screens.find((s) => s.id === id)?.title
+  assert.deepEqual(
+    fresh.screens.map((s) => s.title),
+    p.screens.map((s) => s.title),
+  )
+  assert.equal(titleOf(fresh, fresh.mismatches[0].screen), '연체 목록')
+  assert.equal(titleOf(fresh, fresh.features[0].screen), '연체 목록')
+  assert.deepEqual(fresh.features[0].effort.weights, [5, 5, 40, 40, 5, 5])
+  assert.ok(p.comparison.items.length > 0)
+  const facts = ({ items, total, documents, at }) => ({ items, total, documents, at })
+  assert.deepEqual(facts(fresh.comparison), facts(p.comparison))
+  // Opening the record alone does not write it again.
+  const { head } = fresh.portable
+  savePortable(fresh)
+  assert.equal(fresh.portable.head, head)
+})

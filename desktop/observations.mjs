@@ -7,6 +7,7 @@ import { cleanObservation, observationFile } from './portable.mjs'
 import { save } from './store.mjs'
 import { pendingSpecs, predict, waitForSpec } from './specs.mjs'
 import { canTouch } from './runtime.mjs'
+import { sideBySide } from './lanes.mjs'
 
 const kind = 'aide-observations'
 const stamp = (value) => hash(JSON.stringify(value))
@@ -202,12 +203,10 @@ export class ObservationBook {
     }
     const jobs = [...queue.values()].sort((a, b) => b.priority - a.priority).slice(0, 24)
     const items = []
-    let next = 0,
-      done = 0
-    const worker = async () => {
-      while (next < jobs.length && !signal?.aborted) {
-        const { s, node, gesture } = jobs[next++]
-        progress?.('코드 명세와 실행 비교 · ' + done + ' / ' + jobs.length)
+    await sideBySide(
+      jobs,
+      async ({ s, node, gesture }, left) => {
+        progress?.('코드 명세와 실행 비교 · 남은 검사 ' + left() + ' / ' + jobs.length)
         try {
           const result = await preview.interaction(
             p,
@@ -223,10 +222,9 @@ export class ObservationBook {
         } catch (e) {
           if (signal?.aborted) throw e
         }
-        done++
-      }
-    }
-    await Promise.all([worker(), worker(), worker()])
+      },
+      signal,
+    )
     if (signal?.aborted) throw Error('자동 설정을 중단했어요.')
     if (!items.length) return
     if (version({ scan: await analyze(p.root) }) !== version(p) || signal?.aborted)
@@ -313,26 +311,30 @@ export class ObservationBook {
       jobs = []
     const scan = version(p)
     const pages = new Set(items.filter((i) => this.trusted.has(i.id)).map((i) => locate(p, i).s))
-    for (const s of pages) {
-      if (
-        !s?.outdated ||
-        (s.auto && p.automation) ||
-        s.kind !== 'html' ||
-        (s.scene && !Array.isArray(s.steps))
-      )
-        continue
-      if (signal?.aborted) return false
-      try {
-        const meta = await preview.probe(p, s, s.steps || [], signal, true)
-        if (signal?.aborted) return false
-        s.pic = picture(meta, id())
-        s.dependencies = meta.dependencies
-        delete s.outdated
-        delete s.error
-      } catch {
-        if (signal?.aborted) return false
-      }
-    }
+    const late = [...pages].filter(
+      (s) =>
+        s?.outdated &&
+        !(s.auto && p.automation) &&
+        s.kind === 'html' &&
+        (!s.scene || Array.isArray(s.steps)),
+    )
+    await sideBySide(
+      late,
+      async (s) => {
+        try {
+          const meta = await preview.probe(p, s, s.steps || [], signal, true)
+          if (signal?.aborted) return
+          s.pic = picture(meta, id())
+          s.dependencies = meta.dependencies
+          delete s.outdated
+          delete s.error
+        } catch {
+          /* The page stays outdated and its records wait for the next check. */
+        }
+      },
+      signal,
+    )
+    if (signal?.aborted) return false
     for (const [i, item] of items.entries()) {
       if (!this.trusted.has(item.id)) continue
       const { s, node } = locate(p, item)
@@ -344,42 +346,48 @@ export class ObservationBook {
       jobs.push({ s, node, i, item, files: files.length ? files : ['화면 영역'] })
     }
     if (!jobs.length) return false
-    const updated = []
-    for (const { s, node, i, item, files } of jobs) {
-      if (signal?.aborted) return false
-      progress?.('동작 재검증 · ' + item.label + ' · ' + (updated.length + 1) + ' / ' + jobs.length)
-      let result
-      if (
-        node &&
-        !s.outdated &&
-        !s.error &&
-        s.kind === 'html' &&
-        (!item.point || stamp(node.box) === stamp(item.box))
-      ) {
-        try {
-          result = await preview.interaction(
-            p,
-            s,
-            node,
-            signal || new AbortController().signal,
-            item.gesture,
-            item.point,
-          )
-        } catch {}
-      }
-      if (signal?.aborted) return false
-      if (result?.observed) {
-        if (!result.dependencies?.length) result.dependencies = impactScope(p, s)
-        items[i] = snapshot(p, s, node, item.gesture, item.point, result, item, files)
-      } else
-        items[i] = {
-          ...item,
-          attempt: scan,
-          missing: !!(!node || s.outdated || s.error),
-          error: result?.message || '요소를 다시 확인할 수 없어 이전 결과를 보존했어요.',
+    // The longest waits start first, so none is left running alone at the end.
+    const waits = new Map(
+      jobs.map((j) => [j, j.node ? waitForSpec(predict(p, j.s, j.node, j.item.gesture)) : 0]),
+    )
+    await sideBySide(
+      [...jobs].sort((a, b) => waits.get(b) - waits.get(a)),
+      async ({ s, node, i, item, files }, left) => {
+        progress?.('동작 재검증 · ' + item.label + ' · 남은 검사 ' + left() + ' / ' + jobs.length)
+        let result
+        if (
+          node &&
+          !s.outdated &&
+          !s.error &&
+          s.kind === 'html' &&
+          (!item.point || stamp(node.box) === stamp(item.box))
+        ) {
+          try {
+            result = await preview.interaction(
+              p,
+              s,
+              node,
+              signal || new AbortController().signal,
+              item.gesture,
+              item.point,
+            )
+          } catch {}
         }
-      updated.push(item.id)
-    }
+        if (signal?.aborted) return
+        if (result?.observed) {
+          if (!result.dependencies?.length) result.dependencies = impactScope(p, s)
+          items[i] = snapshot(p, s, node, item.gesture, item.point, result, item, files)
+        } else
+          items[i] = {
+            ...item,
+            attempt: scan,
+            missing: !!(!node || s.outdated || s.error),
+            error: result?.message || '요소를 다시 확인할 수 없어 이전 결과를 보존했어요.',
+          }
+      },
+      signal,
+    )
+    if (signal?.aborted) return false
     if (
       this.project !== p ||
       signal?.aborted ||
@@ -390,7 +398,7 @@ export class ObservationBook {
       return false
     const last = {
       at: Date.now(),
-      kept: this.trusted.size - updated.length,
+      kept: this.trusted.size - jobs.length,
       results: jobs.map(({ i, item, files }) => ({
         id: item.id,
         label: item.label,
@@ -398,6 +406,10 @@ export class ObservationBook {
         status: items[i].error ? 'pending' : items[i].changed ? 'changed' : 'checked',
       })),
     }
-    return this.commit(items, updated, last)
+    return this.commit(
+      items,
+      jobs.map((j) => j.item.id),
+      last,
+    )
   }
 }

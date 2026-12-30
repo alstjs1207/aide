@@ -323,3 +323,15 @@ pre {
 .heldTest button {
   margin-top: 10px;
 }
+.revisions details {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.revisions details summary {
+  cursor: pointer;
+}
+.revisions details pre {
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+}

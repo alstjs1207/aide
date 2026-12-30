@@ -32,8 +32,15 @@ const design = {
 }
 const trigger = { key: '#today', label: '오늘의 상품' }
 const tests = [
-  { kind: 'visible', number: 1, steps: [], ...trigger },
-  { kind: 'visible', number: 2, steps: [trigger], key: '#pick', label: '머그컵 추천' },
+  { kind: 'visible', number: 1, steps: [], ...trigger, covers: ['오늘의 상품 버튼이 보인다'] },
+  {
+    kind: 'visible',
+    number: 2,
+    steps: [trigger],
+    key: '#pick',
+    label: '머그컵 추천',
+    covers: ['오늘의 상품을 누르면 머그컵 추천 표시'],
+  },
 ]
 const source = '<meta charset="utf-8"><h1>작은 상점</h1>'
 const edits = [
@@ -287,5 +294,156 @@ desktop(
     assert.equal(await input.inputValue(), '')
     assert.equal(await named.count(), 0)
     assert.equal(await marks.count(), 0)
+  },
+)
+desktop(
+  'chat · each thing asked for gets its own verdict after the change is applied',
+  async ({ page, write, connect, cli, state, button, text }) => {
+    write(
+      'index.html',
+      '<meta charset="utf-8"><h1>작은 상점</h1><button id="open" onclick="document.getElementById(\'card\').hidden=false">기록 열기</button><p id="card" hidden>기록 카드</p>',
+    )
+    await connect()
+    const input = page.getByLabel('메시지', { exact: true })
+    const send = async (msg, data) => {
+      if (data)
+        cli.set({
+          answer: {
+            collection: 0,
+            position: 0,
+            target: 0,
+            reply: msg + ' 응답',
+            title: '기록 카드',
+            plan: '기록 제공',
+            layout,
+            criteria: [],
+            design,
+            edits: [],
+            tests: [],
+            remaining: false,
+            register: false,
+            ...data,
+          },
+        })
+      await input.fill(msg)
+      await input.press('Enter')
+      await page.locator('.talk .bubble').filter({ hasText: msg }).last().waitFor()
+      await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+      return state()
+    }
+    const open = { key: '#open', label: '기록 열기' }
+    const card = { title: '기록 카드', condition: '기록 열기를 누르면 기록 카드가 표시된다', check: '' }
+    await send('기록 조건 등록', { action: 'register', criteria: [card] })
+    await send('카드에 도달 단계와 봉지 수, 배경 음악을 넣어줘', {
+      action: 'implement',
+      edits: [
+        {
+          file: 'index.html',
+          find: '기록 카드</p>',
+          replace: '기록 카드</p><p id="bags" hidden>봉지 3개</p>',
+        },
+        {
+          file: 'index.html',
+          find: '.hidden=false"',
+          replace: ".hidden=false;document.getElementById('stage').hidden=false\"",
+        },
+        {
+          file: 'index.html',
+          find: '<p id="bags"',
+          replace: '<p id="stage" hidden>도달 2단계</p><p id="bags"',
+        },
+      ],
+      requested: [
+        {
+          number: 1,
+          title: '도달 단계',
+          condition: '기록 열기를 누르면 도달 2단계가 표시된다',
+          check: '',
+        },
+        { number: 0, title: '봉지 수', condition: '기록 열기를 누르면 봉지 3개가 표시된다', check: '' },
+        {
+          number: 0,
+          title: '배경 음악',
+          condition: '기록 카드에서 음악이 재생된다',
+          check: '소리를 듣는다',
+        },
+      ],
+      tests: [
+        {
+          kind: 'visible',
+          number: 1,
+          steps: [open],
+          key: '#card',
+          label: '기록 카드',
+          covers: [card.condition],
+        },
+        {
+          kind: 'visible',
+          number: -1,
+          steps: [open],
+          key: '#stage',
+          label: '도달 2단계',
+          covers: ['기록 열기를 누르면 도달 2단계가 표시된다'],
+        },
+        {
+          kind: 'visible',
+          number: -2,
+          steps: [open],
+          key: '#bags',
+          label: '봉지 3개',
+          covers: ['기록 열기를 누르면 봉지 3개가 표시된다'],
+        },
+      ],
+    })
+    const review = page.getByLabel('요청한 내용과 확인 방법')
+    await review.getByText('요청한 내용 3개').waitFor()
+    assert.equal(await review.getByText('적용한 뒤 화면에서 확인해요.').count(), 2)
+    assert.equal(await review.getByText('확인 필요로 남겨요').count(), 1)
+    const p = await send('적용해줘')
+    assert.deepEqual(
+      p.features.map((f) => [f.title, f.status]),
+      [
+        ['기록 카드', 'verified'],
+        ['도달 단계', 'verified'],
+        ['봉지 수', 'failed'],
+        ['배경 음악', 'check'],
+      ],
+    )
+    const told = p.features[0].messages.at(-1).text
+    assert.match(told, /통과 2 · 실패 1 · 확인 필요 1/)
+    assert.match(told, /✓ 도달 단계 · 통과 · 「기록 열기」 클릭 → #stage 「도달 2단계」 표시 확인/)
+    assert.match(told, /× 봉지 수 · 실패 · .*봉지 3개.*표시되지 않음/)
+    assert.match(told, /\? 배경 음악 · 확인 필요 · /)
+    assert.match(told, /함께 검사한 기존 조건\n✓ 기록 카드 · /)
+    // New wording is checked by what it says now.
+    const f = p.features[0]
+    const after = '기록 열기를 누르면 최고 기록이 표시된다'
+    await send('카드 이름을 최고 기록으로 바꿔줘', {
+      action: 'implement',
+      edits: [{ file: 'index.html', find: '기록 카드</p>', replace: '최고 기록</p>' }],
+      revisions: [{ number: 1, condition: after, check: '' }],
+      requested: [{ number: 1, title: '카드 이름 변경', condition: after, check: '' }],
+      tests: [
+        {
+          kind: 'visible',
+          number: -1,
+          steps: [open],
+          key: '#card',
+          label: '최고 기록',
+          covers: [after],
+        },
+      ],
+    })
+    const renamed = await send('적용해줘')
+    assert.equal(renamed.features.length, 4)
+    assert.equal(renamed.features[0].condition, after)
+    assert.equal(renamed.features[0].status, 'verified')
+    assert.match(renamed.features[0].messages.at(-1).text, /✓ 카드 이름 변경 · 통과 · .*최고 기록/)
+    assert.equal(renamed.focus, f.id)
+    // Settling a condition later shows what that later check looked at.
+    await text('.chatPending summary', '확인이 필요한 조건 1개')
+    await page.locator('.chatPending summary', { hasText: '확인이 필요한 조건 1개' }).click()
+    await button('1. 배경 음악 확인 방법 · 소리를 듣는다').click()
+    assert.equal((await state()).focus, p.features[3].id)
   },
 )

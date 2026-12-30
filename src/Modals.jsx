@@ -18,10 +18,12 @@ import {
   Dialog,
   IconBtn,
   Spin,
+  StopButton,
   stamp,
   states,
   displayProvider,
   displayHistory,
+  Nothing,
 } from './ui'
 
 import { EvidenceLedger } from './Evidence'
@@ -282,7 +284,7 @@ export function Goals({ onDone }) {
         }}
       >
         <Plus size={14} />
-        직접 조건 추가
+        완료 조건 추가
       </button>
       {!!p.archived?.length && <h4>제외한 조건</h4>}
       {p.archived?.map((q) => (
@@ -427,7 +429,7 @@ export function PreviewSettings() {
     </>
   )
 }
-const reviewed = { duplicate: '중복 제외', mismatch: '불일치로 정리', unsupported: '근거 부족' }
+const reviewed = { duplicate: '중복 제외', mismatch: '불일치로 정리', unsupported: '코드 근거 없음' }
 // What the automatic setup actually read, including what it had to leave out.
 function SourceCoverage() {
   const { p } = useDesk()
@@ -539,7 +541,7 @@ function Analytics() {
       ))}
       <div className="footer">
         <button className="secondary" onClick={() => refresh(false)}>
-          다시 분석
+          변경 사항 분석
         </button>
       </div>
     </>
@@ -582,7 +584,11 @@ function Find() {
           </span>
         </button>
       ))}
-      {!results.length && <p>검색 결과가 없어요.</p>}
+      {!results.length && (
+        <Nothing label="검색어 지우기" act={() => search('')}>
+          ‘{value.trim()}’와 일치하는 결과가 없어요. 다른 이름이나 경로로 찾아보세요.
+        </Nothing>
+      )}
       <button className="text" onClick={() => modalOpen('screen')}>
         <Plus size={15} />새 화면 추가
       </button>
@@ -729,10 +735,44 @@ export function RevisionList({ revisions }) {
     </section>
   )
 }
+const requestedBy = {
+  screen: '적용한 뒤 화면에서 확인해요.',
+  unit: '적용한 뒤 단위 테스트로 확인해요.',
+  picture: '적용한 뒤 결과 그림을 보여 드려요. 보고 통과나 실패를 골라 주세요.',
+  hand: '자동으로 확인할 방법이 없어 확인 필요로 남겨요.',
+}
+export function RequestedList({ requested }) {
+  return (
+    <section className="revisions" aria-label="요청한 내용과 확인 방법">
+      <h4>요청한 내용 {requested.length}개</h4>
+      {requested.map((r, i) => (
+        <div key={i}>
+          <b>{r.title}</b>
+          {r.condition && (
+            <p className={r.kind === 'new' ? 'added' : ''}>
+              {r.kind === 'new' ? '+ 새 조건 · ' : '완료 조건 · '}
+              {r.condition}
+            </p>
+          )}
+          <small>{r.kind === 'none' ? '확인할 조건을 만들지 못했어요.' : requestedBy[r.by]}</small>
+          {r.picture && (
+            <details>
+              <summary>그림을 그리는 코드</summary>
+              <pre>{r.picture}</pre>
+            </details>
+          )}
+        </div>
+      ))}
+      {!requested.length && <p>요청한 내용을 확인할 조건이 없어요. 적용하면 기존 조건만 검사해요.</p>}
+    </section>
+  )
+}
 function Diff() {
-  const { run, close, f, forecast, fileChanges, diffKey, revisions } = useDesk()
+  const { run, close, f, forecast, fileChanges, diffKey, revisions, requested } = useDesk()
   const [revise, setRevise] = useState(true)
-  if (!fileChanges) return <p>변경안이 없어요.</p>
+  if (!fileChanges)
+    return <p>변경안이 없어요. 대화에서 구현할 내용을 요청하면 여기에서 검토할 수 있어요.</p>
+  const added = requested?.some((r) => r.kind === 'new')
   return (
     <>
       <p>적용하면 프로젝트의 아래 파일이 바뀝니다. 원본이 달라지면 적용을 중단해요.</p>
@@ -746,12 +786,13 @@ function Diff() {
           </small>
         </div>
       )}
-      {revisions?.length > 0 && (
+      {requested && <RequestedList requested={requested} />}
+      {revisions?.length > 0 && <RevisionList revisions={revisions} />}
+      {(revisions?.length > 0 || added) && (
         <>
-          <RevisionList revisions={revisions} />
           <label className="reviseChoice">
             <input type="checkbox" checked={revise} onChange={(e) => setRevise(e.target.checked)} />
-            코드와 함께 완료 조건도 바꾸기
+            코드와 함께 완료 조건도 {added ? '추가하고 바꾸기' : '바꾸기'}
           </label>
         </>
       )}
@@ -798,7 +839,7 @@ function Diff() {
 }
 function Revert() {
   const { run, close, applied, notify } = useDesk()
-  if (!applied) return <p>되돌릴 적용 내역이 없어요.</p>
+  if (!applied) return <p>되돌릴 적용 내역이 없어요. 변경안을 적용한 뒤에 되돌릴 수 있어요.</p>
   return (
     <>
       <p>
@@ -893,7 +934,7 @@ export function Modals() {
         <div className={'feedback ' + (error ? 'bad' : '')} role="status">
           {error ? <TriangleAlert size={16} /> : <Spin />}
           {error || progress || busy}
-          {busy.includes('AI') && <button onClick={() => window.aide.request('stop')}>중지</button>}
+          {busy.includes('AI') && <StopButton className="" />}
         </div>
       )}
     </Dialog>

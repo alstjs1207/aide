@@ -13,7 +13,8 @@ import {
   MinusCircle,
   CircleX,
 } from 'lucide-react'
-import { useDesk, verdicts, stamp, demoBase, pos, forScreen, displayProvider } from './ui'
+import { useDesk, Nothing, verdicts, stamp, demoBase, pos, forScreen, displayProvider } from './ui'
+import { sourceEligible } from '../desktop/condition-rules.mjs'
 import { metrics, sizes, summarize } from '../desktop/progress.mjs'
 
 const icons = {
@@ -25,7 +26,7 @@ const icons = {
 }
 const explanation = {
   implemented:
-    'AI 또는 사용자가 연결한 구현 코드, 적용 후 확인된 새 요소, 통과한 동작 중 하나 이상이 있는 조건입니다.',
+    '‘구현 확인’은 구현한 근거는 있지만 아직 동작을 검증하지 않은 상태입니다. AI 또는 사용자가 연결한 구현 코드, 적용 후 확인된 새 요소, 통과한 동작 중 하나 이상이 있는 조건입니다.',
   verified: '현재 버전에서 직접 확인하거나 실행 검사에 통과한 조건입니다. 구현률에도 포함됩니다.',
   unknown: '근거가 없거나 이전 근거가 유효하지 않은 조건입니다. 미구현과 검증 실패는 따로 구분합니다.',
 }
@@ -125,10 +126,8 @@ function EvidenceEditor({ item, row, mode, cancel }) {
   const { run, busy, p } = useDesk()
   const code = mode === 'code',
     candidate = item.suggestion
-  const sources = [...new Set([...item.files, ...Object.keys(p.scan.files)])].filter(
-    (k) =>
-      ['code', 'server'].includes(p.scan.files[k]?.type) &&
-      !/\.json$|(?:^|\/)package\.|\.d\.ts$/i.test(k),
+  const sources = [...new Set([...item.files, ...Object.keys(p.scan.files)])].filter((k) =>
+    sourceEligible(p.scan, k),
   )
   const suggested = candidate && p.scan.files[candidate.file]?.hash === candidate.digest
   const [file, choose] = useState(suggested ? candidate.file : sources[0] || '')
@@ -326,7 +325,7 @@ function Detail({ item, row, metric }) {
               <p className="ledgerWarn">달라진 파일 · {row.changes.join(', ')}</p>
             )}
             {row.state === 'implemented' && (
-              <small>구현 근거만 집계했습니다. 동작 검증 대기 중입니다.</small>
+              <small>구현한 근거만 있습니다. 동작은 아직 검증하지 않았습니다.</small>
             )}
           </div>
           {proof && (
@@ -446,7 +445,7 @@ function Detail({ item, row, metric }) {
   )
 }
 export function EvidenceLedger() {
-  const { report: project, p, modal, busy, run } = useDesk()
+  const { report: project, p, modal, busy, run, modalOpen } = useDesk()
   const screen = p.screens.find((s) => s.id === modal.screen)
   const ids = modal.goalItems
     ? new Set(modal.goalItems)
@@ -462,7 +461,12 @@ export function EvidenceLedger() {
     .sort((a, b) => Number(b[metric]) - Number(a[metric]))
   const row = rows.find((r) => r.id === selected) || rows[0]
   const items = new Map(p.features.map((f) => [f.id, f]))
-  if (!row) return <p>먼저 완료 조건을 추가하세요.</p>
+  if (!row)
+    return (
+      <Nothing label="완료 조건 추가" act={() => modalOpen('feature')}>
+        판단할 완료 조건이 아직 없어요. 조건을 추가하면 구현과 검증 결과를 여기서 볼 수 있어요.
+      </Nothing>
+    )
   return (
     <div className="ledger">
       <div className="ledgerTabs">
@@ -523,7 +527,7 @@ export function EvidenceLedger() {
                   select(null)
                 }}
               >
-                {state === 'implemented' ? '구현 확인 · 검증 대기' : verdicts[state]} {count}
+                {verdicts[state]} {count}
               </button>
             )
           })}
@@ -568,7 +572,7 @@ export function EvidenceLedger() {
           disabled={!!busy}
         >
           <RotateCw size={13} />
-          다시 분석
+          변경 사항 분석
         </button>
       </div>
     </div>

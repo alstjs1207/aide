@@ -1,3 +1,5 @@
+import net from 'node:net'
+import { once } from 'node:events'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -359,6 +361,10 @@ test('changing preview origins does not leak captures or discard feature history
   assert.equal(f.status, 'stale')
   assert.equal(f.history[1].result.note, '입력과 결과 확인')
   assert.equal((await call('boot')).report.verified.value, 0)
+  const server = net.createServer().listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  await call('origin', { origin: 'http://127.0.0.1:' + server.address().port })
   await call('capture', { width: 390 })
   assert.deepEqual([one.pic.w, one.pic.h], [390, 794])
   await call('origin', { origin: '' })

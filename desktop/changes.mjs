@@ -1,5 +1,6 @@
 // Source snapshots for undo and proposals still under review. They stay in the
 // private app profile and never enter the shared project record.
+import { sameCondition } from './condition-rules.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { id, readText, safeName, sourcePath } from './analyze.mjs'
@@ -10,6 +11,10 @@ const validChange = (c) =>
   safeName(c?.file) && (c.before === null || typeof c.before === 'string') && typeof c.after === 'string'
 const valid = (v) => Array.isArray(v?.applied) && Array.isArray(v?.pending)
 const current = (root, file) => (fs.existsSync(path.join(root, file)) ? readText(root, file) : null)
+// The one rule for whether a change still fits the file it was written for, and whether the
+// file is still the one the change left behind.
+export const unchangedSince = (root, c) => current(root, c.file) === c.before
+export const stillApplied = (root, c) => current(root, c.file) === c.after
 const undoRequest =
   /^(?:방금\s*)?(?:적용(?:한|했던)?\s*)?(?:(?:코드|변경\s*(?:안|사항)?|수정\s*사항|구현)(?:을|를)?\s*)?(?:(?:다시\s*)?(?:되돌려|(?:원래대로|이전으로)\s*(?:돌려|되돌려|해))\s*(?:놔|놓아)?\s*(?:줘|주세요|줘요)?|적용\s*취소(?:해\s*(?:줘|주세요))?)[.!]*$/u
 export const undoes = (text) => undoRequest.test(text.trim())
@@ -44,12 +49,13 @@ export class ChangeBook {
   latest(key) {
     const entry = this.open(key).applied[0]
     if (!entry) return
-    const { changes, states, revisions, ...rest } = entry
+    const { changes, states, revisions, added, ...rest } = entry
     return { ...rest, files: changes.map((c) => c.file) }
   }
   // The conditions the last applied change implemented.
   recent(key) {
-    return (this.open(key).applied[0]?.states || []).map((s) => s.feature)
+    const { states = [], added = [] } = this.open(key).applied[0] || {}
+    return [...states.map((s) => s.feature), ...added.map((a) => a.id)]
   }
   // Called before the project files change. A failed apply removes its entry again.
   remember(key, f, changes, revisions = [], others = []) {
@@ -67,6 +73,11 @@ export class ChangeBook {
     this.write(key)
     return entry
   }
+  // Conditions that came with the change leave with it.
+  added(key, entry, list) {
+    entry.added = list.map(({ id, condition }) => ({ id, condition }))
+    this.write(key)
+  }
   forget(key, entry) {
     const data = this.open(key)
     data.applied = data.applied.filter((e) => e.id !== entry.id)
@@ -77,7 +88,7 @@ export class ChangeBook {
     if (!entry || entry.id !== key) throw Error('되돌릴 변경을 찾을 수 없어요.')
     if (!entry.changes.every(validChange)) throw Error('보관한 원본을 확인할 수 없어요.')
     for (const c of entry.changes)
-      if (current(p.root, c.file) !== c.after)
+      if (!stillApplied(p.root, c))
         throw Error('적용한 뒤 파일이 다시 바뀌어 되돌리지 않았어요. ' + c.file)
     const written = []
     const put = (c, text) => {
@@ -116,13 +127,12 @@ export class ChangeBook {
       const f = p.features.find((x) => x.id === entry.feature)
       return (
         f &&
-        f.condition === entry.condition &&
-        f.check === entry.check &&
+        sameCondition(f, entry) &&
         Array.isArray(entry.changes) &&
         entry.changes.length > 0 &&
         entry.changes.every((c) => {
           try {
-            return validChange(c) && current(p.root, c.file) === c.before
+            return validChange(c) && unchangedSince(p.root, c)
           } catch {
             return false
           }

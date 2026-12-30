@@ -138,3 +138,51 @@ desktop(
     assert.deepEqual(fs.readFileSync(file('tile.png')), swatch(255, 128, 0))
   },
 )
+
+desktop(
+  'images · a secret in the request reaches neither the AI nor the draft, and the panel says so',
+  async ({ page, write, connect, click, button, state, text, cli }) => {
+    write('index.html', productPage)
+    write('original.png', swatch(255, 255, 255))
+    await connect()
+    await click('영역 선택 헤드폰 상품 이미지')
+    await click('이미지')
+    const input = page.getByLabel('이미지 요청')
+    const notice = page.locator('.artNote', { hasText: '[비공개]로 바꿔 AI에 보냈어요' })
+    cli.set({ image: swatch(40, 120, 250).toString('base64') })
+    await input.fill('파란 배너')
+    await click('이미지 수정 요청')
+    await button('이미지 적용').waitFor()
+    assert.equal(await notice.count(), 0)
+    const values = [
+      'FakePw!Hunter42',
+      'FakePw!Hunter43',
+      'sk-' + 'proj-' + 'FAKE1234'.repeat(3),
+      'gh' + 'p_' + 'FAKEfake12'.repeat(3),
+      'FAKEKEYBODY1234567890',
+    ]
+    const [quoted, spoken, key, token, body] = values
+    const pem = ['BEGIN', 'END'].map((word) => '-----' + word + ' PRIVATE' + ' KEY-----')
+    await input.fill(
+      [
+        '초록 배너',
+        "password = '" + quoted + "'",
+        '비밀번호는 ' + spoken + '입니다',
+        '키는 ' + key,
+        '토큰 ' + token,
+        pem.join('\n' + body + '\n'),
+      ].join('\n'),
+    )
+    await click('이미지 수정 요청')
+    await button('이미지 기록 2').waitFor()
+    await notice.waitFor()
+    await text('.artPrompt', '초록 배너')
+    const sent = JSON.stringify(cli.last())
+    const kept = JSON.stringify(await state())
+    assert.match(sent, /초록 배너/)
+    for (const value of values) {
+      assert.ok(!sent.includes(value), value)
+      assert.ok(!kept.includes(value), value)
+    }
+  },
+)

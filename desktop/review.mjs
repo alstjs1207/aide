@@ -1,12 +1,19 @@
 // Shared by the local chat router and the canvas. No model-produced text can
 // attest a result. Only a user reply to the currently open check is eligible.
+// '공유 카드' names a thing the app draws. Only sharing itself leaves the app.
+export const sharing =
+  '공유(?!(?:할|용)?\\s?(?:카드|이미지|그림|사진|문구|텍스트|메시지|파일|PNG|화면|미리보기)(?!\\s?(?:보내|전송)))'
 export const purposes = {
   auth: [
     '계정 인증',
     '실제 계정으로 로그인 후 계정 정보를 확인하세요.',
     /로그인|본인 인증|회원가입|sign[ -]?in|log[ -]?in|OAuth/i,
   ],
-  share: ['기기 공유', '공유창에서 전달된 내용과 수신 결과를 확인하세요.', /공유|share/i],
+  share: [
+    '기기 공유',
+    '공유창에서 전달된 내용과 수신 결과를 확인하세요.',
+    RegExp(sharing + '|share', 'i'),
+  ],
   payment: ['결제 환경', '테스트 결제 환경에서 승인 결과를 확인하세요.', /결제|checkout|payment/i],
   write: [
     '서버 등록',
@@ -69,6 +76,14 @@ export function anchorFor(page, kind, key, title = '') {
 }
 export const sessionFor = (p, f) =>
   f && p.focus === f.id && p.reviewSession?.id === f.id ? p.reviewSession : null
+// Adding a condition is not a check of one that exists, even when a check is asked for next.
+// '랭킹 등록 검증해 줘' still names an existing condition.
+const registers = (text) =>
+  /(?:조건|항목|목표)\s*(?:으로|로|에)\s*(?:새로\s*)?(?:등록|저장|넣|올려|올리|만들)/.test(text) ||
+  /(?:새|신규)\s*(?:완료\s*)?조건/.test(text) ||
+  /(?:등록|저장)(?:하고|하고서|한\s*(?:뒤|후|다음)|해\s*(?:두고|놓고|서|주고))(?:에)?[\s,]*(?:나서\s*)?(?:바로\s*|이어서\s*|직접\s*)?(?:확인|검증|테스트|체크|실행)/.test(
+    text,
+  )
 export function reviewIntent(p, f, value) {
   if (p.demo) return
   const text = value.trim()
@@ -113,7 +128,8 @@ export function reviewIntent(p, f, value) {
     /(?:확인|검증|테스트|체크|실행)(?:해|해줘|해줘요|하자|해보자|해주세요|시작|할게|할래|진행해줘)?$/.test(
       simple,
     ) &&
-    !/[?？]|모두|전부|미검증|나머지|구현|수정|추가|취소|하지마|기획/.test(text)
+    !/[?？]|모두|전부|미검증|나머지|구현|수정|추가|취소|하지마|기획/.test(text) &&
+    !registers(text)
   ) {
     const available = p.features.filter((x) => reviewKind(x))
     const named = available.filter((x) =>

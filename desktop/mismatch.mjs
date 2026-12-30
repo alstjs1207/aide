@@ -1,4 +1,5 @@
-import { hash, id, readText, record, relocate } from './analyze.mjs'
+import { hash, id, needsRecheck, readText, record, relocate } from './analyze.mjs'
+import { choiceBlocked } from './mismatch-rules.mjs'
 import { recordImplementation, sourceRange } from './evidence.mjs'
 import { canonical } from './planned.mjs'
 import { secret } from './discovery.mjs'
@@ -13,12 +14,13 @@ const clean = (value, max) =>
     .trim()
     .replace(/\s+/g, ' ')
     .slice(0, max)
-const plain = (line) =>
+export const plain = (line) =>
   line
     .replace(/^\s*(?:[-*+>]|\d+[.)]|#{1,6})\s+/, '')
     .replace(/[`*_~]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+export const sentences = (body) => body.split(/(?<=[.!?。])\s+/)
 const pendingItem = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]/
 
 // The model must cite text it was shown. Keep the whole sentence, so a later
@@ -42,7 +44,7 @@ export function locate(plans, quote) {
         // A match past the first line belongs to a later, tighter group.
         if (at < 0 || (span > 1 && at > parts[0].length)) continue
         let start = 0
-        for (const part of body.split(/(?<=[.!?。])\s+/)) {
+        for (const part of sentences(body)) {
           if (at < start + part.length) {
             const planned =
               at + wanted.length <= start + part.length ? part : body.slice(start, at + wanted.length)
@@ -52,73 +54,137 @@ export function locate(plans, quote) {
         }
       }
 }
-const keyOf = (found) => hash(found.file + '\n' + canonical(found.planned))
+export const keyFor = (found) => hash(found.file + '\n' + canonical(found.planned))
 
-// Everything is checked against the current files before it reaches the project.
-export function collectMismatches(p, input, raws, { provider, screenOf, existingOf = () => null }) {
-  const items = []
+// Cited code counts only while it is what the current files say.
+export function sourcesFor(p, ranges, evidence) {
+  const refs = [...new Set(String(evidence || '').split(/[,\s]+/))].filter(Boolean)
+  if (refs.length > 6) return []
+  return refs.flatMap((ref) => {
+    const range = ranges.get(ref)
+    if (!range) return []
+    try {
+      const { file, start, end, digest, quote, valid } = sourceRange(p, range)
+      return valid ? [{ file, start, end, digest, print: hash(quote) }] : []
+    } catch {
+      /* The file changed while the answer was being prepared. */
+      return []
+    }
+  })
+}
+export function mismatchFrom(p, { raw, doc, sources, provider, screen, existing }) {
+  const title = clean(raw.title, 90),
+    actual = clean(raw.actual, 600),
+    condition = clean(raw.condition, 800),
+    check = clean(raw.check, 500)
+  if (
+    !doc ||
+    !sources.length ||
+    !canonical(title) ||
+    !canonical(actual) ||
+    !canonical(condition) ||
+    !check ||
+    secret.test([title, actual, condition, check, doc.planned].join('\n'))
+  )
+    return
+  const { file, line, digest, planned } = doc
+  return {
+    id: id(),
+    key: keyFor(doc),
+    state: 'open',
+    at: Date.now(),
+    provider,
+    title,
+    planned,
+    doc: { file, line, digest },
+    actual,
+    condition,
+    check,
+    screen: screen || p.screens[0].id,
+    existing: existing || null,
+    sources,
+  }
+}
+const keysOf = (m) => [m.key, ...(m.also || []).map((x) => x.key)]
+
+// Everything is checked against the current files before it reaches the project. What the
+// sentence-by-sentence comparison found comes first; the analysis can only add to it.
+export function collectMismatches(
+  p,
+  input,
+  raws,
+  { provider, screenOf, existingOf = () => null, compared = [] },
+) {
+  const items = [...compared]
   let skipped = 0
   for (const raw of raws.slice(0, input.limits?.mismatches || 24)) {
     const doc = locate(input.planDocs || [], raw.quote)
-    const refs = [...new Set(String(raw.evidence || '').split(/[,\s]+/))].filter(Boolean)
-    const sources = []
-    if (refs.length <= 6)
-      for (const ref of refs) {
-        const range = input.ranges.get(ref)
-        if (!range) continue
-        try {
-          const { file, start, end, digest, quote, valid } = sourceRange(p, range)
-          if (valid) sources.push({ file, start, end, digest, print: hash(quote) })
-        } catch {
-          /* The file changed while the answer was being prepared. */
-        }
-      }
-    const title = clean(raw.title, 90),
-      actual = clean(raw.actual, 600),
-      condition = clean(raw.condition, 800),
-      check = clean(raw.check, 500)
-    if (
-      !doc ||
-      !sources.length ||
-      !canonical(title) ||
-      !canonical(actual) ||
-      !canonical(condition) ||
-      !check ||
-      secret.test([title, actual, condition, check, doc.planned].join('\n'))
-    ) {
+    const sources = sourcesFor(p, input.ranges, raw.evidence)
+    const screen = screenOf(raw)
+    const m = mismatchFrom(p, { raw, doc, sources, provider, screen, existing: existingOf(raw) })
+    if (!m) {
       skipped++
       continue
     }
-    const { planned, ...position } = doc
-    const key = keyOf(doc)
-    const same = items.find((m) => m.key === key)
-    if (same) {
-      // One sentence can promise two things. Keep both differences on one card.
-      if (!same.actual.includes(actual)) same.actual = clean(same.actual + ' ' + actual, 1200)
-      if (!same.condition.includes(condition))
-        same.condition = clean(same.condition + ' ' + condition, 800)
-      for (const s of sources)
-        if (!same.sources.some((x) => x.file === s.file && x.start === s.start)) same.sources.push(s)
+    const known = compared.find(
+      (x) => keysOf(x).includes(m.key) || canonical(x.title) === canonical(m.title),
+    )
+    if (known) {
+      // The analysis saw the running screens, which the comparison did not.
+      if (screen) known.screen = screen
+      known.existing ||= m.existing
       continue
     }
-    items.push({
-      id: id(),
-      key,
-      state: 'open',
-      at: Date.now(),
-      provider,
-      title,
-      planned,
-      doc: position,
-      actual,
-      condition,
-      check,
-      screen: screenOf(raw) || p.screens[0].id,
-      existing: existingOf(raw) || null,
-      sources,
-    })
+    const same = items.find((x) => x.key === m.key)
+    if (!same) {
+      items.push(m)
+      continue
+    }
+    // One sentence can promise two things. Keep both differences on one card.
+    if (!same.actual.includes(m.actual)) same.actual = clean(same.actual + ' ' + m.actual, 1200)
+    if (!same.condition.includes(m.condition))
+      same.condition = clean(same.condition + ' ' + m.condition, 800)
+    for (const s of sources)
+      if (!same.sources.some((x) => x.file === s.file && x.start === s.start)) same.sources.push(s)
   }
   return { items, skipped }
+}
+// The user can report a difference the comparison did not find. The plan has to say it; the
+// code is cited only when the comparison already linked the sentence to it.
+export function addMismatch(p, a, plans) {
+  const doc = locate(plans, a.quote)
+  if (!doc) throw Error('기획 문서에서 이 문장을 찾지 못했어요. 문서에 적힌 그대로 붙여 넣으세요.')
+  const actual = clean(a.actual, 600)
+  const condition = clean(a.condition, 800) || clean(doc.planned, 800)
+  if (!canonical(actual)) throw Error('현재 어떻게 동작하는지 적어 주세요.')
+  if (canonical(actual) === canonical(condition))
+    throw Error('현재 동작과 기획대로 완성된 모습이 같아요. 다른 점을 적어 주세요.')
+  if (secret.test([actual, condition, doc.planned].join('\n')))
+    throw Error('비밀번호나 인증 키로 보이는 값을 빼고 적어 주세요.')
+  const key = keyFor(doc)
+  const old = (p.mismatches || []).find((m) => keysOf(m).includes(key))
+  if (old) throw Error('이미 목록에 있는 기획 문장이에요. ‘' + old.title + '’ 항목을 확인하세요.')
+  const row = p.comparison?.items.find((x) => x.key === key)
+  const { file, line, digest, planned } = doc
+  const m = {
+    id: id(),
+    key,
+    state: 'open',
+    at: Date.now(),
+    manual: true,
+    title: clean(a.title, 90) || clean(planned, 60),
+    planned,
+    doc: { file, line, digest },
+    actual,
+    condition,
+    check: clean(a.check, 500) || '기획대로 동작하는지 확인: ' + condition.slice(0, 460),
+    screen: p.screens.find((s) => s.id === a.screen)?.id || p.selected || p.screens[0].id,
+    existing: null,
+    sources: (row?.sources || []).filter((s) => p.scan.files[s.file] && relocate(p, s)),
+  }
+  p.mismatches = [m, ...(p.mismatches || [])].slice(0, 80)
+  record(p, null, '기획 불일치 직접 추가 · ' + m.title)
+  return m
 }
 // The description of current behavior belongs to the mismatch, not to a second,
 // passing-looking condition with the same meaning.
@@ -132,9 +198,11 @@ export const repeats = (items, { title, condition }) =>
 
 export function mergeMismatches(p, found) {
   const kept = []
-  const fresh = new Map(found.map((m) => [m.key, m]))
+  const fresh = new Set(found)
   for (const m of p.mismatches || []) {
-    const next = fresh.get(m.key)
+    const keys = keysOf(m)
+    // The same cause can be reported under another sentence of the plan next time.
+    const next = [...fresh].find((x) => keysOf(x).some((key) => keys.includes(key)))
     if (m.state !== 'open') {
       // A decision holds while the condition it made, or the code it accepted, is there.
       const answered =
@@ -143,14 +211,14 @@ export function mergeMismatches(p, found) {
           : m.sources.every((s) => p.scan.files[s.file] && relocate(p, s))
       if (answered || !next) {
         kept.push(m)
-        fresh.delete(m.key)
+        fresh.delete(next)
       }
     } else if (next) {
       kept.push({ ...next, id: m.id, at: m.at })
-      fresh.delete(m.key)
+      fresh.delete(next)
     } else if (!m.stale) kept.push(m) // One missing answer is not proof of a fix.
   }
-  p.mismatches = [...kept, ...fresh.values()].slice(0, 80)
+  p.mismatches = [...kept, ...fresh].slice(0, 80)
 }
 
 // Unrelated edits only move a citation. An edited sentence or code block means
@@ -179,6 +247,16 @@ export function syncMismatches(p) {
     if (stale) m.stale = stale
     else delete m.stale
   }
+  // Which sentence was compared with which code is a record of that moment.
+  if (p.comparison?.items.length) {
+    const names = [
+      ...p.comparison.documents,
+      ...p.comparison.items.flatMap((x) => x.sources.map((s) => s.file)),
+    ]
+    const now = hash(JSON.stringify([...new Set(names)].sort().map((k) => p.scan.files[k]?.hash || '')))
+    p.comparison.files ??= now
+    p.comparison.outdated = p.comparison.files !== now
+  }
 }
 export const citation = (m) => '‘' + m.planned + '’ (' + m.doc.file + ' ' + m.doc.line + '행)'
 
@@ -192,17 +270,15 @@ export function resolveMismatch(p, a, { add, select }) {
   const m = (p.mismatches || []).find((x) => x.id === a.id)
   if (!m) throw Error('불일치 항목을 찾을 수 없어요. 다시 분석하세요.')
   if (a.choice === 'reopen') return reopen(p, m)
-  if (m.state !== 'open') throw Error('이미 처리한 불일치예요.')
+  const blocked = choiceBlocked(m, a.choice)
+  if (blocked) throw Error(blocked)
   if (a.choice === 'dismiss') {
     m.state = 'dismissed'
     m.decidedAt = Date.now()
     record(p, null, '기획 불일치 제외 · ' + m.title)
     return m
   }
-  if (!['plan', 'code'].includes(a.choice)) throw Error('기획과 코드 중 맞는 쪽을 선택하세요.')
   const planned = a.choice === 'plan'
-  if (m.stale === 'doc' || (m.stale && !planned))
-    throw Error('비교한 기획이나 코드가 바뀌었어요. 다시 분석한 뒤 선택하세요.')
   const condition = planned ? m.condition : m.actual
   const check = planned ? m.check : '현재 동작을 재현해 다음 결과를 확인: ' + m.actual.slice(0, 460)
   const plan =
@@ -230,14 +306,14 @@ export function resolveMismatch(p, a, { add, select }) {
     drop(f)
     Object.assign(f, { condition, check, plan: [note, plan].filter(Boolean).join('\n').slice(0, 4000) })
     f.files = [...new Set([...f.files, ...m.sources.map((s) => s.file)])]
-    if (['verified', 'failed', 'check'].includes(f.status)) f.status = 'stale'
+    needsRecheck(f)
   }
   record(p, f, planned ? '기획을 기준으로 결정' : '코드를 기준으로 결정', {
     note: citation(m) + ' · 현재 코드: ' + m.actual,
   })
   if (f !== same && !m.stale) {
     if (planned) recordImplementation(p, f, { kind: 'missing', note: '기획과 다르게 동작: ' + m.actual })
-    else {
+    else if (m.sources.length) {
       const { file, start, end, digest } = m.sources[0]
       recordImplementation(p, f, { kind: 'code', file, start, end, digest, note: m.actual })
     }
@@ -259,7 +335,7 @@ function reopen(p, m) {
     } else {
       drop(f)
       Object.assign(f, m.previous)
-      if (['verified', 'failed', 'check'].includes(f.status)) f.status = 'stale'
+      needsRecheck(f)
       record(p, f, '기준 결정 취소')
     }
   }

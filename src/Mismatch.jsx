@@ -1,5 +1,6 @@
-import React from 'react'
-import { ArrowRight, BookOpen, Check, Code2, GitCompareArrows, RotateCw } from 'lucide-react'
+import React, { useState } from 'react'
+import { ArrowRight, BookOpen, Check, Code2, GitCompareArrows, Plus, RotateCw } from 'lucide-react'
+import { choiceBlocked } from '../desktop/mismatch-rules.mjs'
 import { useDesk, stamp } from './ui'
 import { useLines, Excerpt } from './Evidence'
 import './mismatch.css'
@@ -15,11 +16,12 @@ const lines = ({ file, start, end }) => file + ' ' + start + (start === end ? ''
 export function MismatchNav() {
   const { p, busy, navigate } = useDesk()
   const count = pendingMismatches(p).length
-  if (!count || p.demo) return null
+  // No difference is a result too. It opens what was compared.
+  if ((!count && !p.comparison) || p.demo) return null
   return (
     <button
-      className="reviewNav mismatchNav"
-      title="기획과 코드 중 맞는 쪽을 선택하세요"
+      className={count ? 'reviewNav mismatchNav' : 'compareNav'}
+      title={count ? '기획과 코드 중 맞는 쪽을 선택하세요' : '비교한 기획 문장과 결과를 확인하세요'}
       disabled={!!busy}
       onClick={() => navigate('mismatches')}
     >
@@ -74,13 +76,30 @@ function Card({ m }) {
           <small>
             {m.doc.file} {m.doc.line}행
           </small>
+          {m.also?.length > 0 && (
+            <details>
+              <summary>같은 이유로 다른 기획 문장 {m.also.length}개</summary>
+              <ul>
+                {m.also.map((x) => (
+                  <li key={x.key}>
+                    {x.planned}{' '}
+                    <small>
+                      {x.file} {x.line}행
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </section>
         <section aria-label="현재 코드">
           <h3>
             <Code2 size={15} /> 현재 코드
           </h3>
           <p>{m.actual}</p>
-          {m.stale ? (
+          {!m.sources.length ? (
+            <small>직접 추가한 항목이에요. 연결한 근거 코드가 없어요.</small>
+          ) : m.stale ? (
             <small>{m.sources.map(lines).join(' · ')}</small>
           ) : (
             <details>
@@ -96,7 +115,7 @@ function Card({ m }) {
         <div>
           <button
             className="primary"
-            disabled={locked || m.stale === 'doc'}
+            disabled={locked || !!choiceBlocked(m, 'plan')}
             onClick={() => choose('plan', '기획 기준으로 완료 조건을 저장했어요.')}
           >
             <Check size={15} /> 기획이 맞아요
@@ -111,7 +130,7 @@ function Card({ m }) {
         <div>
           <button
             className="secondary"
-            disabled={locked || !!m.stale}
+            disabled={locked || !!choiceBlocked(m, 'code')}
             onClick={() => choose('code', '현재 코드 기준으로 완료 조건을 저장했어요.')}
           >
             <Check size={15} /> 코드가 맞아요
@@ -132,13 +151,150 @@ function Card({ m }) {
     </article>
   )
 }
+const results = [
+  ['differs', '기획과 다름'],
+  ['missing', '구현을 찾지 못함'],
+  ['unclear', '코드만으로 확인하지 못함'],
+  ['match', '기획과 같음'],
+  ['skip', '동작을 말하지 않는 문장'],
+]
+function AddForm({ start, close }) {
+  const { busy, run, notify } = useDesk()
+  const [form, setForm] = useState({
+    quote: start?.text || '',
+    actual: start?.note || '',
+    condition: '',
+  })
+  const field = (key) => ({
+    value: form[key],
+    disabled: !!busy,
+    onChange: (e) => setForm({ ...form, [key]: e.target.value }),
+  })
+  return (
+    <form
+      className="mismatchAdd"
+      aria-label="불일치 직접 추가"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (await run('addMismatch', form, '불일치를 추가하는 중')) {
+          notify('불일치를 추가했어요. 맞는 쪽을 선택하세요.')
+          close()
+        }
+      }}
+    >
+      <label>
+        기획 문장
+        <textarea
+          required
+          autoFocus={!start}
+          maxLength={400}
+          rows={2}
+          placeholder="기획 문서에 적힌 문장을 그대로 붙여 넣으세요"
+          {...field('quote')}
+        />
+      </label>
+      <label>
+        현재 동작
+        <textarea
+          required
+          autoFocus={!!start}
+          maxLength={600}
+          rows={2}
+          placeholder="예) 카드에 단계 대신 점수만 보인다"
+          {...field('actual')}
+        />
+      </label>
+      <label>
+        기획대로 완성된 모습 (선택)
+        <textarea
+          maxLength={800}
+          rows={2}
+          placeholder="비워 두면 기획 문장을 완료 조건으로 써요"
+          {...field('condition')}
+        />
+      </label>
+      <div>
+        <button className="primary" disabled={!!busy || !form.quote.trim() || !form.actual.trim()}>
+          불일치 추가
+        </button>
+        <button type="button" className="quiet" disabled={!!busy} onClick={close}>
+          취소
+        </button>
+      </div>
+    </form>
+  )
+}
+// What was compared, sentence by sentence. Nothing left out looks like a match.
+function Comparison({ add }) {
+  const { p, busy } = useDesk()
+  const c = p.comparison
+  if (!c) return null
+  const left = c.total - c.items.length
+  const listed = new Set(
+    (p.mismatches || []).flatMap((m) => [m.key, ...(m.also || []).map((x) => x.key)]),
+  )
+  return (
+    <section className="comparison" aria-label="비교한 범위">
+      <h2>비교한 범위</h2>
+      {c.error ? (
+        <p role="alert">기획 문장을 코드와 대조하지 못했어요. {c.error}</p>
+      ) : !c.total ? (
+        <p>
+          비교할 기획 문장을 찾지 못했어요. README나 docs, specs, openspec 폴더의 기획 문서에 요구사항을
+          적은 뒤 다시 분석하세요.
+        </p>
+      ) : (
+        <p>
+          문서 {c.documents.length}개의 기획 문장 {c.total}개 중 {c.items.length}개를 코드와 비교했어요 ·{' '}
+          {stamp(c.at)}
+          {left > 0 && <b> {left}개는 비교하지 못했어요.</b>}
+          {c.outdated && <b> 그 뒤 문서나 코드가 바뀌었어요. 다시 분석해 주세요.</b>}
+        </p>
+      )}
+      {results.map(([key, title]) => {
+        const rows = c.items.filter((x) => x.verdict === key)
+        if (!rows.length) return null
+        return (
+          <details key={key}>
+            <summary>
+              {title} <b>{rows.length}</b>
+            </summary>
+            <ul>
+              {rows.map((x) => (
+                <li key={x.key}>
+                  <span>
+                    {x.text}
+                    <small>
+                      {x.file} {x.line}행{x.note && ' · ' + x.note}
+                    </small>
+                  </span>
+                  {key !== 'skip' && !listed.has(x.key) && (
+                    <button
+                      className="quiet"
+                      disabled={!!busy || p.offline}
+                      aria-label={'불일치로 추가 · ' + x.text.slice(0, 60)}
+                      onClick={() => add(x)}
+                    >
+                      불일치로 추가
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )
+      })}
+    </section>
+  )
+}
 export function Mismatches() {
-  const { p, busy, run, pick, notify, navigate, analyzeProject } = useDesk()
+  const { p, busy, run, pick, notify, navigate, analyzeProject, focusMessage } = useDesk()
   const open = pendingMismatches(p)
   const done = (p.mismatches || [])
     .filter((m) => m.state !== 'open')
     .sort((a, b) => b.decidedAt - a.decidedAt)
   const locked = !!busy || p.offline
+  const [adding, setAdding] = useState(null)
   const analyze = async () => {
     const result = await analyzeProject(true)
     if (result)
@@ -154,15 +310,31 @@ export function Mismatches() {
         <p>
           {open.length
             ? '맞는 쪽을 선택하면 완료 조건으로 저장합니다. 선택하기 전에는 진척률에 반영하지 않아요.'
-            : '선택을 기다리는 불일치가 없어요.'}
+            : '선택을 기다리는 불일치가 없어요. 비교한 범위를 확인하고, 빠진 것이 있으면 직접 추가하세요.'}
         </p>
+        <button className="secondary" disabled={locked} onClick={() => setAdding({})}>
+          <Plus size={14} /> 직접 추가
+        </button>
         <button className="secondary" disabled={locked} onClick={analyze}>
-          <RotateCw size={14} /> 다시 분석
+          <RotateCw size={14} /> AI로 다시 분석
         </button>
       </div>
+      {adding && (
+        <AddForm
+          key={adding.key || 'new'}
+          start={adding.key ? adding : null}
+          close={() => setAdding(null)}
+        />
+      )}
       {open.map((m) => (
         <Card key={m.id} m={m} />
       ))}
+      <Comparison
+        add={(x) => {
+          setAdding(x)
+          document.querySelector('.configPage')?.scrollTo(0, 0)
+        }}
+      />
       {!!done.length && (
         <section className="mismatchDone" aria-label="결정한 항목">
           <h2>결정한 항목 {done.length}</h2>
@@ -183,9 +355,10 @@ export function Mismatches() {
                     <button
                       className="quiet"
                       disabled={!!busy}
-                      onClick={() => {
+                      onClick={async () => {
                         navigate(null)
-                        pick(f.screen, f.id, true)
+                        await pick(f.screen, f.id, true)
+                        focusMessage()
                       }}
                     >
                       조건 보기 <ArrowRight size={14} />

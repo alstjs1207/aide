@@ -11,6 +11,7 @@ import { affected } from './impact.mjs'
 import { Projects } from './projects.mjs'
 import { Connections, loginCommand } from './providers.mjs'
 import { usage } from './usage.mjs'
+import { reachable } from './reach.mjs'
 import { cloneRepository, gitInfo, matchesRepo, repository, branchName } from './git.mjs'
 
 import { AgentPool } from './orchestrator.mjs'
@@ -82,7 +83,7 @@ function trackChanges() {
   watcher = null
   watched = root
   lastScan = Date.now()
-  dirtyAt = p?.automation && !p.automation.revision ? Date.now() : 0
+  dirtyAt = projects.unchecked || (p?.automation && !p.automation.revision) ? Date.now() : 0
   if (!root) return
   try {
     watcher = fs.watch(root, { recursive: true, persistent: false }, (event, name) => {
@@ -105,9 +106,11 @@ function lookForChanges() {
   analyze(p.root)
     .then(async (scan) => {
       const git = p.demo ? p.git : await gitInfo(p.root)
+      const open = !p.origin || (await reachable(p.origin))
       if (projects.p !== p) return
       const names = new Set([...Object.keys(p.scan.files), ...Object.keys(scan.files)])
       const differs =
+        open === !!p.originDown ||
         [...names].some((name) => p.scan.files[name]?.hash !== scan.files[name]?.hash) ||
         JSON.stringify(git) !== JSON.stringify(p.git)
       if (differs) dirtyAt = Date.now() - 500

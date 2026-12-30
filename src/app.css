@@ -14,7 +14,7 @@
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   --text: #2d271b;
-  --sub: #746756;
+  --sub: #6a5e4c;
   --muted: #655a49;
   --line: #ebe4d7;
   --brand-ink: #6e4d0c;
@@ -99,7 +99,9 @@ button {
 }
 button:disabled {
   cursor: default;
-  opacity: 0.48;
+  /* Its name stays readable: only the color goes, not the contrast of the text. */
+  color: #6b6455;
+  filter: grayscale(1);
 }
 button:focus-visible,
 input:focus-visible,
@@ -107,6 +109,23 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--brand-strong);
   outline-offset: 2px;
+}
+/* Seen only while the keyboard is on it. */
+.skip {
+  position: absolute;
+  z-index: 30;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--brand-ink);
+  color: #fff;
+  font-weight: 600;
+}
+.skip:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 button:active:not(:disabled) {
   filter: brightness(0.94);
@@ -344,7 +363,7 @@ i.online {
   white-space: nowrap;
   font-size: 10px;
   background: #ffffff82;
-  color: #827662;
+  color: var(--sub);
   line-height: 17px;
   border-radius: 4px;
   padding: 0 5px;
@@ -401,7 +420,7 @@ i.online {
 }
 .smallrow {
   justify-content: space-between;
-  color: #80745f;
+  color: var(--sub);
   font-size: 11.5px;
 }
 .group {
@@ -412,7 +431,7 @@ i.online {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 5px;
-  color: #857964;
+  color: var(--sub);
 }
 .ghead button {
   height: 25px;
@@ -476,7 +495,7 @@ i.online {
 .scanLink small {
   margin-left: auto;
   font-size: 10.5px;
-  color: #877a64;
+  color: var(--sub);
 }
 .sidebar footer {
   padding-top: 9px;
@@ -518,19 +537,19 @@ i.online {
   --tint: var(--brand-tint);
 }
 .orange {
-  --ink: #ac6107;
+  --ink: #985404;
   --tint: #fff3db;
 }
 .green {
-  --ink: #138260;
+  --ink: #0f7354;
   --tint: #e2f8ef;
 }
 .gray {
-  --ink: #71717a;
+  --ink: #63636b;
   --tint: #f1efec;
 }
 .red {
-  --ink: #c9484a;
+  --ink: #b83a3c;
   --tint: #fcecec;
 }
 .toast,
@@ -539,6 +558,25 @@ i.online {
   justify-content: center;
   gap: 9px;
   font-size: 12.5px;
+}
+.about {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 9px 16px;
+  background: var(--brand-soft);
+  color: var(--text);
+  line-height: 1.5;
+  text-align: center;
+}
+.configInner .about {
+  margin: 0 0 16px;
+  border-radius: 12px;
+  text-align: left;
+}
+.splash p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .toast {
   position: fixed;
@@ -660,4 +698,16 @@ i.online {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+.nothing {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 8px 10px 10px;
+}
+.nothing p {
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
 }

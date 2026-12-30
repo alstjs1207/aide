@@ -130,3 +130,25 @@ test('the portable project carries the confirmation category but never an active
   assert.equal(q.features[0].reviewKind, 'auth')
   assert.ok(!q.reviewSession && !q.features[0].proof)
 })
+
+test('a request to register a condition is never taken as a check of another one', async (t) => {
+  const { p } = await setup(t)
+  const write = feature({
+    title: '랭킹에 기록 등록하기',
+    screen: p.selected,
+    status: 'check',
+    condition: '랭킹 서버에 기록을 등록한다',
+    files: ['index.html'],
+  })
+  p.features.push(write)
+  for (const text of [
+    '기록이 비어 있으면 안내하는 것을 완료 조건으로 등록하고 검증해 줘',
+    '이 내용을 조건으로 등록한 뒤 확인해 줘',
+    '랭킹 안내를 완료 조건에 등록하고 테스트해줘',
+    '새 완료 조건으로 저장하고 바로 검증해줘',
+    '랭킹 문구를 등록하고 검증해 줘',
+  ])
+    assert.equal(reviewIntent(p, null, text), undefined, text)
+  for (const text of ['랭킹 등록 확인하자', '기록 등록 검증해 줘', '랭킹 등록 테스트해줘'])
+    assert.equal(reviewIntent(p, null, text).target, write, text)
+})

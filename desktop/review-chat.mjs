@@ -1,3 +1,4 @@
+import { answerLapsed } from './condition-rules.mjs'
 import { proof, scopeOf } from './analyze.mjs'
 import { reviewKind, sessionFor } from './review.mjs'
 import { publicOrigin } from './public-check.mjs'
@@ -50,21 +51,15 @@ export async function reviewChat(service, p, f, intent, text, signal) {
     tell('직접 확인을 중단했어요. 이전 검증 상태를 유지합니다.')
     return
   }
+  const pass = action === 'pass'
   await service.refresh(false, signal)
-  if (
-    signal?.aborted ||
-    f.version !== session.version ||
-    scopeOf(p, f).key !== session.scope ||
-    !reviewKind(f) ||
-    f.files.some((k) => !p.scan.files[k])
-  ) {
+  if (signal?.aborted || !reviewKind(f) || answerLapsed(p, f, session, scopeOf(p, f).key, pass)) {
     delete p.reviewSession
     tell('확인 중 조건이나 연결 파일이 변경되어 저장하지 않았어요. 현재 버전에서 다시 확인하세요.')
     return
   }
-  const pass = action === 'pass'
   if (!pass && action !== 'fail') throw Error('확인 결과를 다시 알려 주세요.')
-  const note = (pass ? '사용자 확인 통과 · ' : '사용자 확인 실패 · ') + f.condition
+  const note = (pass ? '직접 확인 통과 · ' : '직접 확인 실패 · ') + f.condition
   proof(p, f, pass, note, '사용자 직접 확인 · 대화')
   delete p.reviewSession
   f.messages.push({ who: 'user', text: text.trim().slice(0, 100) })

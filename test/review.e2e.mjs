@@ -36,7 +36,7 @@ desktop(
     await click('폴더 선택')
     await click('검증', page.locator('.inspector'))
     await page.locator('.reviewList').waitFor({ timeout: 24000 })
-    await text('.reviewList', '사용자 확인 필요')
+    await text('.reviewList', '직접 확인 대기')
     await click('대화')
     const send = async (value) => {
       const field = page.getByLabel('메시지', { exact: true })
@@ -67,12 +67,12 @@ desktop(
     await text('.talk', '중단했어요')
     await send('푸시 알림 확인하자')
     await click('검증', page.locator('.inspector'))
-    await text('.reviewDetail', '사용자 확인 중')
+    await text('.reviewDetail', '직접 확인 중')
     await page.locator('.reviewMark').waitFor()
     // Its outline lets the element through. Only the badge opens the check.
     await click('대화')
     await page.locator('.reviewMark span').click()
-    await text('.reviewDetail', '사용자 확인 중')
+    await text('.reviewDetail', '직접 확인 중')
     await page.getByRole('button', { name: '영역 선택 푸시 알림', exact: true }).click({ timeout: 4000 })
     await page.locator('.touchOutline').waitFor()
     await click('로컬 화면 실행')

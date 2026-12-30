@@ -75,7 +75,7 @@ desktop(
     assert.equal((await state()).features[0].screen, scene.id)
     assert.equal((await state()).features[0].files.length, 111)
     await click('흐름')
-    await click('결과 검증 근거')
+    await click('결과 판단 근거')
     await text('.ledgerFormula', '결과 · 연결된 조건 1개')
     await click('닫기', dialog)
     await click('결과 화면 열기')

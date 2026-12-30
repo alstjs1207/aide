@@ -56,7 +56,24 @@ export const pos = ([x, y, w, h]) => ({
   height: h * 100 + '%',
 })
 export const normalized = (node, pic) => node.box.map((v, i) => v / (i % 2 ? pic.h : pic.w))
-export const demoBase = (p, f) => p.demo && p.features.slice(0, 3).includes(f)
+export { builtInExample as demoBase } from '../desktop/condition-rules.mjs'
+// The request is taken at once, even when the work behind it needs a moment to end.
+export function StopButton({ children = '중지', icon: Icon, className = 'text', label }) {
+  const { stop, stopping } = useDesk()
+  const name = stopping ? '중지하는 중' : label || children
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={stopping}
+      onClick={stop}
+      {...(Icon ? { 'aria-label': name, title: name } : {})}
+    >
+      {stopping ? <Spin /> : Icon && <Icon size={16} />}
+      {!Icon && name}
+    </button>
+  )
+}
 export function State({ status, mini = false }) {
   const [title, color, Icon] = states[status] || states.unknown
   return (
@@ -160,7 +177,7 @@ export function Spin() {
 export function Meter({ metric }) {
   const { report, modalOpen } = useDesk()
   const { value } = report[metric]
-  const caption = metric === 'unknown' ? '근거 부족' : metrics[metric]
+  const caption = metrics[metric]
   return (
     <button
       className={'sfMeter ' + metric}
@@ -185,14 +202,33 @@ export function Meter({ metric }) {
     </button>
   )
 }
+// One result has one name on every screen. What it means is explained next to it, not in the name.
 export const verdicts = {
   verified: '검증 통과',
-  implemented: '구현 근거',
+  implemented: '구현 확인',
   missing: '미구현',
   unknown: '확인 필요',
   failed: '검증 실패',
 }
-export function EvidenceLink({ item, compact = false }) {
+// Conditions only a person can check. '확인 필요' above means that evidence is missing.
+export const direct = {
+  wait: '직접 확인 대기',
+  doing: '직접 확인 중',
+  pass: '직접 확인 통과',
+  fail: '직접 확인 실패',
+}
+// Nothing to show: what is missing, and the next step right there.
+export function Nothing({ children, label, act, disabled }) {
+  return (
+    <div className="nothing" role="status">
+      <p>{children}</p>
+      <button type="button" className="secondary" disabled={disabled} onClick={act}>
+        {label}
+      </button>
+    </div>
+  )
+}
+export function EvidenceLink({ item }) {
   const { modalOpen, rowsByID } = useDesk()
   const row = rowsByID.get(item.id)
   const name = verdicts[row.state]
@@ -209,15 +245,7 @@ export function EvidenceLink({ item, compact = false }) {
         })
       }
     >
-      {compact
-        ? {
-            verified: '통과',
-            implemented: '구현',
-            unknown: '확인 필요',
-            failed: '실패',
-            missing: '미구현',
-          }[row.state]
-        : name}
+      {name}
     </button>
   )
 }
@@ -234,9 +262,9 @@ export function Summary() {
         onClick={() => modalOpen(total ? 'ledger' : 'goals', { metric: 'verified' })}
       >
         <span>
-          {done} / {total} 확인
+          {done} / {total} 통과
         </span>
-        <span>{total ? '검증 ' + (total - done) + '개 남음' : '조건 추가'}</span>
+        <span>{total ? '검증 ' + (total - done) + '개 남음' : '완료 조건 추가'}</span>
       </button>
     </div>
   )

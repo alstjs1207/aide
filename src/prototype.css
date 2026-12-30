@@ -28,7 +28,9 @@
   background: rgba(255, 255, 255, 0.6);
   color: #4e4432;
   opacity: 0.9;
-  transition: background-color 160ms ease, opacity 160ms ease;
+  transition:
+    background-color 160ms ease,
+    opacity 160ms ease;
   overflow: auto;
   overscroll-behavior: contain;
   container-type: inline-size;
@@ -143,7 +145,10 @@
   border: 1px solid rgba(190, 151, 56, 0.45);
   color: #524837;
   box-shadow: 0 2px 5px #573f1206;
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
   border-radius: 1em;
   padding: 1.05em 1.15em;
   line-height: 1.5;
@@ -177,7 +182,7 @@
   max-width: 10em;
 }
 .protoEdit {
-  color: #9f9076;
+  color: var(--sub);
   grid-column: 4;
   grid-row: 1;
 }
