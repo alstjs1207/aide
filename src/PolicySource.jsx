@@ -13,7 +13,7 @@ export function PolicySource({ note }) {
   ]
   return (
     <div className="policySource" data-stale={stale}>
-      {stale ? '이전 코드 기준 · 재확인 필요' : '코드 분석 · 실행 미확인'}
+      {stale ? '이전 코드 기준 · 확인 필요' : '코드 분석 · 실행 미확인'}
       {lines.length > 1 ? (
         <details>
           <summary>

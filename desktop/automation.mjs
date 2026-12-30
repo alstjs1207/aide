@@ -1,3 +1,4 @@
+import { maxText, maxCount, patterns } from './limits.mjs'
 import { enoughUnits, filesPresent, unitProves, unitVerdict } from './condition-rules.mjs'
 import { applyPolicies } from './policies.mjs'
 import { collectMismatches, mergeMismatches, openMismatches, repeats } from './mismatch.mjs'
@@ -8,7 +9,9 @@ import path from 'node:path'
 import os from 'node:os'
 import { analyze, id, feature, record, proof, hash, applyScan, scopeOf } from './analyze.mjs'
 import { pin, sourceRange, observedControl } from './evidence.mjs'
+import { leftByTest, leftNote, opens } from './covers.mjs'
 import { keptRequest, keptValues, missingSwitches } from './kept.mjs'
+import { missingSignals, shownSignals, signalRequest, signalsOf } from './signals.mjs'
 import { destination, prototypeFor } from './prototype.mjs'
 import { canonical, samePlan } from './planned.mjs'
 import { layoutFor, occupiedFor, reconcileControl, navPosition, visibleControl } from './layout.mjs'
@@ -49,20 +52,22 @@ export const revision = (p) =>
     ]),
   )
 export const stamp = (f) => hash(JSON.stringify([f.title, f.condition, f.check, f.plan, f.screen]))
-const testNote = ({ steps, rules, cases, name, kind }) =>
-  rules
+const testNote = ({ steps, rules, cases, name, kind }) => {
+  const note = rules
     ? (steps.map((s) => s.label).join(' → ') || '첫 화면 열기') + ' → ' + rules.map(describe).join(' · ')
     : kind === 'unit'
       ? (cases || [{ name }]).map((c) => c.name).join(' / ')
       : kind === 'list'
         ? '공개 API와 화면 목록 대조'
         : '이미지 생성 검사'
+  return note.slice(0, maxText.testNote)
+}
 // A test keeps proving the sentence it was made for. After an edit it waits until the user
 // confirms that it also proves the new one. Restoring the sentence restores the test.
 export function holdTest(f, condition) {
   const key = f.autoTest ? 'autoTest' : f.supplement ? 'supplement' : null
   if (key && f[key].stamp !== stamp(f)) {
-    f.previousTest = { key, test: f[key], condition, note: testNote(f[key]).slice(0, 600) }
+    f.previousTest = { key, test: f[key], condition, note: testNote(f[key]) }
     delete f[key]
     delete f.pendingReason
   } else if (!key && f.previousTest?.test.stamp === stamp(f)) relinkTest(f)
@@ -93,9 +98,14 @@ export function relinkTest(f, p) {
   if (p && held.test.kind === 'unit') {
     const cases = currentCases(p, held.test.cases || [held.test])
     held.test = { ...held.test, ...cases[0], cases }
-    held.note = testNote(held.test).slice(0, 600)
+    held.note = testNote(held.test)
   }
   const { equivalent, dependencies, example, ...test } = held.test
+  // The user has read the new sentence next to the test, so the test speaks for all of it.
+  if (p) {
+    delete test.covers
+    test.whole = true
+  }
   f[held.key] = { ...test, stamp: stamp(f) }
   delete f.previousTest
   delete f.pendingReason
@@ -130,7 +140,10 @@ function place(p, views, scenes) {
       p.screens.push(page)
     }
     page.title =
-      clean(scenes.find((s) => s.ref === ref)?.title, 48) || meta.state || meta.title || base.url
+      clean(scenes.find((s) => s.ref === ref)?.title, maxText.sceneTitle) ||
+      meta.state ||
+      meta.title ||
+      base.url
     page.steps = steps
     page.auto = { base: base.id, state: meta.state }
     page.pic = picture(meta, id())
@@ -249,7 +262,7 @@ function attachPlans(p, pages, plans, designs, provider) {
     const { label, type, kind, text, sources } = plan
     const layout = { label, kind }
     // Multiple unanchored actions share a compact grid below the page's controls.
-    if (kind === 'button' && manyButtons && !/사이|\bbetween\b/i.test(text)) {
+    if (kind === 'button' && manyButtons && !patterns.between.test(text)) {
       const n = position++
       Object.assign(layout, {
         x: 8 + 29 * (n % 3),
@@ -291,7 +304,7 @@ function attachPlans(p, pages, plans, designs, provider) {
     if (present) {
       f.box = present.box.map((n, i) => n / (i % 2 ? screen.pic.h : screen.pic.w))
       f.layout = layout
-    } else if (!slot && /사이|\bbetween\b/i.test(text)) {
+    } else if (!slot && patterns.between.test(text)) {
       f.unplaced = true
       f.status = 'unknown'
     } else Object.assign(f, layoutFor({ ...f, layout }, screen, occupiedFor(p, screen)))
@@ -327,10 +340,19 @@ export function adopt(p, analysis, input, out, provider) {
     const view = analysis.views.find((v) => v.meta.nodes?.some((n) => n.label?.includes(name)))
     described.push({ ...item, screen: view?.ref || analysis.views[0]?.ref || '' })
   }
+  if (input.signals) {
+    // A number the code and the plan disagree on waits for the user's decision instead.
+    const said = differences.items.map((m) => ({
+      title: m.title,
+      condition: m.actual + ' ' + m.planned,
+    }))
+    for (const item of missingSignals(p, input.signals, [...described, ...said], input.ranges))
+      described.push({ ...item, screen: item.screen || analysis.views[0]?.ref || '' })
+  }
   for (const raw of described) {
-    const title = clean(raw.title, 90),
-      condition = clean(raw.condition, 800),
-      check = clean(raw.check, 500)
+    const title = clean(raw.title, maxText.title),
+      condition = clean(raw.condition, maxText.condition),
+      check = clean(raw.check, maxText.check)
     if (
       plans.some((plan) => samePlan(plan, raw)) ||
       repeats(differences.items, raw) ||
@@ -390,7 +412,9 @@ export function adopt(p, analysis, input, out, provider) {
     const note = clean(raw.reason, 600)
     const missing = clean(raw.missingUI, 58)
     const complete =
-      sources.length > 0 && sources.length <= 6 && sources.every((r) => r && sourceRange(p, r).valid)
+      sources.length > 0 &&
+      sources.length <= maxCount.evidence &&
+      sources.every((r) => r && sourceRange(p, r).valid)
     const candidate = !missing && complete && note ? sources[0] : null
     const code =
       candidate &&
@@ -445,7 +469,10 @@ export function adopt(p, analysis, input, out, provider) {
       used.add(extra.id)
       f.supplement = { kind: extra.kind, origin: extra.origin, path: extra.path, stamp: stamp(f) }
     } else if (local) {
-      const cases = units.map(caseOf)
+      const cases = units.map((u) => ({
+        ...caseOf(u),
+        ...(raw.covers && { covers: raw.covers.filter((c) => u.lines?.includes(c.assert.trim())) }),
+      }))
       f.supplement = { kind: 'unit', ...cases[0], cases, stamp: stamp(f) }
     }
     if (missing && visibleControl(screen.pic, { label: missing, kind: 'button' })) continue
@@ -468,6 +495,9 @@ export function adopt(p, analysis, input, out, provider) {
         steps: trace.steps,
         base: trace.to.base.id,
         rules,
+        ...(raw.covers && {
+          covers: raw.covers.map((c) => ({ text: c.text, rule: expected.indexOf(Number(c.assert)) })),
+        }),
         stamp: stamp(f),
         target: raw.target,
       }
@@ -488,7 +518,7 @@ export function adopt(p, analysis, input, out, provider) {
   }
   if (!p.features.length && !openMismatches(p).length)
     throw Error('확인 가능한 완료 조건을 찾지 못했어요. 목표나 소스 파일을 확인해 주세요.')
-  p.goal = clean(out.goal, 600) || p.name
+  p.goal = clean(out.goal, maxText.goal) || p.name
   p.selected =
     p.features.find((f) => f.planSources && f.layout?.anchor)?.screen ||
     pages.values().next().value?.id ||
@@ -565,6 +595,11 @@ function resultNote(t, meta, error) {
         : expected) +
       (values ? ' (' + values + ')' : ''),
   }
+}
+// A check that proved only a part leaves the condition open and says which part is left.
+function holdPart(f, how, rest) {
+  f.pendingReason = leftNote(how, rest)
+  if (f.proof) f.status = 'stale'
 }
 export function unitSummary(units) {
   return {
@@ -654,7 +689,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
       if (verdict) {
         t.cases = cases.map((u, i) => ({ ...t.cases?.[i], ...caseOf(u) }))
         Object.assign(t, caseOf(cases[0]))
-        result = { ...verdict, method: '격리 단위 테스트' }
+        result = { ...verdict, method: '격리 단위 테스트', rest: leftByTest(f, { units: cases }) }
       }
     } else if (job?.meta) {
       const observed =
@@ -668,9 +703,13 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
               t.path,
               signal,
             )
+      const { links } = observed || {}
+      // A link that opens something else is a failure of the condition that promises it.
+      const broken = opens.test(f.condition) && links?.some((x) => x.opens && !x.same)
       if (observed)
         result = {
-          pass: true,
+          pass: !broken,
+          rest: leftByTest(f, { links }),
           method: t.kind === 'list' ? '공개 API 및 목록 대조' : '이미지 생성 검사',
           note: observed.note,
         }
@@ -728,6 +767,13 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         delete t.example
         continue
       }
+      const rest = verdict.pass ? leftByTest(f) : []
+      if (rest.length) {
+        waiting++
+        holdPart(f, '화면 검사', rest)
+        delete t.example
+        continue
+      }
       delete f.pendingReason
       const pass = verdict.pass && filesPresent(p, f)
       if (pass) passed++
@@ -750,6 +796,11 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
       waiting++
       f.pendingReason = '현재 실행 환경에서 추가 검사를 완료하지 못했어요. 검증 대기 중입니다.'
       if (f.proof) f.status = 'stale'
+      continue
+    }
+    if (result.pass && result.rest.length) {
+      waiting++
+      holdPart(f, result.method, result.rest)
       continue
     }
     delete f.pendingReason
@@ -873,7 +924,13 @@ export async function automate(p, preview, { provider, progress, signal, online 
     // Only the count goes to the source analyst. Specialists receive every plan in batches.
     input.request.plannedUI = input.plans.length
     input.request.unitTests = input.units.slice(0, 100).map(({ digest, print, lines, ...unit }) => unit)
-    input.request.extraChecks = input.extra.map(({ id, kind, ref, count }) => ({ id, kind, ref, count }))
+    input.request.extraChecks = input.extra.map(({ id, kind, ref, count, links }) => ({
+      id,
+      kind,
+      ref,
+      count,
+      links,
+    }))
     if (!input.request.snippets.length && !input.request.docs.length && !analysis.views.length)
       throw Error('분석할 소스 또는 실행 화면이 필요해요.')
     waiting = true
@@ -883,6 +940,8 @@ export async function automate(p, preview, { provider, progress, signal, online 
     checkStop(signal)
     input.kept = keptValues(p)
     input.request.savedValues = keptRequest(input.kept)
+    input.signals = shownSignals(signalsOf(p), analysis.views)
+    input.request.sourceFacts = signalRequest(input.signals)
     input.request.knownMismatches = input.compared.items.map(({ planned, title, actual }) => ({
       quote: planned,
       title,
@@ -968,7 +1027,7 @@ export function syncPlans(p) {
         page,
         occupiedFor(p, page, f.id),
       )
-      if (/사이|\bbetween\b/i.test(plan.text) && !next.layout?.anchor) f.unplaced = true
+      if (patterns.between.test(plan.text) && !next.layout?.anchor) f.unplaced = true
       else {
         delete f.unplaced
         Object.assign(f, next)

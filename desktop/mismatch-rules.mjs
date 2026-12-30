@@ -1,7 +1,10 @@
+export const isOpen = (m) => m.state === 'open'
+export const openMismatches = (p) => (p.mismatches || []).filter(isOpen)
+
 // Read by both the screen and the saved decision, so a button is never offered for a choice
 // that would be refused.
 export function choiceBlocked(m, choice) {
-  if (m.state !== 'open') return '이미 처리한 불일치예요.'
+  if (!isOpen(m)) return '이미 처리한 불일치예요.'
   if (choice === 'dismiss') return null
   if (!['plan', 'code'].includes(choice)) return '기획과 코드 중 맞는 쪽을 선택하세요.'
   if (m.stale === 'doc' || (m.stale && choice === 'code'))

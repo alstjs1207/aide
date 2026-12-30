@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
@@ -22,7 +23,8 @@ export function vuePlugin(root, load) {
         const { parse, compileScript, compileTemplate, compileStyle, rewriteDefault } = vue()
         const filename = path.relative(root, full).split(path.sep).join('/')
         const { descriptor, errors } = parse(source, { filename, sourceMap: false })
-        const fail = (list) => list.map((e) => ({ text: String(e.message || e).slice(0, 300) }))
+        const fail = (list) =>
+          list.map((e) => ({ text: String(e.message || e).slice(0, maxText.error) }))
         if (errors.length) return { errors: fail(errors) }
         const { template, script, scriptSetup, styles } = descriptor
         if (

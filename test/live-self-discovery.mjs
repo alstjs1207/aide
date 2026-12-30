@@ -17,7 +17,7 @@ desktop(
     }
     const root = fs.realpathSync(process.cwd())
     await picker(root)
-    await click('프로젝트')
+    await click('프로젝트 연결')
     await click('폴더 추가')
     assert.ok(await page.locator('.autoDiscover input').isChecked())
     await page.getByLabel('분석 방식').selectOption('review')

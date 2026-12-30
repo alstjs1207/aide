@@ -1,3 +1,4 @@
+import { maxText, maxCount, patterns } from './limits.mjs'
 import { answerLapsed, builtInExample, sameCondition } from './condition-rules.mjs'
 import { reviewIntent } from './review.mjs'
 import { reviewChat } from './review-chat.mjs'
@@ -45,9 +46,9 @@ import { demoProject, decide, installRetry, demoCheck } from './demo.mjs'
 import { approves, converse, runChecks } from './chat.mjs'
 import { documentList, readPlaces, withoutMarks } from './places.mjs'
 import { applyChanges, prepare, infer } from './agent.mjs'
-import { ChangeBook, undoes } from './changes.mjs'
+import { cancelNote, changedFiles, ChangeBook, conditionsMoved, undoes } from './changes.mjs'
 import { checkServer, unreachable } from './reach.mjs'
-import { applyRevisions, collectRevisions, revisable, undoRevisions } from './revisions.mjs'
+import { applyRevisions, collectRevisions, undoRevisions } from './revisions.mjs'
 import { applyRequested, removeRequested, reviewRequested } from './requested.mjs'
 import { originOf } from './locations.mjs'
 import { gitInfo } from './git.mjs'
@@ -65,6 +66,8 @@ import {
   valuesOf,
   weightsOf,
   score,
+  screenLeft,
+  unfinished,
 } from './progress.mjs'
 import {
   reportFor,
@@ -115,8 +118,8 @@ function screenOf(p, input) {
   return s
 }
 function valuesFor(p, a) {
-  const title = trim(a.title, 90),
-    condition = trim(a.condition, 800) || title
+  const title = trim(a.title, maxText.title),
+    condition = trim(a.condition, maxText.condition) || title
   if (!title) throw Error('기능 이름을 입력하세요.')
   const s = row(p.screens, a.screen)
   const box =
@@ -175,6 +178,9 @@ export class Projects {
     this.all = { list: [] }
     this.threadChanges = new Map()
     this.proposals = new Map()
+    // Proposals the user applied, discarded or asked to replace. Any other loss is explained.
+    this.closed = new Set()
+    this.madeFor = new WeakMap()
     this.forecasts = new WeakMap()
     this.chatChecks = new WeakMap()
     this.revisions = new WeakMap()
@@ -183,7 +189,7 @@ export class Projects {
     this.renderRevisions = new WeakMap()
   }
   file(key) {
-    if (!/^[a-f0-9-]{36}$/.test(key)) throw Error('저장된 프로젝트를 확인할 수 없어요.')
+    if (!patterns.id.test(key)) throw Error('저장된 프로젝트를 확인할 수 없어요.')
     return path.join(this.folder, key + '.json')
   }
   view() {
@@ -205,8 +211,51 @@ export class Projects {
       discoveryStale: !!this.p.discovery && this.p.discovery.key !== discoveryKey(this.p),
     }
   }
-  persist() {
+  // The wording a proposal was made for, kept from the first time it is seen.
+  conditionOf(key, changes) {
+    const f = this.p.features.find((x) => x.id === key)
+    if (f && !this.madeFor.has(changes))
+      this.madeFor.set(changes, { condition: f.condition, check: f.check })
+    return this.madeFor.get(changes) || {}
+  }
+  closeProposal(key) {
+    this.proposals.delete(key)
+    this.closed.add(key)
+  }
+  // Every way a proposal can go away passes through here: a changed file, also while the app
+  // was closed, an edited condition, another AI or an operation that replaced the plan.
+  explainDropped(reason) {
     const p = this.p
+    // A checklist edited on disk can reword the condition a proposal was made for.
+    const stale = (key, changes) =>
+      changedFiles(p.root, changes).length > 0 ||
+      !sameCondition(p.features.find((f) => f.id === key) || {}, this.conditionOf(key, changes)) ||
+      conditionsMoved(p, {
+        checks: this.chatChecks.get(changes),
+        revisions: this.revisions.get(changes),
+      })
+    for (const [key, changes] of this.proposals) if (stale(key, changes)) this.proposals.delete(key)
+    for (const entries of this.threadChanges.values())
+      for (const [key, entry] of entries) if (stale(key, entry.changes)) entries.delete(key)
+    for (const entry of this.changes.dropped(p.id, this.pendingChanges())) {
+      const f = p.features.find((x) => x.id === entry.feature)
+      const active = entry.thread === p.activeThread
+      const other = p.threads?.find((t) => t.id === entry.thread)?.saved
+      if (!f || (active && this.closed.has(entry.feature)) || (!active && !other)) continue
+      const messages = active ? f.messages : (other.messages[f.id] ??= [])
+      messages.push({ who: 'guide', text: cancelNote(p, entry, reason) })
+    }
+    this.closed.clear()
+  }
+  // The proposals were written by the AI in use, which is about to be another one.
+  cancelProposals(reason) {
+    this.threadChanges.clear()
+    this.proposals.clear()
+    return this.persist(reason)
+  }
+  persist(reason) {
+    const p = this.p
+    if (!p.offline) this.explainDropped(reason)
     syncThread(p)
     if (!p.offline) {
       expireEvidence(p)
@@ -214,7 +263,8 @@ export class Projects {
     }
     savePortable(p)
     save(this.file(p.id), p, validProject)
-    this.changes.savePending(p.id, this.pendingChanges())
+    // A folder that is out of reach says nothing about its files.
+    if (!p.offline) this.changes.savePending(p.id, this.pendingChanges())
     this.all = {
       list: [
         { id: p.id, root: p.root, name: p.name, demo: p.demo, git: p.git },
@@ -235,8 +285,7 @@ export class Projects {
                 thread,
                 feature: key,
                 revision,
-                condition: f.condition,
-                check: f.check,
+                ...this.conditionOf(key, changes),
                 changes,
                 forecast: this.forecasts.get(changes),
                 checks: this.chatChecks.get(changes),
@@ -260,6 +309,8 @@ export class Projects {
       thread,
       feature,
       revision,
+      condition,
+      check,
       changes,
       forecast,
       checks,
@@ -267,6 +318,7 @@ export class Projects {
       requested,
       drawings,
     } of this.changes.pending(this.p)) {
+      this.madeFor.set(changes, { condition, check })
       if (forecast) this.forecasts.set(changes, forecast)
       if (checks) this.chatChecks.set(changes, checks)
       if (revisions) this.revisions.set(changes, revisions)
@@ -348,7 +400,10 @@ export class Projects {
     const scan = await analyze(p.root)
     const changed = applyScan(p, scan, stableJobs(p, scan))
     if (!p.demo) p.git = await gitInfo(p.root)
-    p.offline = false
+    if (p.offline) {
+      p.offline = false
+      this.restoreChanges()
+    }
     ensureSpecs(p)
     // A stopped server must not turn saved screens and results into failures.
     if (!(await checkServer(p, signal))) return changed
@@ -473,7 +528,7 @@ export class Projects {
     if (a.provider !== undefined && a.provider !== provider)
       throw Error('사용할 AI가 변경됐어요. 다시 시도하세요.')
     const mode = a.mode,
-      query = trim(a.text, 8000)
+      query = trim(a.text, maxText.message)
     if (
       mode === 'prototype' &&
       (!f?.prototype ||
@@ -490,18 +545,18 @@ export class Projects {
     // Several elements named in one message arrive as lists of the same length, in the order
     // they stand in the sentence. Anything else is read as the single selection it was before.
     // The sentence is short enough to bound them. This only keeps a forged request small.
-    const list = (v) => (Array.isArray(v) ? v.slice(0, 40) : [])
+    const list = (v) => (Array.isArray(v) ? v.slice(0, maxCount.mentions) : [])
     const names = list(a.selections).map((v) => trim(v, 150))
     const boxes = list(a.areas)
-    const marks = list(a.mentions).map((v) => trim(v, 40))
+    const marks = list(a.mentions).map((v) => trim(v, maxText.mark))
     const many =
       names.length > 1 &&
       names.length === boxes.length &&
       names.every(Boolean) &&
       boxes.every(selectionBox)
     const selection = many ? names : trim(a.selection, 150)
-    const picked = many ? trim(names.join(' · '), 600) : selection
-    if (mode === 'edit') this.proposals.delete(f.id)
+    const picked = many ? trim(names.join(' · '), maxText.selection) : selection
+    if (mode === 'edit') this.closeProposal(f.id)
     // Saved projects from earlier versions have no offscreen inventory.
     if (mode === 'chat' && !p.origin && this.preview?.probe) {
       for (const page of new Set([row(p.screens, p.selected), p.screens[0]])) {
@@ -539,7 +594,7 @@ export class Projects {
     })
     if (signal.aborted) throw Error('요청을 중지했어요.')
     if (['chat', 'ask', 'edit'].includes(mode)) {
-      const { text, places } = readPlaces(p, out.reply.slice(0, 8000), docs)
+      const { text, places } = readPlaces(p, out.reply.slice(0, maxText.message), docs)
       Object.assign(out, { reply: text, places })
       for (const key of ['title', 'plan', 'reason']) if (out[key]) out[key] = withoutMarks(out[key])
     }
@@ -559,7 +614,7 @@ export class Projects {
       const values = estimates(out.completion)
       const page = row(p.screens, f.screen)
       const suggestion = layoutFor(
-        { ...f, layout: out.layout, status: values[2] < 100 ? 'build' : f.status },
+        { ...f, layout: out.layout, status: screenLeft(values) ? 'build' : f.status },
         page,
         occupiedFor(p, page, f.id),
         query,
@@ -868,7 +923,7 @@ export class Projects {
         const batch = p.discovery
         const added = chosen.filter((v) => !v.skip)
         if (added.length && !p.goal) {
-          const goal = trim(a.goal, 160)
+          const goal = trim(a.goal, maxText.goal)
           if (!goal) throw Error('이번 목표를 입력하세요.')
           p.goal = goal
           record(p, null, '목표 설정 · ' + goal)
@@ -898,15 +953,16 @@ export class Projects {
         break
       }
       case 'goal':
-        if (!trim(a.name, 160)) throw Error('목표를 입력하세요.')
-        p.goal = trim(a.name, 160)
+        if (!trim(a.name, maxText.goal)) throw Error('목표를 입력하세요.')
+        p.goal = trim(a.name, maxText.goal)
         p.proposals = []
         p.advice = ''
         record(p, null, '목표 변경 · ' + p.goal)
         break
       case 'screen': {
         const t = screenOf(p, a.url)
-        if (trim(a.title, 70)) t.title = trim(a.title, 70)
+        const title = trim(a.title, 70)
+        if (title) t.title = title
         select(p, t.id, null)
         break
       }
@@ -952,7 +1008,7 @@ export class Projects {
         break
       }
       case 'discard':
-        this.proposals.delete(f?.id)
+        this.closeProposal(f?.id)
         break
       case 'update': {
         if (builtInExample(p, f)) throw Error('기본 예제 조건은 수정할 수 없어요.')
@@ -1049,7 +1105,7 @@ export class Projects {
                   end,
                   digest,
                   method: label(this.connections.provider),
-                  note: trim(a.citation.note, 600),
+                  note: trim(a.citation.note, maxText.note),
                 }
             } catch {
               /* stale references are dropped */
@@ -1177,13 +1233,13 @@ export class Projects {
       case 'live':
         if (!(await checkServer(p, signal))) throw Error(unreachable(p.origin))
         await this.preview.open(p, s, a.bounds)
-        return {}
+        return { originDown: false }
       case 'saveScene':
       case 'keep': {
         const adding = op === 'saveScene'
         const target = await this.preview.keep(p, {
           scene: adding,
-          title: trim(a.title, 60),
+          title: trim(a.title, maxText.pageTitle),
           replace: !adding && !!s.scene && a.replace === true,
         })
         if (!adding) select(p, target.id, target === s ? f?.id : null)
@@ -1258,11 +1314,12 @@ export class Projects {
         const changes = this.proposals.get(f.id)
         if (!changes || a.diffKey !== this.review(f.id).diffKey) throw Error('변경안을 다시 요청하세요.')
         const checks = this.chatChecks.get(changes)
-        if (checks?.some((c) => !p.features.some((v) => v.id === c.id && sameCondition(v, c))))
-          throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
         const keep = a.keepConditions === true
         const revisions = keep ? [] : this.revisions.get(changes) || []
-        if (!revisable(p, revisions)) throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
+        if (conditionsMoved(p, { checks, revisions })) {
+          this.persist()
+          throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
+        }
         this.progress('검토한 코드를 저장하고 있어요')
         const settled = new Set(p.features.filter((v) => v.status === 'verified').map((v) => v.id))
         const backup = this.changes.remember(
@@ -1276,10 +1333,12 @@ export class Projects {
           applyChanges(p.root, changes)
         } catch (error) {
           this.changes.forget(p.id, backup)
+          // The chat says so as well, before the proposal stops being offered.
+          if (changedFiles(p.root, changes).length) this.persist()
           throw error
         }
         if (consent) f.messages.push({ who: 'user', text: consent })
-        this.proposals.delete(f.id)
+        this.closeProposal(f.id)
         applyRevisions(p, revisions)
         for (const c of checks || []) {
           const revised = revisions.find((r) => r.id === c.id)
@@ -1295,7 +1354,7 @@ export class Projects {
             const v = p.features.find((x) => x.id === c.id)
             if (!v || v === f || (!c.resolved && v.chatGroup !== f.chatGroup)) continue
             v.files = [...new Set([...v.files, ...changes.map((c) => c.file)])]
-            if (['plan', 'design', 'build', 'backend', 'connect'].includes(v.status)) advance(v, 'check')
+            if (unfinished(v)) advance(v, 'check')
             record(this.p, v, c.resolved ? '함께 구현한 변경안 적용' : '같은 기획의 변경안 적용', {
               files: changes.map((c) => c.file),
             })

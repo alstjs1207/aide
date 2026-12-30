@@ -45,6 +45,13 @@
 .compareNav:hover {
   background: white;
 }
+.reviewNav small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.reviewNav small + b {
+  margin-left: 0;
+}
 .reviewNav b,
 .compareNav b {
   margin-left: auto;

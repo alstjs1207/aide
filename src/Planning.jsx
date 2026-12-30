@@ -1,6 +1,7 @@
 import { PolicySource } from './PolicySource'
 import { MismatchNotice, decided } from './Mismatch'
 import React, { useEffect, useRef, useState } from 'react'
+import { isOpen } from '../desktop/mismatch-rules.mjs'
 import { useDesk, State, stamp, Spin } from './ui'
 import './planning.css'
 
@@ -87,7 +88,7 @@ function FeatureTable({ features, documents }) {
               {f.check && <small>확인 방법 · {f.check}</small>}
             </td>
             <td>
-              <State status={f.status} />
+              <State id={f.id} />
             </td>
           </tr>
         ))}
@@ -115,7 +116,7 @@ function DecisionTable({ features, documents, mismatches }) {
     )
     .concat(
       mismatches
-        .filter((m) => m.state !== 'open')
+        .filter((m) => !isOpen(m))
         .map((m) => ({
           id: m.id,
           at: m.decidedAt || m.at,
@@ -235,7 +236,7 @@ export function Planning() {
               <div className="planningCards">
                 {p.goal && (
                   <article>
-                    <h2>프로젝트 목표</h2>
+                    <h2>이번 목표</h2>
                     <p>{p.goal}</p>
                   </article>
                 )}

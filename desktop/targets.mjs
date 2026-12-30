@@ -1,3 +1,4 @@
+import { pageLimits } from './limits.mjs'
 // Serialized into both the isolated inspector and the goal preview. Keep element
 // references local to the frame. The original and rearranged views share hit testing.
 export function viewportBox(el) {
@@ -27,7 +28,7 @@ export function visibleTargets(bounds) {
         el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })
       )
     })
-    .slice(0, 160)
+    .slice(0, pageLimits.targets)
     .map((el) => ({
       box: bounds(el),
       el,
@@ -41,9 +42,9 @@ export function visibleTargets(bounds) {
       )
         .trim()
         .replace(/\s+/g, ' ')
-        .slice(0, 65),
+        .slice(0, pageLimits.label),
       tag: el.localName,
-      key: (el.id ? '#' + el.id : el.localName).slice(0, 100),
+      key: (el.id ? '#' + el.id : el.localName).slice(0, pageLimits.key),
     }))
     .sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])
 }
@@ -59,7 +60,7 @@ export function visibleParts(bounds) {
   const modal = document.querySelector('dialog:modal,[role=dialog][aria-modal=true]')
   const found = []
   for (const el of document.body.querySelectorAll('*')) {
-    if (found.length >= 160) break
+    if (found.length >= pageLimits.targets) break
     if (el.matches(listed) || el.matches('script,style,template,noscript,option,br')) continue
     if (el.parentElement.closest(owner + ',svg')) continue
     if (modal?.checkVisibility() && !modal.contains(el)) continue
@@ -76,13 +77,13 @@ export function visibleParts(bounds) {
     const label = (el.getAttribute('aria-label') || el.innerText || el.id || el.localName)
       .trim()
       .replace(/\s+/g, ' ')
-      .slice(0, 65)
+      .slice(0, pageLimits.label)
     if (!label) continue
     found.push({
       box,
       label,
       tag: el.localName,
-      key: (el.id ? '#' + el.id : el.localName).slice(0, 100),
+      key: (el.id ? '#' + el.id : el.localName).slice(0, pageLimits.key),
     })
   }
   return found

@@ -1,3 +1,5 @@
+import { hasResult } from './progress.mjs'
+import { maxText, maxCount, pageLimits, patterns } from './limits.mjs'
 import { enoughUnits, sameCondition, unitProves, unitVerdict } from './condition-rules.mjs'
 import { saveScreenPlan } from './screen-plans.mjs'
 import { reviewKind } from './review.mjs'
@@ -9,7 +11,7 @@ import { bundlePicture, inspectEarlier, inspectTests } from './checks.mjs'
 import { prepare } from './agent.mjs'
 import { collectRevisions } from './revisions.mjs'
 import { collectRequested } from './requested.mjs'
-import { leftOver, provedByScreen, provedByUnits } from './covers.mjs'
+import { leftNote, leftOver, provedByScreen, provedByUnits } from './covers.mjs'
 import { fitBox, inside, layoutFor, occupiedFor, visual } from './layout.mjs'
 import { prototypeFor } from './prototype.mjs'
 
@@ -30,9 +32,9 @@ function draftFor(p, s, prev, out, query) {
     .filter((c) => c.title.trim() && c.condition.trim())
     .slice(0, 12)
     .map((c) => ({
-      title: clean(c.title, 90),
+      title: clean(c.title, maxText.title),
       condition: clean(c.condition),
-      check: clean(c.check, 1200),
+      check: clean(c.check, maxText.check),
     }))
   const criteria = next.length ? next : prev?.criteria || []
   const place = layoutFor(
@@ -126,10 +128,19 @@ function designFor(target, out, provider) {
 // a selector, executable code, or a request to write a file through this path.
 function observable(f, test) {
   if (reviewKind(f)) return false
-  if (!test?.key || !test.label.trim() || test.label.length > 65 || test.steps.length > 4) return false
+  if (
+    !test?.key ||
+    !test.label.trim() ||
+    test.label.length > pageLimits.label ||
+    test.steps.length > maxCount.steps
+  )
+    return false
   if (
     ![...test.steps, test].every(
-      (x) => /^(?:#[\w가-힣:-]+|[a-z][a-z0-9-]*)$/.test(x.key) && x.label.trim() && x.label.length <= 65,
+      (x) =>
+        /^(?:#[\w가-힣:-]+|[a-z][a-z0-9-]*)$/.test(x.key) &&
+        x.label.trim() &&
+        x.label.length <= pageLimits.label,
     )
   )
     return false
@@ -166,7 +177,6 @@ function observable(f, test) {
 }
 // A named test is a nomination as well. The app finds it, runs it in isolation and decides,
 // under the rules the automated setup applies to the tests it links.
-const testFile = /^[\w./-]+\.(?:test|spec)\.[cm]?[jt]sx?$/
 function linkable(f, units) {
   return (
     enoughUnits(units) &&
@@ -176,10 +186,11 @@ function linkable(f, units) {
     !beyondUnit.test(f.title + ' ' + f.condition) &&
     units.every(
       (u) =>
-        testFile.test(u.file) &&
+        /^[\w./-]+$/.test(u.file) &&
+        patterns.testFile.test(u.file) &&
         !/^[-/]|(?:^|\/)\.\.?(?:\/|$)/.test(u.file) &&
         u.name.trim() &&
-        u.name.length <= 240,
+        u.name.length <= maxText.testName,
     )
   )
 }
@@ -261,7 +272,7 @@ export async function drawResults(service, checks, signal) {
         made.set(c.picture, await service.preview.picture(p, s, code, signal))
       } catch (error) {
         // The condition is left to the other ways of checking.
-        made.set(c.picture, String(error?.message || error).slice(0, 300))
+        made.set(c.picture, String(error?.message || error).slice(0, maxText.error))
       }
     }
     const image = made.get(c.picture)
@@ -441,12 +452,7 @@ export async function runChecks(
     for (const c of checks) {
       const f = p.features.find((v) => v.id === c.id)
       if (!f || !sameCondition(f, c) || signal.aborted) continue
-      if (
-        p.automation &&
-        (f.autoTest || f.supplement) &&
-        f.proof?.at >= started &&
-        ['verified', 'failed'].includes(f.status)
-      ) {
+      if (p.automation && (f.autoTest || f.supplement) && f.proof?.at >= started && hasResult(f)) {
         results.push({ f, existing: true, pass: f.status === 'verified' })
         continue
       }
@@ -484,7 +490,7 @@ export async function runChecks(
           f.id,
           unchanged
             ? '단위 테스트가 고치기 전 코드에서도 통과해서 이번 변경을 확인하지 못했어요. 직접 확인해 주세요.'
-            : how + '는 통과했지만 이 내용까지는 확인하지 못했어요. 남은 내용: ' + rest.join(', ') + '.',
+            : leftNote(how, rest),
         )
         partial.set(f.id, { rest, note: noteOf(result) })
         result = null
@@ -653,7 +659,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     selection: []
       .concat(selection || [])
       .join(' · ')
-      .slice(0, 600),
+      .slice(0, maxText.selection),
   })
   if (action !== 'record' && out.reply.trim())
     messages.push({
@@ -666,7 +672,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
   const result = { chatAction: focus && action === 'answer' ? 'focus' : action }
   if (action === 'answer' || action === 'image') return result
   if (action === 'cancel') {
-    if (f) service.proposals.delete(f.id)
+    if (f) service.closeProposal(f.id)
     else delete s.chatDraft
     guide(messages, '등록한 조건과 파일은 그대로 두었어요.')
     return result
@@ -709,7 +715,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     return result
   }
   if (action === 'record') {
-    const plan = clean(out.plan, 4000)
+    const plan = clean(out.plan, maxText.plan)
     if (!plan || plan === query.trim()) {
       guide(
         messages,
@@ -806,7 +812,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     record(p, f, action === 'design' ? '화면 시안 생성' : '목표 위치 변경', { note: out.reply })
   }
   if (action === 'implement') {
-    service.proposals.delete(f.id)
+    service.closeProposal(f.id)
     if (out.edits.length)
       try {
         const changes = prepare(p.root, out.edits)

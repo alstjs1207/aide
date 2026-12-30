@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { maxText } from '../desktop/limits.mjs'
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,7 +24,7 @@ import {
   Gauge,
   Workflow,
 } from 'lucide-react'
-import { useDesk, IconBtn, Spin, StopButton } from './ui'
+import { useDesk, IconBtn, Spin, StopButton, Reconnect } from './ui'
 import { about } from './about.mjs'
 import { Discovery } from './Discovery'
 import { Mismatches } from './Mismatch'
@@ -278,6 +279,11 @@ function Recent() {
         <span className="count">{list.length}</span>
       </div>
       <div className="recentList">
+        {!list.length && (
+          <p className="hint">
+            최근에 연 프로젝트가 없어요. Git 저장소나 폴더를 연결하면 여기에 표시돼요.
+          </p>
+        )}
         {list.map((m) => {
           const Icon = m.demo ? Layers3 : m.git ? GitFork : FolderOpen
           return (
@@ -387,7 +393,7 @@ function ConnectPage() {
                 onChange={(e) => setSetup(e.target.value)}
               >
                 <option value="auto">실행 · 조건 설정 · 검증 자동화</option>
-                <option value="review">AI 제안 검토 후 추가</option>
+                <option value="review">AI 기능 분석의 제안을 검토한 뒤 추가</option>
               </select>
             </label>
           )}
@@ -426,7 +432,7 @@ function ConnectPage() {
                 저장소 주소
                 <input
                   required
-                  maxLength={1200}
+                  maxLength={maxText.repository}
                   autoComplete="off"
                   spellCheck="false"
                   placeholder="https://github.com/owner/repository.git"
@@ -443,7 +449,7 @@ function ConnectPage() {
               <label>
                 브랜치 <small>선택 사항</small>
                 <input
-                  maxLength={200}
+                  maxLength={maxText.branch}
                   spellCheck="false"
                   placeholder="저장소의 기본 브랜치"
                   value={branch}
@@ -477,7 +483,7 @@ function ConnectPage() {
                 <span />
                 <FolderOpen size={54} strokeWidth={1.3} />
               </div>
-              <h2>로컬 프로젝트 열기</h2>
+              <h2>폴더 추가</h2>
               <p>
                 프로젝트의 최상위 폴더를 선택하세요.
                 <br />
@@ -527,7 +533,7 @@ function SetupStep() {
       </section>
       {!preview && (
         <button className="quiet later" onClick={() => navigate(null)}>
-          작업 공간 열기
+          작업 공간으로
           <ArrowRight size={14} />
         </button>
       )}
@@ -549,7 +555,7 @@ export function Pages() {
           settings: '설정',
           projects: '프로젝트 연결',
           preview: '미리보기 설정',
-          discovery: '기능 분석과 검토',
+          discovery: 'AI 기능 분석',
           planning: '기획·정책',
           mismatches: '기획과 코드 불일치',
         }[page] || '이번 목표'
@@ -580,6 +586,7 @@ export function Pages() {
         <div className={'feedback pageFeedback ' + (error ? 'bad' : '')} role="status">
           {error ? <TriangleAlert size={16} /> : <Spin />}
           {error || progress || busy}
+          {error && <Reconnect />}
           {pending && <StopButton className="" />}
           {error && <IconBtn label="오류 닫기" icon={X} onClick={() => fail('')} />}
         </div>

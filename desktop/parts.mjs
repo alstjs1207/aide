@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import { inventory, sourceFiles, secret } from './discovery.mjs'
 import { withoutKeys } from './passwords.mjs'
 import { policyTables } from './policies.mjs'
@@ -58,10 +59,9 @@ export function prepareParts(p, parts, analysis, input) {
           .filter((u) => u.imports.some((f) => part.own.has(f)))
           .slice(0, 100)
           .map(({ digest, print, lines, ...unit }) => unit),
-        extraChecks: input.extra
-          .filter(own)
-          .map(({ id, kind, ref, count }) => ({ id, kind, ref, count })),
+        extraChecks: (input.request.extraChecks || []).filter(own),
         savedValues: (input.request.savedValues || []).filter((v) => part.own.has(v.file)),
+        sourceFacts: (input.request.sourceFacts || []).filter((v) => part.own.has(v.file)),
         externalActions: all.externalActions.filter(own),
         views: all.views.filter(own),
         nearbyViews: all.views
@@ -179,8 +179,8 @@ export function applyReview(out, request, review) {
         notes.push({
           kind: c.kind,
           verdict: c.verdict,
-          title: kept.title.slice(0, 90),
-          note: note.slice(0, 300),
+          title: kept.title.slice(0, maxText.title),
+          note: note.slice(0, maxText.partNote),
         })
         continue
       }
@@ -189,8 +189,8 @@ export function applyReview(out, request, review) {
     notes.push({
       kind: c.kind,
       verdict: c.verdict,
-      title: item.title.slice(0, 90),
-      note: note.slice(0, 300),
+      title: item.title.slice(0, maxText.title),
+      note: note.slice(0, maxText.partNote),
     })
   }
   const gone = new Set(removed.values())

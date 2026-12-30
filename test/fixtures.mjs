@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
@@ -13,6 +14,68 @@ export function fixture(t, prefix = 'aide-unit-') {
     return file(name)
   }
   return { root, file, write, read: (name) => fs.readFileSync(file(name), 'utf8') }
+}
+
+// Every path of a project with its mode and text. Aide keeps its own records under .aide, and
+// a repository its own under .git.
+export function tree(root) {
+  const found = {}
+  const visit = (folder) => {
+    for (const item of fs.readdirSync(path.join(root, folder), { withFileTypes: true })) {
+      const name = path.posix.join(folder, item.name)
+      if (['.aide', '.git', 'node_modules'].includes(name)) continue
+      const full = path.join(root, name)
+      const mode = (fs.lstatSync(full).mode & 0o777).toString(8)
+      if (item.isDirectory()) {
+        found[name + '/'] = mode
+        visit(name)
+      } else found[name] = mode + ' ' + (item.isSymbolicLink() ? fs.readlinkSync(full) : hex(full))
+    }
+  }
+  visit('')
+  return found
+}
+// Readable text as it is, so that a failure shows what was written.
+const hex = (file) => {
+  const data = fs.readFileSync(file)
+  return data.includes(0) ? data.toString('base64') : data.toString()
+}
+const made = (mode) => (mode & ~process.umask()).toString(8)
+// What the project holds once exactly these files have these texts. `null` removes a file.
+export function after(before, files) {
+  const next = { ...before }
+  for (const [name, text] of Object.entries(files)) {
+    if (text === null) {
+      delete next[name]
+      continue
+    }
+    next[name] = (before[name]?.split(' ')[0] || made(0o666)) + ' ' + text
+    const parts = name.split('/').slice(0, -1)
+    parts.forEach((_, i) => (next[parts.slice(0, i + 1).join('/') + '/'] ??= made(0o777)))
+  }
+  return next
+}
+// The paths one step changed, added or removed.
+export async function changedPaths(root, act) {
+  const before = tree(root)
+  await act()
+  const now = tree(root)
+  return [...new Set([...Object.keys(before), ...Object.keys(now)])]
+    .filter((name) => before[name] !== now[name])
+    .sort()
+}
+// Runs one step and compares the whole project, not only the files the step was about.
+// `edits` are the ones the proposal holds; without them nothing may change.
+export async function changesOnly(root, edits, act) {
+  const before = tree(root)
+  const files = {}
+  for (const { file, find, replace } of edits) {
+    const old = files[file] ?? before[file]?.slice(before[file].indexOf(' ') + 1)
+    files[file] = old === undefined ? replace : old.replace(find, () => replace)
+  }
+  const result = await act()
+  assert.deepEqual(tree(root), after(before, files))
+  return result
 }
 
 // The CLI substitute only exists in the disposable folder. No real credentials are needed.

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { maxText } from '../desktop/limits.mjs'
 import { Check, ChevronDown, SlidersHorizontal, Zap } from 'lucide-react'
 import { useDesk } from './ui'
 
@@ -62,7 +63,7 @@ export function ChatModels({ local }) {
             key={key}
             aria-pressed={provider === key}
             disabled={!!busy}
-            title={connections.accounts?.[key]?.ready ? title : title + ' 연결 설정'}
+            title={connections.accounts?.[key]?.ready ? title : title + ' · AI 연결 설정'}
             onClick={() => select(key)}
           >
             {title}
@@ -78,7 +79,7 @@ export function ChatModels({ local }) {
         title={ready ? model || current : 'AI 연결 설정'}
         onClick={() => (ready ? setPanel(panel ? null : 'models') : settings())}
       >
-        <span>{ready ? current : '연결 설정'}</span>
+        <span>{ready ? current : 'AI 연결 설정'}</span>
         <ChevronDown size={13} />
       </button>
       {provider === 'codex' && ready && (
@@ -118,7 +119,7 @@ export function ChatModels({ local }) {
                 >
                   <input
                     aria-label="모델 ID"
-                    maxLength={100}
+                    maxLength={maxText.model}
                     autoFocus
                     spellCheck={false}
                     placeholder={provider === 'codex' ? 'gpt-…' : 'claude-…'}

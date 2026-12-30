@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
+import { maxText } from '../desktop/limits.mjs'
 import {
   ArrowLeft,
   ArrowUp,
@@ -194,7 +195,7 @@ export function ImagePanel() {
         ? '프로젝트에 PNG를 저장했어요.'
         : r.visible
           ? '이미지를 적용하고 화면을 갱신했어요.'
-          : '파일에 적용했어요. 실행 화면을 갱신해 확인하세요.',
+          : '파일에 적용했어요. 현재 화면을 새로고침해 확인하세요.',
     )
   }
   async function discard() {
@@ -396,7 +397,7 @@ export function ImagePanel() {
                       : '예) 연보라색 헤드폰을 3D 일러스트로 그려줘'
                 }
                 rows={2}
-                maxLength={2400}
+                maxLength={maxText.imageRequest}
                 value={draft || ''}
                 onChange={(e) => update({ draft: e.target.value })}
                 onKeyDown={(e) => {

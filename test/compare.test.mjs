@@ -6,7 +6,8 @@ import path from 'node:path'
 import { fakeCodex, fixture } from './fixtures.mjs'
 import { analyze, projectFrom } from '../desktop/analyze.mjs'
 import { batchesOf, compare, requirementsOf } from '../desktop/compare.mjs'
-import { planFiles } from '../desktop/discovery.mjs'
+import { infer } from '../desktop/agent.mjs'
+import { inventory, planFiles } from '../desktop/discovery.mjs'
 import { restorePortable } from '../desktop/portable.mjs'
 
 let cli, bin, Projects
@@ -197,5 +198,47 @@ test('comparison · a sentence in a paragraph of several lines points to its own
       [6, '오 초가 지나면 콤보가 풀립니다.'],
       [8, '점수는 위에 보입니다.'],
     ],
+  )
+})
+
+test('compare · neither request of the default analysis carries a value, and plain sentences stay readable', async (t) => {
+  const { hidden, plain } = JSON.parse(
+    fs.readFileSync(new URL('./secret-lines.json', import.meta.url), 'utf8'),
+  )
+  const { write, root } = await init(t)
+  // The lines of the fourth quality review, in a plan document and in the source.
+  const lines = hidden.slice(0, 20)
+  const kept = plain.slice(0, 20)
+  write('source/README.md', '# 로그인\n\n' + lines.map(([line]) => '- ' + line + '\n').join(''))
+  write('source/docs/PRD.md', '# 규칙\n\n' + kept.map((line) => '- ' + line + '\n').join(''))
+  write(
+    'source/index.js',
+    lines.map(([line]) => '// ' + line + '\n').join('') + 'export function login() {\n  return 1\n}\n',
+  )
+  const p = projectFrom(root, await analyze(root))
+  const data = fs.mkdtempSync(path.join(bin, 'data-'))
+  const log = path.join(bin, 'test-bin/compare.jsonl')
+  fs.rmSync(log, { force: true })
+  cli.set({})
+  await compare(p, { ...options, data })
+  const compared = fs.readFileSync(log, 'utf8').trim().split('\n')
+  cli.set({ answer: { goal: '', reply: '', scenes: [], features: [] } })
+  const query = JSON.stringify(inventory(p, true).request)
+  await infer({ p, ...options, data, progress: () => {}, mode: 'tour', query })
+  const tour = cli.last().raw
+  for (const sent of [...compared.map((line) => JSON.parse(line).raw), tour])
+    for (const [line, value] of lines) {
+      const inJson = JSON.stringify(value).slice(1, -1)
+      assert.ok(!sent.includes(value) && !sent.includes(inJson), line)
+    }
+  const asked = compared
+    .flatMap((line) => JSON.parse(JSON.parse(line).raw.trim().split('\n').at(-1)).requirements)
+    .map((r) => (r.given || '') + '\n' + r.text)
+    .join('\n')
+  // Marks such as ` and ** go before a sentence is compared.
+  const bare = (text) => text.replace(/[`*_\s]/g, '')
+  assert.deepEqual(
+    kept.filter((line) => !bare(asked).includes(bare(line))),
+    [],
   )
 })

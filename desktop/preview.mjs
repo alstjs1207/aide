@@ -1,3 +1,4 @@
+import { pageLimits, inPage } from './limits.mjs'
 import { visibleTargets, viewportBox } from './targets.mjs'
 import {
   traceInput,
@@ -36,9 +37,9 @@ export function registerShots(folder) {
     return net.fetch(pathToFileURL(path.join(folder, name)).href)
   })
 }
+const isErrorPage = (status) => status >= 400
 const inspect =
-  '(' +
-  String(function (scanCollections, visibleTargets, bounds) {
+  inPage(function (scanCollections, visibleTargets, bounds) {
     const groups = [...document.querySelectorAll('nav,[role=navigation],[role=menubar],[role=tablist]')]
     function navigation(el) {
       const group = el.closest('nav,[role=navigation],[role=menubar],[role=tablist]')
@@ -97,7 +98,10 @@ const inspect =
     }
     return {
       shell,
-      state: (document.body?.dataset.state || document.documentElement.dataset.state || '').slice(0, 60),
+      state: (document.body?.dataset.state || document.documentElement.dataset.state || '').slice(
+        0,
+        pageLimits.state,
+      ),
       w: innerWidth,
       h: innerHeight,
       nodes,
@@ -107,12 +111,12 @@ const inspect =
       title: document.title.slice(0, 64),
     }
   }) +
-  ')(' +
-  String(scanCollections) +
+  '(' +
+  inPage(scanCollections) +
   ',' +
-  String(visibleTargets) +
+  inPage(visibleTargets) +
   ',' +
-  String(viewportBox) +
+  inPage(viewportBox) +
   ')'
 async function deadline(action, ms = 7500) {
   let timer
@@ -243,7 +247,7 @@ export class Preview {
           .then(() => resolve(status), reject)
           .finally(() => clearTimeout(timer))
       })
-      if (status >= 400) throw Error('HTTP ' + status)
+      if (isErrorPage(status)) throw Error('HTTP ' + status)
       await wait(240)
       // Games can finish loading their sprites well after the HTML load event.
       if (s.portrait || s.scene) {
@@ -293,7 +297,7 @@ export class Preview {
             meta.replayed = !!probe.replayed
           }
           if (!p.origin && meta.nodes.some((n) => n.tag === 'a')) {
-            meta.download = await run('(' + String(inspectDownload) + ')()').catch(() => null)
+            meta.download = await run(inPage(inspectDownload) + '()').catch(() => null)
           }
           return {
             ...meta,
@@ -316,7 +320,7 @@ export class Preview {
       s,
       (wc) =>
         wc.executeJavaScript(
-          '(' + String(drawPicture) + ')(async()=>{' + code + '\nreturn AidePicture.default()})',
+          inPage(drawPicture) + '(async()=>{' + code + '\nreturn AidePicture.default()})',
         ),
       signal,
     )
@@ -348,15 +352,14 @@ export class Preview {
           signal.addEventListener('abort', abort, { once: true })
           try {
             await run(recipeCode(s.steps || [], { requireContent: true }))
-            await wc.executeJavaScript('(' + String(traceInput) + ')()')
+            await wc.executeJavaScript(inPage(traceInput) + '()')
             const { key, label, box } = node
             const result = await run(
-              '(' +
-                String(playSteps) +
-                ')([],' +
+              inPage(playSteps) +
+                '([],' +
                 JSON.stringify({ touch: { key, label, box, point } }) +
                 ',' +
-                String(observeTouch) +
+                inPage(observeTouch) +
                 ')',
             )
             if (!result) return fallback('안전하게 재현할 수 있는 단일 요소인지 확인하지 못했어요.')
@@ -384,7 +387,9 @@ export class Preview {
             const expected = waitForSpec(rules)
             const end = Math.max(
               expected ? expected + 650 : 0,
-              ...calls.filter((c) => c.kind === 'timer' && c.ms <= 5500).map((c) => c.ms || 0),
+              ...calls
+                .filter((c) => c.kind === 'timer' && c.ms <= pageLimits.timer)
+                .map((c) => c.ms || 0),
             )
             let later
             if (end > first.elapsed) {
@@ -507,7 +512,7 @@ export class Preview {
       }
     })
     view.webContents.on('did-navigate', (_, url, status) => {
-      view.failed = status >= 400
+      view.failed = isErrorPage(status)
     })
     this.host.contentView.addChildView(view)
     this.resize(bounds)
@@ -595,7 +600,7 @@ async function drawPicture(draw) {
   const made = await draw()
   const drawable = made instanceof Blob ? await createImageBitmap(made) : made
   const { width, height } = drawable || {}
-  if (!(width > 0 && height > 0 && width <= 5000 && height <= 5000)) return
+  if (!(width > 0 && height > 0 && width <= pageLimits.side && height <= pageLimits.side)) return
   const scale = Math.min(1, 1400 / Math.max(width, height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(width * scale))
@@ -609,33 +614,62 @@ async function drawPicture(draw) {
 }
 // Inspect a generated browser blob without granting filesystem or sharing access.
 async function inspectDownload() {
-  for (let i = 0; i < 9; i++) {
-    const a = document.querySelector('a[download][href^="blob:"]')
-    if (a && a.getClientRects().length) {
+  const read = async (a) => {
+    try {
       const blob = await (await fetch(a.href)).blob()
-      if (blob.type !== 'image/png' || blob.size > 16000000) return
-      const view = new DataView(await blob.slice(0, 24).arrayBuffer())
+      if (blob.type !== 'image/png' || blob.size > pageLimits.bytes) return
+      const data = await blob.arrayBuffer()
+      const view = new DataView(data)
       if (
         view.getUint32(0) !== 0x89504e47 ||
         view.getUint32(4) !== 0x0d0a1a0a ||
-        view.getUint32(16) > 5000 ||
-        view.getUint32(20) > 5000
+        view.getUint32(16) > pageLimits.side ||
+        view.getUint32(20) > pageLimits.side
       )
         return
       const image = await createImageBitmap(blob)
-      const result = {
+      const size = [image.width, image.height]
+      image.close()
+      return { size, bytes: new Uint8Array(data) }
+    } catch {
+      return
+    }
+  }
+  const shown = (selector) =>
+    [...document.querySelectorAll(selector)].filter((a) => a.getClientRects().length)
+  for (let i = 0; i < 9; i++) {
+    const a = shown('a[download][href^="blob:"]')[0]
+    if (a) {
+      const saved = await read(a)
+      if (!saved) return
+      const { size, bytes } = saved
+      // Every other link to a made picture is read as well. One of them can be broken.
+      const links = []
+      for (const link of shown('a[href^="blob:"]').slice(0, 6)) {
+        const other = link === a ? saved : await read(link)
+        links.push({
+          label: (link.getAttribute('aria-label') || link.textContent).trim().slice(0, 60),
+          opens: !link.hasAttribute('download'),
+          same: other?.bytes.length === bytes.length && other.bytes.every((v, k) => v === bytes[k]),
+        })
+      }
+      return {
         kind: 'download',
+        links,
         note:
           '다운로드 링크에 연결된 PNG 디코딩 성공 · ' +
-          image.width +
-          ' × ' +
-          image.height +
+          size.join(' × ') +
           ' · ' +
-          blob.size +
-          '바이트 (디스크 저장 제외)',
+          bytes.length +
+          '바이트 (디스크 저장 제외)' +
+          links
+            .filter((x) => x.opens)
+            .map(
+              (x) =>
+                ' · ‘' + x.label + '’ 링크는 ' + (x.same ? '같은 이미지' : '다른 결과이거나 열 수 없음'),
+            )
+            .join(''),
       }
-      image.close()
-      return result
     }
     if (!document.querySelector('a[download]')) return
     await new Promise((r) => setTimeout(r, 130))

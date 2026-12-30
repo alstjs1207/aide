@@ -1,3 +1,4 @@
+import { maxText, patterns } from './limits.mjs'
 import { hash, isChecklist, readText } from './analyze.mjs'
 import { inventory, pagesOf, planFiles, secret } from './discovery.mjs'
 import { redact, REDACTED } from './workspace.mjs'
@@ -10,7 +11,6 @@ const atOnce = 3
 export const verdicts = ['match', 'differs', 'missing', 'unclear', 'skip']
 const notes = /(?:^|\/)qa(?:$|[-_./ ])/i
 const bullet = /^\s*(?:[-*+]|\d+[.)])\s+/
-const pending = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]/
 const situation = /^(?:WHEN|GIVEN|IF|AND WHEN|전제|조건|상황)\b/i
 
 // Every sentence of the plan that can be compared, with the place it was read from. An analysis
@@ -40,7 +40,7 @@ export function requirementsOf(p) {
         let end = 0
         const { line } = rows.find((r) => (end += r.text.length + 1) > at)
         at += planned.length
-        const found = { file, line, digest, planned: planned.slice(0, 400) }
+        const found = { file, line, digest, planned: planned.slice(0, maxText.planned) }
         const key = keyFor(found)
         if (canonical(planned).length < 6 || secret.test(planned) || seen.has(key)) continue
         if (planned.includes(REDACTED)) continue
@@ -73,7 +73,7 @@ export function requirementsOf(p) {
       if (heading) {
         flush()
         headings.length = heading[1].length
-        headings[heading[1].length - 1] = plain(heading[2]).slice(0, 90)
+        headings[heading[1].length - 1] = plain(heading[2]).slice(0, maxText.title)
         given = []
         columns = ''
         continue
@@ -90,7 +90,7 @@ export function requirementsOf(p) {
         else add([{ line, text: raw }], columns)
         continue
       }
-      if (pending.test(raw)) {
+      if (patterns.openItem.test(raw)) {
         flush()
         continue
       }

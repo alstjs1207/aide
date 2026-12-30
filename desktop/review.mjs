@@ -1,3 +1,4 @@
+import { patterns } from './limits.mjs'
 // Shared by the local chat router and the canvas. No model-produced text can
 // attest a result. Only a user reply to the currently open check is eligible.
 // '공유 카드' names a thing the app draws. Only sharing itself leaves the app.
@@ -58,14 +59,12 @@ export const needsReview = (f) => !!reviewKind(f) && f.status !== 'verified'
 export function anchorFor(page, kind, key, title = '') {
   if (!page?.pic?.nodes || !kind || page.outdated || page.error) return
   const dialog = page.pic.nodes.some((n) => n.tag === 'dialog')
-  const personal = kind === 'read' && /내\s*(정보|기록|순위|점수)|개인|나의/.test(title)
+  const personal = kind === 'read' && patterns.personal.test(title)
   const nodes = page.pic.nodes.filter(
     (n) =>
       (!dialog || n.inDialog) &&
       (['a', 'button'].includes(n.tag) || n.role === 'button') &&
-      (personal
-        ? /내\s*(정보|기록|순위|점수)|개인|나의/.test(n.label)
-        : purposes[kind][2].test(n.label)) &&
+      (personal ? patterns.personal.test(n.label) : purposes[kind][2].test(n.label)) &&
       n.box?.[2] > 0 &&
       n.box[3] > 0,
   )

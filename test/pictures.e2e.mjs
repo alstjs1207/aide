@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { desktop } from './session.mjs'
+import { faintTexts, focusStops } from './contrast.mjs'
 
 const card = `export function drawCard(stage) {
   const canvas = document.createElement('canvas')
@@ -24,7 +25,8 @@ test('도달 단계 문구', () => {
 const condition = '카드에 도달 단계를 표시하고 배경은 그대로 유지한다'
 desktop(
   'result pictures · a test that proves one part leaves the rest to a picture the user judges',
-  async ({ page, write, connect, cli, state, button }) => {
+  async (ctx) => {
+    const { page, write, connect, cli, state, button, changes } = ctx
     write(
       'index.html',
       '<meta charset="utf-8"><h1>기록</h1><script type="module" src="main.js"></script>',
@@ -33,6 +35,7 @@ desktop(
     write('card.mjs', card)
     await connect()
     const input = page.getByLabel('메시지', { exact: true })
+    let proposed = []
     const send = async (msg, data) => {
       if (data)
         cli.set({
@@ -63,10 +66,14 @@ desktop(
             ...data,
           },
         })
-      await input.fill(msg)
-      await input.press('Enter')
-      await page.locator('.talk .bubble').filter({ hasText: msg }).last().waitFor()
-      await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+      // Only the message that applies a proposal may change the project, and only as proposed.
+      if (data?.edits?.length) proposed = data.edits
+      await changes(/^(?:변경안 )?적용(?:해줘|하고)/.test(msg) ? proposed : [], async () => {
+        await input.fill(msg)
+        await input.press('Enter')
+        await page.locator('.talk .bubble').filter({ hasText: msg }).last().waitFor()
+        await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+      })
       return state()
     }
     await send('카드에 도달 단계를 표시해줘', {
@@ -123,7 +130,24 @@ desktop(
     await shown.getByRole('button', { name: /적용 후 그림 크게 보기/ }).click()
     await page.locator('dialog .largePicture').waitFor()
     await button('닫기', page.locator('dialog')).click()
-    await button('통과로 기록', shown).click()
+    assert.deepEqual((await faintTexts(page)).rows, [])
+    const stops = await focusStops(ctx, {
+      start: button('통과로 기록', shown),
+      within: '.inspector',
+      limit: 12,
+    })
+    assert.deepEqual(stops.weak, [])
+    // The keyboard gets from the message to the answer without passing the whole conversation.
+    await input.focus()
+    let presses = 0
+    const at = () => page.evaluate(() => document.activeElement.textContent)
+    while (!(await at()).includes('결과 그림 확인')) {
+      assert.ok(++presses <= 28, 'Tab ' + presses)
+      await page.keyboard.press('Tab')
+    }
+    await page.keyboard.press('Enter')
+    assert.equal((await at()).trim(), '통과로 기록')
+    await page.keyboard.press('Enter')
     await shown.getByText('통과로 기록했어요').waitFor()
     const settled = (await state()).features.find((x) => x.id === f.id)
     assert.equal(settled.status, 'verified')
@@ -161,7 +185,7 @@ desktop(
 // drew nothing in a project that was set up automatically.
 desktop(
   'result pictures · drawn after an automatic setup, and a drawing that fails says so',
-  async ({ page, write, cli, state, picker, project, click, ipc }) => {
+  async ({ page, write, cli, state, picker, project, click, ipc, changes }) => {
     write(
       'index.html',
       '<meta charset="utf-8"><h1 id="title">기록</h1><script type="module" src="main.js"></script>',
@@ -204,7 +228,7 @@ desktop(
       },
     })
     await picker(project)
-    await click('프로젝트')
+    await click('프로젝트 연결')
     await click('폴더 추가')
     await click('폴더 선택')
     await page.locator('.autoSummary').waitFor({ timeout: 24000 })
@@ -244,12 +268,13 @@ desktop(
           register: false,
         },
       })
-      for (const text of [msg, '적용해줘']) {
-        await input.fill(text)
-        await input.press('Enter')
-        await page.locator('.talk .bubble').filter({ hasText: text }).last().waitFor()
-        await page.locator('.talk .busy').waitFor({ state: 'hidden' })
-      }
+      for (const text of [msg, '적용해줘'])
+        await changes(text === msg ? [] : [{ file: 'card.mjs', find, replace }], async () => {
+          await input.fill(text)
+          await input.press('Enter')
+          await page.locator('.talk .bubble').filter({ hasText: text }).last().waitFor()
+          await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+        })
       const { p } = await ipc('boot')
       return [...p.features, ...p.screens].flatMap((x) => x.messages || [])
     }

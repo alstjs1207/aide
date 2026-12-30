@@ -26,7 +26,7 @@ const answer = {
 }
 const attach = async ({ page, click, picker, project }) => {
   await picker(project)
-  await click('프로젝트')
+  await click('프로젝트 연결')
   await click('폴더 추가')
   assert.ok(await page.locator('.autoDiscover input').isChecked())
   await page.getByLabel('분석 방식').selectOption('review')
@@ -109,7 +109,7 @@ desktop(
     await click('작업 공간으로')
     await dimensions(940, 658)
     await picker(ctx.root)
-    await click('프로젝트')
+    await click('프로젝트 연결')
     await page.locator('.destination button').click()
     await page.getByLabel('저장소 주소', { exact: true }).fill(url)
     await page.getByLabel('분석 방식').selectOption('review')
@@ -183,7 +183,7 @@ desktop(
     await attach(ctx)
     await ctx.text('.reviewAlert', '연결')
     assert.equal((await ctx.state()).discovery, undefined)
-    await ctx.click('직접 목표 설정')
+    await ctx.click('이번 목표 직접 정하기')
     await ctx.page.getByPlaceholder(/예\) 방문자/).fill('직접 정한 목표')
     await ctx.click('목표 저장')
     await ctx.done()
@@ -236,7 +236,7 @@ desktop(
     const latest = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest)).latest
     const previous = latest && fs.readFileSync('.aide/history/' + latest + '.json', 'utf8')
     await picker(process.cwd())
-    await click('프로젝트')
+    await click('프로젝트 연결')
     await click('폴더 추가')
     await page.locator('.autoDiscover input').uncheck()
     await click('폴더 선택')

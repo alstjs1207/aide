@@ -53,11 +53,12 @@ const edits = [
 ]
 desktop(
   'automatic chat · move, plan, register, prototype, explicit diff approval and real replay',
-  async ({ page, write, connect, read, cli, state, button, ipc }) => {
+  async ({ page, write, connect, read, cli, state, button, ipc, changes }) => {
     write('index.html', source)
     await connect()
     assert.equal(await button('자동').getAttribute('aria-pressed'), 'true')
     const input = page.getByLabel('메시지', { exact: true })
+    let proposed = []
     async function send(action, msg, data = {}) {
       cli.set({
         answer: {
@@ -78,10 +79,14 @@ desktop(
           ...data,
         },
       })
-      await input.fill(msg)
-      await input.press('Enter')
-      await page.locator('.talk .bubble').filter({ hasText: msg }).last().waitFor()
-      await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+      // Only the message that applies a proposal may change the project, and only as proposed.
+      if (data?.edits?.length) proposed = data.edits
+      await changes(/^(?:변경안 )?적용(?:해줘|하고)/.test(msg) ? proposed : [], async () => {
+        await input.fill(msg)
+        await input.press('Enter')
+        await page.locator('.talk .bubble').filter({ hasText: msg }).last().waitFor()
+        await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+      })
       return state()
     }
     function promptContext(raw) {
@@ -298,13 +303,14 @@ desktop(
 )
 desktop(
   'chat · each thing asked for gets its own verdict after the change is applied',
-  async ({ page, write, connect, cli, state, button, text }) => {
+  async ({ page, write, connect, cli, state, button, text, changes }) => {
     write(
       'index.html',
       '<meta charset="utf-8"><h1>작은 상점</h1><button id="open" onclick="document.getElementById(\'card\').hidden=false">기록 열기</button><p id="card" hidden>기록 카드</p>',
     )
     await connect()
     const input = page.getByLabel('메시지', { exact: true })
+    let proposed = []
     const send = async (msg, data) => {
       if (data)
         cli.set({
@@ -325,10 +331,14 @@ desktop(
             ...data,
           },
         })
-      await input.fill(msg)
-      await input.press('Enter')
-      await page.locator('.talk .bubble').filter({ hasText: msg }).last().waitFor()
-      await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+      // Only the message that applies a proposal may change the project, and only as proposed.
+      if (data?.edits?.length) proposed = data.edits
+      await changes(/^(?:변경안 )?적용(?:해줘|하고)/.test(msg) ? proposed : [], async () => {
+        await input.fill(msg)
+        await input.press('Enter')
+        await page.locator('.talk .bubble').filter({ hasText: msg }).last().waitFor()
+        await page.locator('.talk .busy').waitFor({ state: 'hidden' })
+      })
       return state()
     }
     const open = { key: '#open', label: '기록 열기' }

@@ -35,10 +35,10 @@ desktop(
     await click('마일스톤')
     const nav = page.locator('.titlebar nav').getByRole('button')
     const labels = await nav.allTextContents()
-    assert.deepEqual(labels.slice(labels.indexOf('마일스톤'), labels.indexOf('프로젝트') + 1), [
+    assert.deepEqual(labels.slice(labels.indexOf('마일스톤'), labels.indexOf('프로젝트 연결') + 1), [
       '마일스톤',
       '기획·정책',
-      '프로젝트',
+      '프로젝트 연결',
     ])
 
     await click('기획·정책')
@@ -70,7 +70,7 @@ desktop(
       }
     }
 
-    const bounds = await button('프로젝트').boundingBox()
+    const bounds = await button('프로젝트 연결').boundingBox()
     assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 940)
     await click('작업 공간으로', planning)
     await done()

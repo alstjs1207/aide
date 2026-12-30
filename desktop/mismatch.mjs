@@ -1,5 +1,6 @@
+import { maxText, maxCount, patterns } from './limits.mjs'
 import { hash, id, needsRecheck, readText, record, relocate } from './analyze.mjs'
-import { choiceBlocked } from './mismatch-rules.mjs'
+import { choiceBlocked, isOpen, openMismatches } from './mismatch-rules.mjs'
 import { recordImplementation, sourceRange } from './evidence.mjs'
 import { canonical } from './planned.mjs'
 import { secret } from './discovery.mjs'
@@ -7,7 +8,7 @@ import { secret } from './discovery.mjs'
 // A plan and its code disagree. Neither side becomes a completion condition
 // until the user decides which one is right.
 export const mismatchStates = ['open', 'plan', 'code', 'dismissed']
-export const openMismatches = (p) => (p.mismatches || []).filter((m) => m.state === 'open')
+export { openMismatches }
 
 const clean = (value, max) =>
   String(value || '')
@@ -21,7 +22,6 @@ export const plain = (line) =>
     .replace(/\s+/g, ' ')
     .trim()
 export const sentences = (body) => body.split(/(?<=[.!?。])\s+/)
-const pendingItem = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]/
 
 // The model must cite text it was shown. Keep the whole sentence, so a later
 // analysis quoting another part of it still refers to the same decision.
@@ -37,7 +37,7 @@ export function locate(plans, quote) {
     for (const { file, digest, lines } of plans)
       for (let i = 0; i + span <= lines.length; i++) {
         const group = lines.slice(i, i + span)
-        if (group.some((l) => pendingItem.test(l.text) || (span > 1 && !l.text.trim()))) continue
+        if (group.some((l) => patterns.openItem.test(l.text) || (span > 1 && !l.text.trim()))) continue
         const parts = group.map((l) => plain(l.text))
         const body = parts.join(' ')
         const at = body.indexOf(wanted)
@@ -48,7 +48,7 @@ export function locate(plans, quote) {
           if (at < start + part.length) {
             const planned =
               at + wanted.length <= start + part.length ? part : body.slice(start, at + wanted.length)
-            return { file, line: group[0].line, digest, planned: planned.slice(0, 400) }
+            return { file, line: group[0].line, digest, planned: planned.slice(0, maxText.planned) }
           }
           start += part.length + 1
         }
@@ -59,7 +59,7 @@ export const keyFor = (found) => hash(found.file + '\n' + canonical(found.planne
 // Cited code counts only while it is what the current files say.
 export function sourcesFor(p, ranges, evidence) {
   const refs = [...new Set(String(evidence || '').split(/[,\s]+/))].filter(Boolean)
-  if (refs.length > 6) return []
+  if (refs.length > maxCount.evidence) return []
   return refs.flatMap((ref) => {
     const range = ranges.get(ref)
     if (!range) return []
@@ -73,10 +73,10 @@ export function sourcesFor(p, ranges, evidence) {
   })
 }
 export function mismatchFrom(p, { raw, doc, sources, provider, screen, existing }) {
-  const title = clean(raw.title, 90),
-    actual = clean(raw.actual, 600),
-    condition = clean(raw.condition, 800),
-    check = clean(raw.check, 500)
+  const title = clean(raw.title, maxText.title),
+    actual = clean(raw.actual, maxText.actual),
+    condition = clean(raw.condition, maxText.condition),
+    check = clean(raw.check, maxText.check)
   if (
     !doc ||
     !sources.length ||
@@ -141,9 +141,10 @@ export function collectMismatches(
       continue
     }
     // One sentence can promise two things. Keep both differences on one card.
-    if (!same.actual.includes(m.actual)) same.actual = clean(same.actual + ' ' + m.actual, 1200)
+    if (!same.actual.includes(m.actual))
+      same.actual = clean(same.actual + ' ' + m.actual, 2 * maxText.actual)
     if (!same.condition.includes(m.condition))
-      same.condition = clean(same.condition + ' ' + m.condition, 800)
+      same.condition = clean(same.condition + ' ' + m.condition, maxText.condition)
     for (const s of sources)
       if (!same.sources.some((x) => x.file === s.file && x.start === s.start)) same.sources.push(s)
   }
@@ -154,8 +155,8 @@ export function collectMismatches(
 export function addMismatch(p, a, plans) {
   const doc = locate(plans, a.quote)
   if (!doc) throw Error('기획 문서에서 이 문장을 찾지 못했어요. 문서에 적힌 그대로 붙여 넣으세요.')
-  const actual = clean(a.actual, 600)
-  const condition = clean(a.condition, 800) || clean(doc.planned, 800)
+  const actual = clean(a.actual, maxText.actual)
+  const condition = clean(a.condition, maxText.condition) || clean(doc.planned, maxText.condition)
   if (!canonical(actual)) throw Error('현재 어떻게 동작하는지 적어 주세요.')
   if (canonical(actual) === canonical(condition))
     throw Error('현재 동작과 기획대로 완성된 모습이 같아요. 다른 점을 적어 주세요.')
@@ -172,17 +173,18 @@ export function addMismatch(p, a, plans) {
     state: 'open',
     at: Date.now(),
     manual: true,
-    title: clean(a.title, 90) || clean(planned, 60),
+    title: clean(a.title, maxText.title) || clean(planned, 60),
     planned,
     doc: { file, line, digest },
     actual,
     condition,
-    check: clean(a.check, 500) || '기획대로 동작하는지 확인: ' + condition.slice(0, 460),
+    check:
+      clean(a.check, maxText.check) || clean('기획대로 동작하는지 확인: ' + condition, maxText.check),
     screen: p.screens.find((s) => s.id === a.screen)?.id || p.selected || p.screens[0].id,
     existing: null,
     sources: (row?.sources || []).filter((s) => p.scan.files[s.file] && relocate(p, s)),
   }
-  p.mismatches = [m, ...(p.mismatches || [])].slice(0, 80)
+  p.mismatches = [m, ...(p.mismatches || [])].slice(0, maxCount.mismatches)
   record(p, null, '기획 불일치 직접 추가 · ' + m.title)
   return m
 }
@@ -203,7 +205,7 @@ export function mergeMismatches(p, found) {
     const keys = keysOf(m)
     // The same cause can be reported under another sentence of the plan next time.
     const next = [...fresh].find((x) => keysOf(x).some((key) => keys.includes(key)))
-    if (m.state !== 'open') {
+    if (!isOpen(m)) {
       // A decision holds while the condition it made, or the code it accepted, is there.
       const answered =
         m.state === 'plan'
@@ -218,7 +220,7 @@ export function mergeMismatches(p, found) {
       fresh.delete(next)
     } else if (!m.stale) kept.push(m) // One missing answer is not proof of a fix.
   }
-  p.mismatches = [...kept, ...fresh].slice(0, 80)
+  p.mismatches = [...kept, ...fresh].slice(0, maxCount.mismatches)
 }
 
 // Unrelated edits only move a citation. An edited sentence or code block means
@@ -280,7 +282,9 @@ export function resolveMismatch(p, a, { add, select }) {
   }
   const planned = a.choice === 'plan'
   const condition = planned ? m.condition : m.actual
-  const check = planned ? m.check : '현재 동작을 재현해 다음 결과를 확인: ' + m.actual.slice(0, 460)
+  const check = planned
+    ? m.check
+    : clean('현재 동작을 재현해 다음 결과를 확인: ' + m.actual, maxText.check)
   const plan =
     (planned ? '기획 기준 ' : '기획과 다르지만 현재 코드를 기준으로 결정 ') +
     citation(m) +
@@ -304,7 +308,11 @@ export function resolveMismatch(p, a, { add, select }) {
     const { title, condition: before, check: how, plan: note, status } = f
     m.previous = { title, condition: before, check: how, plan: note, status }
     drop(f)
-    Object.assign(f, { condition, check, plan: [note, plan].filter(Boolean).join('\n').slice(0, 4000) })
+    Object.assign(f, {
+      condition,
+      check,
+      plan: [note, plan].filter(Boolean).join('\n').slice(0, maxText.plan),
+    })
     f.files = [...new Set([...f.files, ...m.sources.map((s) => s.file)])]
     needsRecheck(f)
   }
@@ -323,7 +331,7 @@ export function resolveMismatch(p, a, { add, select }) {
   return m
 }
 function reopen(p, m) {
-  if (m.state === 'open') throw Error('아직 결정하지 않은 불일치예요.')
+  if (isOpen(m)) throw Error('아직 결정하지 않은 불일치예요.')
   const f = p.features.find((x) => x.id === m.feature)
   if (f && (m.created || m.previous)) {
     // Later work on the condition is the user's; never discard it silently.

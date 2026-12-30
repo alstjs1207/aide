@@ -327,7 +327,7 @@
 }
 .sketchNote {
   font-size: 0.86em;
-  color: #7c6e57;
+  color: var(--sub);
 }
 .sketchRows {
   display: flex;

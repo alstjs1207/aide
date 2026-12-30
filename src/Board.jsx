@@ -66,14 +66,14 @@ function Empty({ page, active }) {
         )}
         <FileQuestion size={29} />
         <b>{page.url}</b>
-        <span>{page.error || '아직 실행 화면을 확인하지 않았어요.'}</span>
+        <span>{page.error || '아직 현재 화면을 불러오지 않았어요.'}</span>
         {active && (
           <>
             <button
               className="primary"
               onClick={() => (can ? run('capture', {}, '화면 불러오는 중') : modalOpen('preview'))}
             >
-              {can ? '화면 불러오기' : '미리보기 연결'}
+              {can ? '화면 불러오기' : '미리보기 설정'}
             </button>
             {can && (
               <button className="text" onClick={() => modalOpen('preview')}>
@@ -446,9 +446,9 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
         ) : active && useCompare ? (
           <small>목표 시안</small>
         ) : current ? (
-          <State status={current.status} />
+          <State id={current.id} />
         ) : (
-          <small>{draft ? '목표 시안' : pic ? '실행 화면' : '목표 시안'}</small>
+          <small>{draft ? '목표 시안' : pic ? '현재 화면' : '목표 시안'}</small>
         )}
       </div>
       <div
@@ -790,14 +790,18 @@ export function Board() {
       <div className="boardhead">
         <div className="crumb">
           <PanelTop size={15} />
-          <button className="ell" onClick={() => modalOpen('screenList')}>
+          <button
+            className="ell"
+            aria-label={s.title + ' · 화면 선택'}
+            onClick={() => modalOpen('screenList')}
+          >
             {s.title}
             <ChevronDown size={13} />
           </button>
         </div>
         <div className="segment">
           {[
-            ['current', '현재'],
+            ['current', '현재 화면'],
             ['goal', '목표 시안'],
             ['compare', '나란히'],
             ...(showFlow ? [['flow', '흐름']] : []),
@@ -829,7 +833,7 @@ export function Board() {
           )}
           <IconBtn
             icon={RefreshCw}
-            label={s.scene ? '실행해서 장면 갱신' : '실행 화면 새로고침'}
+            label={s.scene ? '실행해서 장면 갱신' : '현재 화면 새로고침'}
             onClick={() =>
               s.scene && (p.origin || s.kind === 'html')
                 ? modalOpen('live')
@@ -892,7 +896,7 @@ export function Board() {
           )}
           {s.error && s.pic && (
             <button className="errbar" onClick={() => modalOpen('preview')}>
-              실행 실패 · 연결 확인
+              실행 실패 · 미리보기 설정 확인
             </button>
           )}
           {tool === 'imageBox' && (
@@ -931,7 +935,7 @@ export function Board() {
             />
             <IconBtn
               icon={Sparkles}
-              label="AI 목표 시안 만들기"
+              label="이번 목표 · AI 시안 만들기"
               disabled={!!busy}
               onClick={() => modalOpen('goals')}
             />

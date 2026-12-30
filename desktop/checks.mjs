@@ -1,3 +1,4 @@
+import { maxText, patterns } from './limits.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -20,7 +21,7 @@ const paths = ['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node']
 // the same name exactly once. Never forward TAP output, logs or test bodies.
 export function testCases(p, file) {
   if (
-    !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) ||
+    !patterns.testFile.test(file) ||
     p.scan.files[file]?.type !== 'test' ||
     !safe(file) ||
     !/^[\w./-]+$/.test(file) ||
@@ -64,7 +65,7 @@ export function testCases(p, file) {
     )
       continue
     const name = [...prefix, title.value].join(' > ')
-    if (name.length > 240 || !prefix.every(safe)) continue
+    if (name.length > maxText.testName || !prefix.every(safe)) continue
     const asserts = text
       .slice(fn.start, fn.end)
       .split('\n')
@@ -104,7 +105,7 @@ export function testCases(p, file) {
       mocked,
       operations: operations.join(' ').slice(0, 400),
       lines: asserts,
-      asserts: [...new Set(asserts)].join(' ').slice(0, mocked ? 120 : 1100),
+      asserts: [...new Set(asserts)].join('\n').slice(0, mocked ? 120 : 1100),
     })
   }
   return tests.filter((t) => tests.filter((x) => x.name === t.name).length === 1)

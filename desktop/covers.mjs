@@ -7,9 +7,21 @@ const separators =
   /[,.;·\n]|\s(?:및|그리고|또는|또한|and|or)\s|(?<=[가-힣])(?:와|과)\s|(?<=[가-힣](?:고|며|면서))\s/i
 // These say nothing of their own once the rest of a part is gone.
 const filler =
-  /^(?:표시|보이|보인|보여|나타|나오|나온|된다|되고|되며|돼|한다|하고|하며|있다|있고|있는|없다|그대로|함께|기존|모두|각각|유지|화면|이때|실제|해당|the|is|are|and|with|shown|stays?|keeps?)/i
+  /^(?:표시|보이|보인|보여|나타|나오|나온|된다|되고|되며|돼|한다|하고|하며|있다|있고|있는|없다|그대로|함께|기존|모두|각각|유지|화면|이때|실제|해당|문구|글자|텍스트|내용|show|display|appear|keep|stay)|^(?:주고|주며|준다|the|an|is|are|and|with|to|of|in|on)$/i
+// When something happens is where the part starts from, not what it promises.
+const situation = /^.*(?:(?<![화장정측표반전])면|때|후|뒤)(?:에는|에|는)?(?=\s|$)/
+const particle =
+  /(?:에서는|에서|에게|에는|으로|까지|부터|처럼|마다|을|를|이|가|은|는|도|와|과|만|의|에|로)$/
+const subject = /(?:을|를|이|가|은|는|도|와|과|만)$/
+const place = /(?:에서는|에서|에게|에는|에)$/
+const stem = (word) =>
+  /[가-힣](?:다|고|며|면서)$/.test(word) && word.length > 2
+    ? word.slice(0, 2)
+    : word.replace(particle, '') || word
 const wordsOf = (text) =>
-  text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1 && !filler.test(word))
+  text
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => (word.length > 1 || /\d/.test(word)) && !filler.test(word))
 // How something looks is not in a text or a number a unit test compares.
 const appearance =
   /배경|스타일|색(?:상|깔|감|이|을|은|으로)|모양|모습|글꼴|서체|픽셀|디자인|레이아웃|정렬|여백|그림자|테두리|background|style|colou?r|font|layout|shadow|border/i
@@ -22,15 +34,39 @@ const line = (text) =>
     .replace(/\s+/g, ' ')
     .replace(/;$/, '')
     .trim()
-// The parts of the condition nothing has proved, and the phrases that were.
+// The words of a part a check has to speak of: what is shown or done and every number.
+// "The badge next to the name" is about the badge, so the name alone does not prove it.
+function needed(part, others) {
+  const words = wordsOf(part.replace(situation, ''))
+  const main = words.filter((word) => subject.test(word) || /\d/.test(word))
+  const said = main.length ? main : words.filter((word) => !place.test(word))
+  const chosen = said.length ? said : words
+  // The same thing in two parts is told apart by the words around it.
+  const shared = chosen.every((word) => others.some((other) => other.includes(stem(word))))
+  return shared ? words.filter((word) => !place.test(word) || chosen.includes(word)) : chosen
+}
+const claimsOf = (condition) =>
+  condition.split(separators).filter((part) => part && wordsOf(part.replace(situation, '')).length)
+// The parts of the condition nothing has proved.
 export function leftOver(condition, phrases) {
-  const parts = condition.split(separators).filter((part) => part && wordsOf(part).length)
   const proved = phrases.map(canonical).filter((text) => text && canonical(condition).includes(text))
-  const said = (part, text) =>
-    canonical(part).includes(text) ||
-    text.includes(canonical(part)) ||
-    wordsOf(part).some((word) => text.includes(canonical(word)))
-  return parts.filter((part) => !proved.some((text) => said(part, text))).map((part) => part.trim())
+  const words = phrases.filter((text) => proved.includes(canonical(text))).flatMap(wordsOf)
+  const known = new Set(words.flatMap((word) => [word, stem(word)]))
+  const claims = claimsOf(condition)
+  // A sentence of filler words alone still promises something.
+  if (!claims.length) return proved.includes(canonical(condition)) ? [] : [condition.trim()]
+  return claims
+    .filter((part, i) => {
+      if (proved.some((text) => text.includes(canonical(part)))) return false
+      const others = claims.filter((_, k) => k !== i)
+      return !needed(part, others).every((word) => {
+        const base = stem(word)
+        return (
+          known.has(base) || (base.length > 1 && proved.some((text) => text.includes(canonical(base))))
+        )
+      })
+    })
+    .map((part) => part.trim())
 }
 // The phrase has to come with an assertion that is really in the test that passed.
 // `old` holds the tests that already passed before the change: they prove only what stays.
@@ -53,3 +89,56 @@ export function provedByScreen(condition, test) {
       (test.kind !== 'visible' || !named || labels.some((label) => canonical(text).includes(label))),
   )
 }
+
+// A replayed action shows a state, a text or a number that moved. It cannot show that something
+// stayed, how it looks, or a number that none of the observations has.
+function provedByReplay(condition, { covers, rules, steps }) {
+  return covers
+    .filter(({ text, rule }) => {
+      const seen = rules[rule]
+      if (!seen || looks(text) || keeps.test(text)) return false
+      const known = [seen.value, seen.key, ...steps.map((s) => s.label)].join(' ').match(/\d+/g) || []
+      if ((text.match(/\d+/g) || []).some((n) => !known.includes(n))) return false
+      const named = seen.kind === 'text' && canonical(condition).includes(canonical(seen.value))
+      return !named || canonical(text).includes(canonical(seen.value))
+    })
+    .map((c) => c.text)
+}
+// The app itself decides what these two checks prove: a picture behind the links on the page,
+// and the rows of a public list next to the rows on the screen.
+const pictured =
+  /PNG|이미지|그림|사진|카드|결과|다운로드|내려받|저장|생성|만들|링크|버튼|파일|download|image|link/i
+const listed =
+  /목록|조회|순위|랭킹|리스트|응답|API|공개|로컬|데이터|일치|이름|제목|점수|항목|상품|rank|list|item/i
+export const opens =
+  /열기|새 ?탭|새 ?창|(?:^|[\s‘'"])(?:열(?:고|며|수|린|릴|리|어|람)|연다|열 수)|\bopen/i
+const alike = /같은|같다|동일|똑같|두 (?:링크|버튼)|\bsame\b/i
+function leftByDownload(condition, links = []) {
+  const words = condition.split(/[\s,.;·]+/).filter((word) => pictured.test(word) || opens.test(word))
+  const rest = leftOver(condition, words)
+  const opened = links.some((x) => x.opens && x.same)
+  const both = links.length > 1 && links.every((x) => x.same)
+  return claimsOf(condition)
+    .map((part) => part.trim())
+    .filter((part) => {
+      const said = part.replace(situation, '')
+      return rest.includes(part) || (opens.test(said) && !opened) || (alike.test(said) && !both)
+    })
+}
+const leftByList = (condition) =>
+  leftOver(
+    condition,
+    condition.split(/[\s,.;·]+/).filter((word) => listed.test(word)),
+  )
+// What is left of a condition after its own automated check passed. A test the user linked to
+// the sentence, or one the app wrote the sentence for, speaks for all of it.
+export function leftByTest({ condition, autoTest, supplement: s }, { units, links } = {}) {
+  if (autoTest) return autoTest.covers ? leftOver(condition, provedByReplay(condition, autoTest)) : []
+  if (s.whole) return []
+  if (s.kind === 'download') return leftByDownload(condition, links)
+  if (s.kind === 'list') return leftByList(condition)
+  const covers = (s.cases || [s]).map((c) => c.covers)
+  return covers.every(Boolean) ? leftOver(condition, provedByUnits(covers.flat(), units)) : []
+}
+export const leftNote = (how, rest) =>
+  how + '는 통과했지만 이 내용까지는 확인하지 못했어요. 남은 내용: ' + rest.join(', ') + '.'

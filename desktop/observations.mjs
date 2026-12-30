@@ -1,3 +1,4 @@
+import { maxCount } from './limits.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { picture } from './automation.mjs'
@@ -140,7 +141,7 @@ export class ObservationBook {
         value.format !== kind ||
         value.version !== 1 ||
         !Array.isArray(value.items) ||
-        value.items.length > 1000
+        value.items.length > maxCount.observations
       )
         throw Error()
       this.raw = raw
@@ -160,7 +161,7 @@ export class ObservationBook {
   commit(items, updated, last = this.last) {
     const p = this.project
     try {
-      if (this.warning || items.length > 1000) throw Error()
+      if (this.warning || items.length > maxCount.observations) throw Error()
       const body = JSON.stringify({ format: kind, version: 1, items, last }, null, 2) + '\n'
       const trust = new Set([...this.trusted, ...updated])
       const known = Object.fromEntries(items.filter((i) => trust.has(i.id)).map((i) => [i.id, stamp(i)]))

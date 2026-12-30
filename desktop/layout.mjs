@@ -1,10 +1,10 @@
+import { maxText } from './limits.mjs'
+import { unbuilt } from './progress.mjs'
 import { canonical, plannedControls } from './planned.mjs'
 // Treat model output as geometry and plain text only. Never run model-supplied markup.
 export const kinds = ['button', 'field', 'card', 'form', 'list', 'banner', 'none']
 const clip = (n, min, max) => Math.max(min, Math.min(max, n))
-export const visual = (q) =>
-  ['plan', 'design', 'build'].includes(q.status) ||
-  q.issues?.some((k) => ['design', 'build'].includes(k))
+export const visual = (q) => unbuilt(q) || q.issues?.some((k) => ['design', 'build'].includes(k))
 export const selectionBox = (b) =>
   Array.isArray(b) &&
   b.length === 4 &&
@@ -143,7 +143,7 @@ export function layoutFor(q, page, occupied = [], instruction = '') {
     kind,
     label: String(input.label || q.title)
       .trim()
-      .slice(0, 58),
+      .slice(0, maxText.control),
     detail: String(input.detail || q.condition)
       .trim()
       .slice(0, 140),

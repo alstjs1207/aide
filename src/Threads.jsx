@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { maxText } from '../desktop/limits.mjs'
 import {
   FolderKanban,
   History,
@@ -23,7 +24,7 @@ function Thread({ thread, now }) {
   const [name, setName] = useState('')
   const ref = useRef()
   const { id, pinned, updatedAt } = thread
-  const title = thread.named ? thread.title : '제목 없는 대화'
+  const { title } = thread
   const date = new Date(updatedAt)
   const minutes = Math.floor((now - date) / 60000)
   const time =
@@ -115,7 +116,7 @@ function Thread({ thread, now }) {
             value={name}
             onFocus={(e) => e.target.select()}
             onChange={(e) => setName(e.target.value)}
-            maxLength={80}
+            maxLength={maxText.thread}
           />
           <button disabled={!name.trim() || !!busy} aria-label="이름 저장">
             <Check size={15} />

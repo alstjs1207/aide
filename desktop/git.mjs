@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import path from 'node:path'
 import fs from 'node:fs'
 import { execFile, spawn } from 'node:child_process'
@@ -26,7 +27,7 @@ export function repository(input) {
   const invalid = () => {
     throw Error('HTTPS 또는 SSH 저장소 주소를 입력하세요. 비밀번호나 토큰은 주소에 넣지 마세요.')
   }
-  if (!value || value.length > 1200 || /[\s\\?#%\x00-\x1f]/.test(value)) invalid()
+  if (!value || value.length > maxText.repository || /[\s\\?#%\x00-\x1f]/.test(value)) invalid()
   const scp = value.match(/^git@([a-zA-Z0-9.-]+):(.+)$/)
   const raw = scp ? 'ssh://git@' + scp[1] + '/' + scp[2] : value
   if (!/^(https|ssh):\/\/[^/]+\/[^/]/.test(raw) || /\/\.{1,2}(\/|$)/.test(raw)) invalid()
@@ -58,7 +59,7 @@ export function branchName(input) {
   const name = String(input ?? '').trim()
   if (
     name &&
-    (name.length > 200 ||
+    (name.length > maxText.branch ||
       !/^[\p{L}\p{N}_][\p{L}\p{N}_./+-]*$/u.test(name) ||
       name.includes('..') ||
       name.split('/').some((k) => !k || k.startsWith('.') || k.endsWith('.') || k.endsWith('.lock')))

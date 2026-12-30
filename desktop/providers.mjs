@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import path from 'node:path'
 import fs from 'node:fs'
 import { execFile } from 'node:child_process'
@@ -86,7 +87,7 @@ const claudeModels = ['Sonnet', 'Opus', 'Haiku', 'Fable'].map((name) => ({
   name,
 }))
 export function validModel(key, id) {
-  if (typeof id !== 'string' || id.length > 100 || !providers.includes(key)) return false
+  if (typeof id !== 'string' || id.length > maxText.model || !providers.includes(key)) return false
   if (!id) return true
   return key === 'claude'
     ? claudeModels.some((m) => m.id === id) || /^claude-[a-z0-9][a-z0-9._-]*$/.test(id)

@@ -1,4 +1,4 @@
-import { builtInExample } from './condition-rules.mjs'
+import { builtInExample, exampleUnmade } from './condition-rules.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { analyze, projectFrom, feature, proof, id, record } from './analyze.mjs'
@@ -160,8 +160,7 @@ async function follow(wc, selector) {
 export async function demoCheck(p, f, preview) {
   if (!builtInExample(p, f)) throw Error('예제 전용 검사입니다.')
   const i = p.features.indexOf(f)
-  if (i === 1 && ['plan', 'build'].includes(f.status))
-    throw Error('대화에서 재시도 방식을 선택하고 버튼을 먼저 구현하세요.')
+  if (exampleUnmade(p, f)) throw Error('대화에서 재시도 방식을 선택하고 버튼을 먼저 구현하세요.')
   const pass = await preview.hidden(p, p.screens[i === 2 ? 2 : 0], async (wc) => {
     if (i === 2)
       return wc.executeJavaScript(

@@ -55,7 +55,7 @@ desktop(
     assert.equal(p.automation.policies.count, 2)
     assert.equal(p.features.length, 1)
     assert.ok(cli.last().raw.includes('policyTables'))
-    await click('현재')
+    await click('현재 화면')
     await click('영역 선택 프로')
     await click('기획 보기')
     await text('.screenPlans > article', '이용료(원) 5000 · 인원(명) 4')

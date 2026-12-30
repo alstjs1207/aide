@@ -1,4 +1,5 @@
 import React, { useState, useRef, useLayoutEffect } from 'react'
+import { pageLimits } from '../desktop/limits.mjs'
 import { useDesk, Spin } from './ui'
 import { canvasKey } from './canvasCache.mjs'
 
@@ -13,14 +14,19 @@ const bounded = (b) =>
     ? b
     : null
 
+// What the frame reports is data from the project, so its shape is checked before it is used.
+const readable = (part) =>
+  Array.isArray(part?.box) &&
+  part.box.every(Number.isFinite) &&
+  [part.tag, part.key, part.label].every((v) => typeof v === 'string' && v.length <= pageLimits.key)
+
 // Only reuse an original interaction when its identity and pre-insertion bounds
 // agree. A control that appeared after scrolling is selectable for chat only.
 function collectionTargets(raw, pic) {
   if (!Array.isArray(raw)) return []
-  return raw.slice(0, 160).flatMap((target) => {
-    if (!Array.isArray(target?.box) || !target.box.every(Number.isFinite)) return []
+  return raw.slice(0, pageLimits.targets).flatMap((target) => {
+    if (!readable(target)) return []
     const { tag, key, label, before } = target
-    if (![tag, key, label].every((v) => typeof v === 'string' && v.length <= 100)) return []
     const box = bounded(target.box.map((v, i) => v / (i % 2 ? pic.h : pic.w)))
     if (!box) return []
     const index = Array.isArray(before)
@@ -39,10 +45,9 @@ function collectionTargets(raw, pic) {
 // Found again each time the scene is drawn, so older captures have them too.
 function pieces(raw, pic) {
   if (!Array.isArray(raw)) return []
-  return raw.slice(0, 160).flatMap((part) => {
-    if (!Array.isArray(part?.box) || !part.box.every(Number.isFinite)) return []
-    const { tag, key, label } = part
-    if (![tag, key, label].every((v) => typeof v === 'string' && v && v.length <= 100)) return []
+  return raw.slice(0, pageLimits.targets).flatMap((part) => {
+    const { tag, key, label } = part || {}
+    if (!readable(part) || !tag || !key || !label) return []
     const box = bounded(part.box.map((v, i) => v / (i % 2 ? pic.h : pic.w)))
     return box ? [{ box, tag, key, label }] : []
   })

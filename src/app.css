@@ -97,18 +97,27 @@ button {
   text-align: left;
   -webkit-app-region: no-drag;
 }
-button:disabled {
+/* What it says stays readable: only the color goes, not the contrast of the text. */
+:is(button, input, select, textarea):disabled {
   cursor: default;
-  /* Its name stays readable: only the color goes, not the contrast of the text. */
-  color: #6b6455;
+  color: #5c5547;
+  opacity: 1;
+}
+button:disabled {
   filter: grayscale(1);
 }
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--brand-strong);
-  outline-offset: 2px;
+/* A dark and a light line together stand out on any color, also on a page picture. No other
+   state of a control may take them away. */
+:focus-visible {
+  outline: 2px solid var(--brand-strong) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px #fffcf4 !important;
+}
+/* Inside its own edge, where an area around it cuts off what lies outside. */
+:is(.picture, .flabel, .positionPreview, .ell) button:focus-visible,
+:is(.overflow, .atlasWindow, .actionMap, pre, iframe):focus-visible {
+  outline-offset: -4px !important;
+  box-shadow: inset 0 0 0 6px #fffcf4 !important;
 }
 /* Seen only while the keyboard is on it. */
 .skip {
@@ -710,4 +719,8 @@ i.online {
   margin: 0;
   padding: 0;
   overflow-wrap: anywhere;
+}
+
+.navEmpty {
+  margin: 2px 8px 4px;
 }

@@ -1,3 +1,4 @@
+import { pageLimits, patterns } from './limits.mjs'
 import { hash, isTest, readText } from './analyze.mjs'
 import { sourceEligible } from './condition-rules.mjs'
 
@@ -70,7 +71,10 @@ export function traceInput() {
 // Commands and selectors are fixed; the renderer only supplies a saved node index.
 export function observeTouch(el, point) {
   const state = () =>
-    (document.body?.dataset.state || document.documentElement.dataset.state || '').slice(0, 60)
+    (document.body?.dataset.state || document.documentElement.dataset.state || '').slice(
+      0,
+      pageLimits.state,
+    )
   const initial = state(),
     timeline = []
   const track = () => {
@@ -90,7 +94,7 @@ export function observeTouch(el, point) {
     (n.getAttribute('aria-label') || n.innerText || n.title || n.id || n.localName)
       .trim()
       .replace(/\s+/g, ' ')
-      .slice(0, 72)
+      .slice(0, pageLimits.value)
   const visible = (n) =>
     n.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) && !!n.getClientRects().length
   const outputs = () =>
@@ -102,7 +106,10 @@ export function observeTouch(el, point) {
       ]
         .slice(0, 100)
         .filter(visible)
-        .map((n) => [n, (n.getAttribute('aria-label') || n.innerText || '').trim().slice(0, 72)]),
+        .map((n) => [
+          n,
+          (n.getAttribute('aria-label') || n.innerText || '').trim().slice(0, pageLimits.value),
+        ]),
     )
   const numbers = () => {
     const values = {}
@@ -333,7 +340,7 @@ export function summarizeTouch({ calls, animations, ellipse, first, later }) {
     timing.push(
       '타이머 예약 ' +
         timers.slice(0, 4).map(seconds).join(' · ') +
-        (timers.some((ms) => ms > 5500) ? ' (만료 미관찰)' : ''),
+        (timers.some((ms) => ms > pageLimits.timer) ? ' (만료 미관찰)' : ''),
     )
   if (later) {
     if (later.hidden)
@@ -406,9 +413,7 @@ export function interactionSources(p, screen, node, calls = [], animations = [])
   const id = node.key.startsWith('#') ? node.key.slice(1) : ''
   const label = node.label !== node.tag && node.label.length >= 2 ? node.label : ''
   if (id || label) {
-    const keys = Object.keys(p.scan.files).filter((file) =>
-      /\.(?:[cm]?[jt]sx?|html?|vue|svelte)$/i.test(file),
-    )
+    const keys = Object.keys(p.scan.files).filter((file) => patterns.source.test(file))
     for (const file of new Set([screen.file, ...keys])) {
       if (refs.length >= 8 || refs.filter((r) => !r.live).length >= 3) break
       const lines = load(file)

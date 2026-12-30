@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import { summarize } from './progress.mjs'
 
 // A route is identified by its entry point and its exact sequence of inputs.
@@ -171,7 +172,8 @@ export function editMilestone(p, report, args, newId) {
     return
   }
   const title = String(args.title || '').trim()
-  if (!title || title.length > 64) throw Error('목표 이름을 64자 이내로 입력하세요.')
+  if (!title || title.length > maxText.milestone)
+    throw Error('목표 이름을 ' + maxText.milestone + '자 이내로 입력하세요.')
   const allowed = new Set(p.features.map((f) => f.id))
   const items = [...new Set(args.items || [])]
   if (!items.length || items.some((k) => !allowed.has(k)))

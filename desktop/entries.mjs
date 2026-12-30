@@ -1,3 +1,4 @@
+import { patterns, maxText } from './limits.mjs'
 import { html } from './image-tools.mjs'
 import { scriptTree, walk } from './references.mjs'
 
@@ -84,7 +85,8 @@ function htmlControls(files, safeLine) {
         .replace(/\s+/g, ' ')
         .trim()
       const line = node.sourceCodeLocation?.startLine
-      const valid = line && /[\p{L}\p{N}]/u.test(label) && label.length <= 80 && safeLine(label)
+      const valid =
+        line && /[\p{L}\p{N}]/u.test(label) && label.length <= maxText.link && safeLine(label)
       single(
         result,
         id,
@@ -162,7 +164,7 @@ export function linkedEntries(files, safeLine) {
     pairs = []
   for (const { file, text } of files) {
     if (
-      !/\.[cm]?[jt]sx?$/i.test(file) ||
+      !patterns.script.test(file) ||
       !/(?:case\s*['"]|<[A-Za-z]|component\s*:|\.on(?:click|submit)\b|\.addEventListener\b)/.test(text)
     )
       continue
@@ -194,8 +196,8 @@ export function linkedEntries(files, safeLine) {
       if (
         !/[\p{L}\p{N}]/u.test(label) ||
         !symbol ||
-        label.length > 80 ||
-        symbol.length > 80 ||
+        label.length > maxText.link ||
+        symbol.length > maxText.link ||
         !safeLine(label) ||
         !safeLine(symbol)
       )

@@ -1,3 +1,5 @@
+import { hasResult } from './progress.mjs'
+import { maxSource } from './limits.mjs'
 import { hash, readText, proofIsCurrent, scopeOf } from './analyze.mjs'
 import { jsx, html } from './image-tools.mjs'
 
@@ -10,7 +12,7 @@ function structure(p, file) {
   if (parsed.has(key)) return parsed.get(key)
   try {
     const source = readText(p.root, file)
-    if (hash(source) !== digest || source.length > 500000) return
+    if (hash(source) !== digest || source.length > maxSource) return
     const scripts = []
     if (/\.html?$/i.test(file)) {
       const visit = (n) => {
@@ -179,13 +181,7 @@ export function stableJobs(p, scan) {
   if (!p.automation) return stable
   for (const f of p.features) {
     const deps = f.autoTest?.dependencies
-    if (
-      !deps ||
-      !['verified', 'failed'].includes(f.status) ||
-      f.proof?.method !== '자동 실행 검사' ||
-      !proofIsCurrent(p, f)
-    )
-      continue
+    if (!deps || !hasResult(f) || f.proof?.method !== '자동 실행 검사' || !proofIsCurrent(p, f)) continue
     const before = scopeOf(p, f),
       after = scopeOf(next, f)
     if (before.all || after.all || before.key === after.key || affected(next, deps).length) continue

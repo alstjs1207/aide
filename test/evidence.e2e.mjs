@@ -14,7 +14,7 @@ desktop(
   async ({ page, dialog, text, modal, click, done, dimensions, screenshot }) => {
     assert.deepEqual(await meters(page), ['67%', '33%', '0%'])
     await page.locator('.sfMeter.implemented').press('Enter')
-    await modal('진척 판단 근거')
+    await modal('판단 근거')
     await text('.ledgerFormula', '2점 ÷ 3점')
     await text('.ledgerRecord', '예제 실행 검사')
     await text('.ledgerReason', '129,000원')
@@ -49,7 +49,7 @@ desktop(
         (d) => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth,
       ),
     )
-    await click('조건 열기')
+    await click('조건 보기')
     await done()
     await text('.sidebar .chosen', '결제 요청')
     await text('.pad', '예제 실행 검사')
@@ -119,7 +119,7 @@ desktop(
       await click('목표에 추가', setup.locator('.proposal').first())
       await text('.configPage h4', '포함한 조건 · ' + (i + 1))
     }
-    await click('작업 공간 열기', setup)
+    await click('작업 공간으로', setup)
     await done()
     assert.deepEqual(await meters(page), ['0%', '0%', '100%'])
     const start = await state()
@@ -198,7 +198,7 @@ desktop(
     await connect()
     await click('영역 선택 Save')
     await click('대화에 추가')
-    await click('영역을 조건으로 추가')
+    await click('이 영역에 완료 조건 추가')
     await dialog.locator('.primary').click()
     await done()
     await page.locator('.sfMeter.unknown').click()

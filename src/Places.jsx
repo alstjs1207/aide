@@ -39,7 +39,7 @@ export function PlaceList({ ids, title }) {
           onClick={() => goPlace({ kind: 'condition', id: f.id })}
         >
           <span>
-            <State status={f.status} mini />
+            <State id={f.id} mini />
             {f.title}
           </span>
         </button>

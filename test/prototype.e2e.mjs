@@ -96,7 +96,7 @@ desktop(
     await click('회계 화면 시안 열기')
     await active()
     await draft.waitFor()
-    await click('현재')
+    await click('현재 화면')
     await active()
     assert.equal(await draft.count(), 0)
     const after = await ipc('boot')

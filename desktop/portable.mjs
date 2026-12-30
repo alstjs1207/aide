@@ -7,9 +7,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { feature, hash, id, safeName, states } from './analyze.mjs'
 import { designData } from './prototype.mjs'
-import { inside, kinds, layoutFor, visual } from './layout.mjs'
-import { secret } from './discovery.mjs'
+import { kinds, layoutFor, selectionBox, visual } from './layout.mjs'
 import { redact } from './workspace.mjs'
+import { maxCount, maxText } from './limits.mjs'
 import { lineRange } from './condition-rules.mjs'
 import { verdicts } from './compare.mjs'
 import { mismatchStates } from './mismatch.mjs'
@@ -21,13 +21,12 @@ const check = (ok) => {
   if (!ok) throw Error('프로젝트 기록 형식 또는 경로를 확인하세요.')
 }
 const text = (v, n = 800) => (typeof v === 'string' ? v.slice(0, n) : '')
-// The same function hides values here and in every AI request. The rest of the record stays
-// readable, unless something in it still looks like a secret.
-const clean = (_, v) => {
-  if (typeof v !== 'string') return v
-  const safe = redact(v)
-  return secret.test(safe) || /\/(Users|home)\/[^/]+\//.test(safe) ? '[비공개]' : safe
-}
+// The same function hides values here and in every AI request. Only the value disappears, so
+// another computer can still read the condition around it.
+const clean = (_, v) =>
+  typeof v === 'string'
+    ? redact(redact(v)).replace(/(\/(?:Users|home)\/)[^/\s]+(?=\/)/g, '$1[비공개]')
+    : v
 const encode = (data) => JSON.stringify(data, clean, 2) + '\n'
 const stat = (file) => fs.lstatSync(file, { throwIfNoEntry: false })
 function directory(parent, name, create) {
@@ -135,6 +134,10 @@ function snapshot(p) {
       h: s.h,
       portrait: s.portrait || undefined,
       features: p.features.filter((f) => f.screen === s.id).map((f) => f.id),
+      // Several screens can share an address, so an excluded condition names its own as well.
+      excluded: excluded.length
+        ? [...archived].filter((f) => f.screen === s.id).map((f) => f.id)
+        : undefined,
       mismatches: (p.mismatches || []).filter((m) => m.screen === s.id).map((m) => m.id),
     }))
   // A project restored by an older version keeps the list it was given.
@@ -210,7 +213,7 @@ const digestOf = (v) => (/^[a-f0-9]{20}$/.test(v) ? v : undefined)
 // to the Mac they were taken on; a local run fills them in when it reaches the same screen.
 function restoreScenes(p, scenes, features) {
   for (const v of scenes.slice(0, 60)) {
-    if (!text(v?.title, 48) || !Array.isArray(v.features)) continue
+    if (!text(v?.title, maxText.sceneTitle) || !Array.isArray(v.features)) continue
     const base = v.url === undefined ? p.screens[0] : p.screens.find((s) => !s.scene && s.url === v.url)
     if (!base) continue
     const size = (n, other) => (Number.isFinite(n) && n >= 200 && n <= 4000 ? n : other)
@@ -230,9 +233,11 @@ function restoreScenes(p, scenes, features) {
       }
       p.screens.push(s)
     }
-    s.title = text(v.title, 48)
+    s.title = text(v.title, maxText.sceneTitle)
     if (digestOf(v.key)) s.sceneKey = v.key
-    for (const f of p.features) if (v.features.includes(f.id) && features.has(f.id)) f.screen = s.id
+    const members = v.features.concat(Array.isArray(v.excluded) ? v.excluded : [])
+    for (const f of [...p.features, ...(p.archived || [])])
+      if (members.includes(f.id) && features.has(f.id)) f.screen = s.id
     if (Array.isArray(v.mismatches))
       for (const m of p.mismatches || []) if (v.mismatches.includes(m.id)) m.screen = s.id
   }
@@ -260,7 +265,7 @@ function comparisonFrom(v) {
               key: x.key,
               file: x.file,
               line: x.line,
-              text: text(x.text, 400),
+              text: text(x.text, maxText.planned),
               section: text(x.section, 200),
               verdict: x.verdict,
               note: text(x.note, 400),
@@ -370,7 +375,7 @@ export function restorePortable(p) {
           Number.isSafeInteger(e.version),
       )
       const list = history.get(e.feature) || []
-      list.push({ id: e.id, label: text(e.label, 150), at: e.at, version: e.version })
+      list.push({ id: e.id, label: text(e.label, maxText.line), at: e.at, version: e.version })
       history.set(e.feature, list)
     }
     const left = Array.isArray(data.planning.excluded) ? data.planning.excluded : []
@@ -380,14 +385,14 @@ export function restorePortable(p) {
       const s = p.screens.find((s) => s.url === v.url) || p.screens[0]
       const status = states.slice(0, 7).includes(v.status) ? v.status : 'stale'
       const f = feature({
-        title: text(v.title, 90),
+        title: text(v.title, maxText.title),
         condition: text(v.condition, 4000),
-        check: text(v.check, 1000),
+        check: text(v.check, maxText.check),
         files: v.files.filter((k) => safeName(k, true) && Object.hasOwn(p.scan.files, k)),
         status,
         screen: s.id,
         plan: text(plans.get(v.id)?.plan, 32000),
-        box: inside(v.box) ? v.box : null,
+        box: selectionBox(v.box) ? v.box : null,
       })
       f.id = v.id
       if (sizes.includes(v.size)) f.size = v.size
@@ -410,7 +415,7 @@ export function restorePortable(p) {
       if (v.layout && kinds.includes(v.layout.kind) && text(v.layout.label)) {
         f.layout = {
           kind: v.layout.kind,
-          label: text(v.layout.label, 58),
+          label: text(v.layout.label, maxText.control),
           items: [],
           detail: f.condition,
         }
@@ -463,8 +468,8 @@ export function restorePortable(p) {
                 id: v.id,
                 screen: text(v.screen),
                 url: text(v.url, 2048),
-                title: text(v.title, 90),
-                plan: text(v.plan, 4000),
+                title: text(v.title, maxText.title),
+                plan: text(v.plan, maxText.plan),
                 ...(Array.isArray(v.sources)
                   ? {
                       sources: v.sources
@@ -483,7 +488,7 @@ export function restorePortable(p) {
                     }
                   : {}),
                 elements: v.elements
-                  .slice(0, 40)
+                  .slice(0, maxCount.elements)
                   .map((name) => text(name, 200))
                   .filter(Boolean),
               },
@@ -494,7 +499,7 @@ export function restorePortable(p) {
     if (Array.isArray(data.planning.mismatches)) {
       const digest = (v) => /^[a-f0-9]{20}$/.test(v)
       const line = (n) => Number.isSafeInteger(n) && n > 0
-      p.mismatches = data.planning.mismatches.slice(0, 80).flatMap((v) => {
+      p.mismatches = data.planning.mismatches.slice(0, maxCount.mismatches).flatMap((v) => {
         const sources = Array.isArray(v?.sources) ? v.sources.slice(0, 24) : []
         if (
           !uuid.test(v?.id) ||
@@ -515,12 +520,12 @@ export function restorePortable(p) {
             key: v.key,
             state: v.state,
             at: v.at,
-            title: text(v.title, 90),
-            planned: text(v.planned, 400),
+            title: text(v.title, maxText.title),
+            planned: text(v.planned, maxText.planned),
             doc: { file: v.doc.file, line: v.doc.line, digest: v.doc.digest },
             actual: text(v.actual, 1200),
-            condition: text(v.condition, 800),
-            check: text(v.check, 500),
+            condition: text(v.condition, maxText.condition),
+            check: text(v.check, maxText.check),
             screen: (p.screens.find((s) => s.url === v.url) || p.screens[0]).id,
             existing: seen.has(v.existing) ? v.existing : null,
             sources: sources.map(({ file, start, end, digest, print }) => ({
@@ -535,13 +540,18 @@ export function restorePortable(p) {
             ...(v.manual === true ? { manual: true } : {}),
             ...(Array.isArray(v.also)
               ? {
-                  also: v.also
-                    .slice(0, 60)
-                    .flatMap((x) =>
-                      digest(x?.key) && text(x.planned) && safeName(x.file) && line(x.line)
-                        ? [{ key: x.key, planned: text(x.planned, 400), file: x.file, line: x.line }]
-                        : [],
-                    ),
+                  also: v.also.slice(0, 60).flatMap((x) =>
+                    digest(x?.key) && text(x.planned) && safeName(x.file) && line(x.line)
+                      ? [
+                          {
+                            key: x.key,
+                            planned: text(x.planned, maxText.planned),
+                            file: x.file,
+                            line: x.line,
+                          },
+                        ]
+                      : [],
+                  ),
                 }
               : {}),
           },

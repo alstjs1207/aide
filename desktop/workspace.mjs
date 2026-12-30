@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { readText } from './analyze.mjs'
+import { expression, hideLabeled, worded } from './labels.mjs'
 import { redactSentences, withoutKeys, words } from './passwords.mjs'
 
 export const REDACTED = '[비공개]'
@@ -37,12 +38,19 @@ export function redactTokens(text) {
 export function redact(text) {
   const safe = redactTokens(withoutKeys(text, REDACTED))
     .replace(login, '$1' + REDACTED + '$2')
-    .replace(literal, '$1' + REDACTED)
-    .replace(variable, '$1' + REDACTED)
+    .replace(literal, (found, before) =>
+      worded(found.slice(before.length)) ? found : before + REDACTED,
+    )
+    .replace(variable, (found, before) => {
+      const value = found.slice(before.length)
+      return worded(value) || expression(value) ? found : before + REDACTED
+    })
     .replace(statement, '$1' + REDACTED)
     .replace(bearer, '$1' + REDACTED)
-  return redactSentences(safe, REDACTED)
+  return hideLabeled(redactSentences(safe, REDACTED), REDACTED)
 }
+// The same rules decide everywhere: a text holds a secret when hiding secrets changes it.
+export const secret = { test: (text) => redact(text) !== String(text) }
 // A cloned repository must not add instructions of its own to the request.
 const instructions =
   /(?:^|\/)(?:agents(?:\.override)?|claude(?:\.local)?|gemini|copilot-instructions)\.md$/i

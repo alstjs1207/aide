@@ -1,3 +1,4 @@
+import { maxText, maxCount, maxSource, pageLimits, patterns } from './limits.mjs'
 // Derive values and UI bindings locally. Model descriptions can annotate them,
 // never provide table values, project paths, selectors or executable checks.
 import { id } from './analyze.mjs'
@@ -8,7 +9,7 @@ import { secret } from './discovery.mjs'
 const safe = (v) =>
   typeof v === 'string' &&
   v.length > 0 &&
-  v.length <= 100 &&
+  v.length <= pageLimits.key &&
   !secret.test(v) &&
   !/[\x00-\x1f@]|https?:|\b\d{7,}\b|(?:token|secret|password|credential)/i.test(v)
 const key = (p) => !p.computed && (p.key?.name ?? p.key?.value)
@@ -47,7 +48,7 @@ function row(n, offset) {
   return { label, ref, fields, line: n.loc.start.line + offset, end: n.loc.end.line + offset }
 }
 
-function records(n, offset) {
+export function records(n, offset) {
   const init = unwrap(n.init)
   if (!safe(n.id?.name)) return
   const rows = []
@@ -70,7 +71,7 @@ function records(n, offset) {
   if (new Set(rows.map((r) => r.label)).size !== rows.length) return
   return { name: n.id.name, rows }
 }
-function scripts(file, text) {
+export function scripts(file, text) {
   if (!/\.(?:html?|vue|svelte)$/i.test(file)) return [[text, 0]]
   const parts = []
   const walk = (n) => {
@@ -87,7 +88,7 @@ function parseGroups(sources) {
   const sets = []
   let remaining = 180000
   for (const { file, text } of sources) {
-    if (!/\.(?:[cm]?[jt]sx?|html?|vue|svelte)$/i.test(file) || text.length > 500000) continue
+    if (!patterns.source.test(file) || text.length > maxSource) continue
     try {
       for (const [code, offset] of scripts(file, text)) {
         const stack = [jsx(code, { sourceType: 'unambiguous', plugins: ['jsx', 'typescript'] }).program]
@@ -224,7 +225,7 @@ const numbers = (text, prose = false) => {
   return [...decimal.matchAll(/(?:\d+\.?\d*|\.\d+)/g)].map((m) => Number(m[0]))
 }
 function evidence(p, input, raw) {
-  if (!raw.evidence.length || raw.evidence.length > 6) return
+  if (!raw.evidence.length || raw.evidence.length > maxCount.evidence) return
   const refs = []
   const values = new Set()
   for (const ref of new Set(raw.evidence)) {
@@ -301,7 +302,7 @@ export function applyPolicies(p, pages, input, policies = []) {
         skipped++
         continue
       }
-      add(page, raw.title.trim().slice(0, 90), raw.rule.trim().slice(0, 800), elements, refs)
+      add(page, raw.title.trim().slice(0, maxText.title), raw.rule.trim().slice(0, 800), elements, refs)
     }
   }
   for (const t of tables) {
@@ -324,7 +325,7 @@ export function applyPolicies(p, pages, input, policies = []) {
       ]
       add(
         page,
-        ((desc?.title || t.name) + ' · ' + row.label).slice(0, 90),
+        ((desc?.title || t.name) + ' · ' + row.label).slice(0, maxText.title),
         [values.join(' · '), desc?.rule.trim().slice(0, 600)].filter(Boolean).join('\n'),
         elements,
         refs,

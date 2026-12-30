@@ -285,3 +285,30 @@ test('portable · work size and excluded conditions come back, invalid sizes and
   assert.equal(old.archived, undefined)
   assert.equal(old.features[1].size, undefined)
 })
+test('portable · an excluded condition returns to its own screen, and a small control keeps its position', async (t) => {
+  const { p } = await setup(t, 3)
+  const [base] = p.screens
+  const scenes = ['홈', '결과'].map((title, i) => ({
+    ...base,
+    id: 'scene-' + i,
+    title,
+    scene: true,
+    auto: true,
+    outdated: true,
+    sceneKey: String(i).repeat(20),
+  }))
+  p.screens.push(...scenes)
+  p.features[1].screen = 'scene-0'
+  p.features[2].screen = 'scene-1'
+  p.features[1].box = [0.9, 0.01, 0.03, 0.015]
+  p.features[2].box = [0.4, 0.5, 0.2, 0.02]
+  p.archived = [p.features.pop()]
+  savePortable(p)
+  const q = projectFrom(p.root, await analyze(p.root))
+  assert.ok(restorePortable(q))
+  const screenOf = (f) => q.screens.find((s) => s.id === f.screen).title
+  assert.equal(screenOf(q.features[1]), '홈')
+  assert.equal(screenOf(q.archived[0]), '결과')
+  assert.deepEqual(q.features[1].box, [0.9, 0.01, 0.03, 0.015])
+  assert.deepEqual(q.archived[0].box, [0.4, 0.5, 0.2, 0.02])
+})

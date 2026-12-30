@@ -9,6 +9,10 @@ import {
   points,
   validWeights,
   applicableWeights,
+  full,
+  screenLeft,
+  validValues,
+  unbuilt,
 } from '../desktop/progress.mjs'
 import { useDesk, demoBase, Spin, StopButton } from './ui'
 import { Position } from './Layout'
@@ -24,7 +28,7 @@ export function StageProgress() {
   const locked = demoBase(p, f),
     verified = f.status === 'verified'
   const sum = weights.reduce((n, v) => n + Number(v), 0)
-  const valid = validWeights(weights) && values.every((v) => Number.isInteger(v) && v >= 0 && v <= 100)
+  const valid = validWeights(weights) && validValues(values)
   const replace = (list, fn, i, v) => fn(list.map((n, j) => (i === j ? (v === '' ? '' : Number(v)) : n)))
   const message = est?.reason || f.effort?.reason
 
@@ -52,7 +56,7 @@ export function StageProgress() {
       value(verified ? valuesOf(f) : q.values)
       weight(applicableWeights(weightsOf(f), q.excluded))
       setLayout(
-        !verified && q.layout && q.box && q.values[2] < 100
+        !verified && q.layout && q.box && screenLeft(q.values)
           ? { layout: q.layout, box: f.box || q.box }
           : null,
       )
@@ -108,7 +112,7 @@ export function StageProgress() {
                 aria-label={name + ' 진척'}
                 type="number"
                 min={0}
-                max={100}
+                max={full}
                 value={n}
                 onChange={(e) => replace(values, value, i, e.target.value)}
               />
@@ -131,7 +135,7 @@ export function StageProgress() {
                 aria-label={name + ' 배점'}
                 type="number"
                 min={0}
-                max={100}
+                max={full}
                 value={weights[i]}
                 onChange={(e) => replace(weights, weight, i, e.target.value)}
               />
@@ -218,16 +222,11 @@ export function StageProgress() {
           </button>
         </>
       )}
-      {edit &&
-        !locked &&
-        !layout &&
-        f.layout &&
-        f.box &&
-        ['plan', 'design', 'build'].includes(f.status) && (
-          <button className="text" onClick={() => setLayout({ layout: f.layout, box: f.box })}>
-            시안 위치 변경
-          </button>
-        )}
+      {edit && !locked && !layout && f.layout && f.box && unbuilt(f) && (
+        <button className="text" onClick={() => setLayout({ layout: f.layout, box: f.box })}>
+          시안 위치 변경
+        </button>
+      )}
       {!locked && (
         <button className="estimateButton" disabled={!!busy} onClick={estimate}>
           {busy.includes('진척 분석') ? (

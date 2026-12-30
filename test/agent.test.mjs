@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { fixture, fakeCodex } from './fixtures.mjs'
+import { after as written, fixture, fakeCodex, tree } from './fixtures.mjs'
 import { analyze, projectFrom, feature } from '../desktop/analyze.mjs'
 
 // Import after installing the temporary executable. Each test file runs in a separate process.
@@ -65,9 +65,23 @@ async function setup(t) {
   p.focus = f.id
   repo.p = p
   const call = async (op, args = {}, signal = new AbortController().signal) => {
+    // Whatever the operation, only an applied proposal and its undo may change the project, and
+    // only the files they name.
+    const before = tree(root)
+    const focus = repo.p.focus
+    const proposal = repo.proposals.get(focus)?.map((c) => ({ ...c }))
+    const entry = repo.changes.open(p.id).applied[0]
+    let expected = before
     try {
-      return await repo.request(op, { project: p.id, ...args }, signal)
+      const r = await repo.request(op, { project: p.id, ...args }, signal)
+      const texts = (list, key) => Object.fromEntries(list.map((c) => [c.file, c[key]]))
+      if (op === 'apply' || r.chatAction === 'applied')
+        expected = written(before, texts(proposal, 'after'))
+      if (op === 'revert' || r.chatAction === 'reverted')
+        expected = written(before, texts(entry.changes, 'before'))
+      return r
     } finally {
+      if (op !== 'imageApply') assert.deepEqual(tree(root), expected)
       assert.deepEqual(
         fs.readdirSync(data).filter((file) => file.startsWith('response-')),
         [],
@@ -214,6 +228,79 @@ test('pending changes survive a restart, and applied code can be undone until th
   assert.throws(() => read('app/ui/hint.js'))
   assert.equal(fresh.view().applied, undefined)
   assert.equal(fresh.p.features[0].history[0].label, '적용한 코드 되돌리기')
+})
+const reopen = async (repo, data) => {
+  const fresh = new Projects(data, '', repo.preview, () => {})
+  await fresh.request('boot', {})
+  return fresh
+}
+const cancelled = (messages) => (messages || []).filter((m) => /변경안을 취소했어요/.test(m.text))
+test('a proposal the source left behind is cancelled in the chat with the reason and the way back', async (t) => {
+  const { call, edit, write, f, p, repo, data } = await setup(t)
+  await edit()
+  // While the app is open: the next look at the folder finds the change.
+  write('app/index.html', '<button>직접 수정</button>')
+  await call('scan')
+  assert.equal(repo.review(f.id).fileChanges, undefined)
+  const [note, ...more] = cancelled(f.messages)
+  assert.equal(more.length, 0)
+  assert.match(note.text, /파일이 바뀌었어요\(index\.html\).*다시 구현해 줘/)
+  await call('scan')
+  assert.equal(cancelled(f.messages).length, 1)
+  // While it was closed: the note is there when the project opens again.
+  write('app/index.html', '<button>저장</button>')
+  await call('scan')
+  await edit()
+  write('app/ui/hint.js', 'export const own = 1')
+  const fresh = await reopen(repo, data)
+  const after = cancelled(fresh.p.features[0].messages)
+  assert.equal(after.length, 2)
+  assert.match(after[1].text, /ui\/hint\.js/)
+  assert.equal(fresh.review(p.focus).fileChanges, undefined)
+  assert.equal(cancelled((await reopen(repo, data)).p.features[0].messages).length, 2)
+})
+test('an apply refused by a changed file, another condition or another AI is explained as well', async (t) => {
+  const { call, edit, write, f, repo } = await setup(t)
+  const last = () => cancelled(f.messages).at(-1)?.text || ''
+  let r = await edit()
+  write('app/index.html', '<button>직접 수정</button>')
+  await assert.rejects(call('apply', { diffKey: r.diffKey }), /다시 요청하세요/)
+  assert.match(last(), /index\.html/)
+  write('app/index.html', '<button>저장</button>')
+  await call('scan')
+  await edit()
+  f.condition += ' 그리고 남는다'
+  repo.persist()
+  assert.match(last(), /완료 조건이 바뀌었어요/)
+  await edit()
+  repo.cancelProposals('사용할 AI를 바꿨어요.')
+  assert.match(last(), /사용할 AI를 바꿨어요/)
+  // What the user decided needs no explanation.
+  const count = cancelled(f.messages).length
+  await edit()
+  await call('discard')
+  r = await edit()
+  await call('apply', { diffKey: r.diffKey })
+  assert.equal(cancelled(f.messages).length, count)
+})
+test('a proposal in another conversation is explained there, and a missing folder cancels nothing', async (t) => {
+  const { call, edit, write, f, p, repo, data, file } = await setup(t)
+  const r = await edit()
+  const root = file('app')
+  fs.renameSync(root, root + '-away')
+  const away = await reopen(repo, data)
+  assert.ok(away.p.offline)
+  fs.renameSync(root + '-away', root)
+  const back = await reopen(repo, data)
+  assert.equal(back.review(f.id).diffKey, r.diffKey)
+  assert.equal(cancelled(back.p.features[0].messages).length, 0)
+  const asked = p.activeThread
+  await call('thread', { action: 'new' })
+  write('app/index.html', '<button>직접 수정</button>')
+  await call('scan')
+  assert.equal(cancelled(p.features[0].messages).length, 0)
+  await call('thread', { action: 'switch', id: asked })
+  assert.equal(cancelled(p.features[0].messages).length, 1)
 })
 test('a fix updates the condition it makes wrong, and undo or a refusal keeps the old one', async (t) => {
   const { call, f, repo, p } = await setup(t)

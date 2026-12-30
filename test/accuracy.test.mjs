@@ -395,3 +395,75 @@ test('negative' ,()=>{
     assert.equal(p.features[2].status, 'failed')
   },
 )
+test(
+  'accuracy · a unit test that asserts one clause leaves the rest of the condition open',
+  { skip: !mac },
+  async (t) => {
+    const covers = [{ text: '점수가 두 배가 된다', assert: 'assert.equal(twice(4),8)' }]
+    const verdict = async (condition, named) => {
+      const { p, save, check } = await sample(t)
+      save({ condition, covers: named })
+      await check()
+      return { row: reportFor(p).rows[0], f: p.features[0], waiting: p.automation.waiting }
+    }
+    assert.ok((await verdict('점수가 두 배가 된다', covers)).row.verified)
+    const part = await verdict('점수가 두 배가 된다. 이름 옆 배지를 표시한다', covers)
+    assert.ok(!part.row.verified && !part.f.proof && part.waiting === 1)
+    assert.match(part.f.pendingReason, /남은 내용: 이름 옆 배지를 표시한다/)
+    assert.ok(!(await verdict('점수가 두 배가 된다', [])).row.verified)
+    const invented = [{ ...covers[0], assert: 'assert.equal(twice(9),18)' }]
+    assert.ok(!(await verdict('점수가 두 배가 된다', invented)).row.verified)
+  },
+)
+test('accuracy · a replayed action confirms only what its observations show', async (t) => {
+  const { p, input } = await sample(t)
+  const view = { ref: 'V1', steps: [], meta, base: p.screens[0] }
+  const trace = { id: 'T1', to: view, steps: [], rules: [{ kind: 'state', value: 'main' }] }
+  const feature = {
+    check: '열기',
+    screen: 'V1',
+    expect: [1],
+    evidence: '',
+    support: 'none',
+    trace: 'T1',
+  }
+  const run = async (condition, covers) => {
+    p.features = []
+    const out = { scenes: [], features: [{ ...feature, title: '열기', condition, covers }] }
+    adopt(p, { views: [view], traces: [trace], issues: [] }, input, out, 'codex')
+    await recheck(p, { probe: async () => meta }, { progress() {} }, true)
+    return p.features[0]
+  }
+  const opened = { text: '첫 화면이 열린다', assert: '1' }
+  assert.equal((await run('첫 화면이 열린다', [opened])).status, 'verified')
+  const f = await run('첫 화면이 열린다. 저장한 이름은 그대로 유지한다', [
+    opened,
+    { text: '저장한 이름은 그대로 유지한다', assert: '1' },
+  ])
+  assert.match(f.pendingReason, /저장한 이름은 그대로 유지한다/)
+  assert.ok(!f.proof)
+  // A number nobody observed, and an observation that was not chosen, prove nothing.
+  assert.ok(!(await run('목록 10개가 열린다', [{ text: '목록 10개가 열린다', assert: '1' }])).proof)
+  assert.ok(!(await run('첫 화면이 열린다', [{ ...opened, assert: '2' }])).proof)
+})
+test('accuracy · a download proves its picture and an open link only when that link was read', async (t) => {
+  const verdict = async (condition, links) => {
+    const { p, input, save } = await sample(t)
+    input.extra = [{ id: 'X1', kind: 'download', ref: 'V1' }]
+    save({ title: '이미지 다운로드', condition, evidence: 'X1', covers: [] })
+    const probe = async () => ({ ...meta, download: { note: 'PNG', links } })
+    await recheck(p, { probe }, { progress() {} }, true)
+    return p.features[0]
+  }
+  const save = { label: '저장', opens: false, same: true }
+  const open = { label: '열기', opens: true, same: true }
+  const both = '결과 이미지를 다운로드하거나 새 탭에서 열 수 있다'
+  assert.equal((await verdict('결과 이미지를 다운로드할 수 있다', [save])).status, 'verified')
+  assert.equal((await verdict(both, [save, open])).status, 'verified')
+  assert.ok((await verdict(both, [save])).pendingReason)
+  assert.equal((await verdict(both, [save, { ...open, same: false }])).status, 'failed')
+  assert.match(
+    (await verdict('이미지를 저장하고, 점수와 등급을 이미지에 표시한다', [save])).pendingReason,
+    /등급을 이미지에 표시한다/,
+  )
+})

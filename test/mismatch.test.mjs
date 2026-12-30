@@ -212,7 +212,7 @@ test('mismatch · unrelated edits move citations; edited sources or sentences as
 test('mismatch · one missing answer does not discard an open question; secrets are never stored', async (t) => {
   const { p, scan } = await init(t)
   await scan(
-    answer([difference(), difference({ quote: '반납은 7일 안에 합니다.', actual: 'api_key=abc' })]),
+    answer([difference(), difference({ quote: '반납은 7일 안에 합니다.', actual: 'api_key=abcd1234' })]),
   )
   assert.equal(p.mismatches.length, 1)
   await scan(answer([]))

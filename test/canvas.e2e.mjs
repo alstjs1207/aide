@@ -10,7 +10,7 @@ desktop(
   async ({ page, cli, connect, click, button, write, read, text, done, state, see, dimensions }) => {
     write('index.html', '<p>Start</p>')
     await connect('내역에 주문서 추가')
-    await click('AI 목표 시안 만들기')
+    await click('이번 목표 · AI 시안 만들기')
     const other = {
       ...condition,
       route: '/receipt',
@@ -156,7 +156,7 @@ desktop(
     await connect()
     await click('영역 선택 Save')
     await click('대화에 추가')
-    await click('영역을 조건으로 추가')
+    await click('이 영역에 완료 조건 추가')
     await dialog.locator('.primary').click()
     await done()
     const meters = async () => page.locator('.sfMeter b').allTextContents()

@@ -1,3 +1,4 @@
+import { maxText, maxCount } from './limits.mjs'
 import { id } from './analyze.mjs'
 import { planningDocuments } from './planning-documents.mjs'
 
@@ -43,9 +44,9 @@ export function screenPlans(p, s) {
 }
 
 export function saveScreenPlan(p, s, out, selection) {
-  const plan = out.plan?.trim().slice(0, 4000)
+  const plan = out.plan?.trim().slice(0, maxText.plan)
   if (!plan) return
-  const title = out.title?.trim().slice(0, 90) || s.title + ' 기획'
+  const title = out.title?.trim().slice(0, maxText.title) || s.title + ' 기획'
   const nodes = s.pic?.nodes || []
   const requested = new Set(out.layout?.items || [])
   const elements = new Set()
@@ -75,7 +76,7 @@ export function saveScreenPlan(p, s, out, selection) {
       v.plan === plan,
   )
   if (previous) {
-    previous.elements = [...new Set([...previous.elements, ...elements])].slice(0, 40)
+    previous.elements = [...new Set([...previous.elements, ...elements])].slice(0, maxCount.elements)
     return previous
   }
   const note = {

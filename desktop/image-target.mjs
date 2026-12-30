@@ -1,3 +1,4 @@
+import { maxFile, pageLimits, patterns } from './limits.mjs'
 import path from 'node:path'
 import { html, jsx } from './image-tools.mjs'
 import { readText, hash } from './analyze.mjs'
@@ -7,7 +8,7 @@ const simplify = (s) =>
   String(s || '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 65)
+    .slice(0, pageLimits.label)
 function tagsIn(text, component) {
   const nodes = []
   if (!component) {
@@ -229,7 +230,7 @@ export function targetFor(p, s, request) {
 }
 
 export function destination(p, id) {
-  if (!/^[a-f0-9-]{36}$/.test(id)) throw Error('이미지 식별자를 확인하세요.')
+  if (!patterns.id.test(id)) throw Error('이미지 식별자를 확인하세요.')
   const folder = ['Next.js', 'Vite', 'React', 'Vue'].includes(p.scan.framework) ? 'public/' : ''
   return folder + 'aide-images/art-' + id + '.png'
 }
@@ -271,7 +272,7 @@ export function patchFor(p, s, placement, asset) {
     code = '<img ' + code + ' alt="" ' + style + ' />'
   }
   const after = before.slice(0, range[0]) + code + before.slice(range[1])
-  if (Buffer.byteLength(after) > 1_000_000) throw Error('변경 후 파일 크기가 1MB를 초과해요.')
+  if (Buffer.byteLength(after) > maxFile) throw Error('변경 후 파일 크기가 1MB를 초과해요.')
   if (component) tagsIn(after, true)
   return { file, before, after, code }
 }

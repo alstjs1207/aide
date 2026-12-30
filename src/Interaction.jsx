@@ -63,7 +63,7 @@ export function Interaction() {
             : !data
               ? '관찰 중'
               : data.stale
-                ? '재확인 필요'
+                ? '확인 필요'
                 : data.observed
                   ? '입력 재현'
                   : '요소 정보'}

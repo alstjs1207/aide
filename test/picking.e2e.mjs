@@ -37,7 +37,7 @@ desktop(
     await page.locator('.workspace').waitFor()
     await page.locator('.account i.online').waitFor()
     const outline = page.locator('.focused .touchOutline')
-    for (const mode of ['현재', '목표 시안']) {
+    for (const mode of ['현재 화면', '목표 시안']) {
       await click(mode)
       await active()
       if (mode === '목표 시안') await button('선택 화면 열기 선택').waitFor()
@@ -56,7 +56,7 @@ desktop(
     assert.deepEqual(await style(outline, 'outlineStyle', 'outlineColor'), ['dashed', butter])
     await screenshot('picking-selected')
     // Small text goes into the message like any other element, and the request names it.
-    await click('현재')
+    await click('현재 화면')
     await button('영역 선택 SELECT YOUR CAT').click()
     await click('대화에 추가')
     cli.set({ answer: { reply: '네' } })

@@ -90,7 +90,7 @@ desktop(
     assert.equal((await state()).features[0].proof, null)
     await send('응, 정상적으로 됐어')
     await click('검증', page.locator('.inspector'))
-    await text('.reviewDetail', '직접 확인 통과')
+    await text('.reviewDetail', '검증 통과')
     const result = await ipc('boot')
     assert.equal(result.report.done, 1)
     assert.equal(result.p.features[0].proof.method, '사용자 직접 확인 · 대화')

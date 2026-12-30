@@ -56,10 +56,6 @@
 .actionMap {
   min-height: 0;
   flex: 1;
-  outline-offset: -3px;
-}
-.actionMap:focus {
-  outline: none;
 }
 .actionInner {
   max-width: 1150px;

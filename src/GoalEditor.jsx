@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { maxText } from '../desktop/limits.mjs'
 import { Dialog, useDesk } from './ui'
 export function GoalEditor({ target, close, saved }) {
   const { p, run, error, fail } = useDesk()
@@ -42,7 +43,7 @@ export function GoalEditor({ target, close, saved }) {
           <input
             value={title}
             required
-            maxLength={64}
+            maxLength={maxText.milestone}
             placeholder="예) 첫 게임 완주"
             autoFocus
             onChange={(e) => setTitle(e.target.value)}
@@ -52,7 +53,7 @@ export function GoalEditor({ target, close, saved }) {
           선행 조건
           <select aria-label="선행 조건" value={before} onChange={(e) => prior(e.target.value)}>
             <option value="auto">확인된 실행 경로에서 찾기</option>
-            <option value="">없음 · 프로젝트 목표에 연결</option>
+            <option value="">없음 · 이번 목표에 연결</option>
             {p.features
               .filter((q) => !ids.has(q.id))
               .map((q) => (

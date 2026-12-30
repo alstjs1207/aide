@@ -61,6 +61,7 @@ desktop(
             evidence: '',
             trace: 'T8',
             expect: [1, 2],
+            covers: [{ text: '여섯 번째 상품이 열린다', assert: '1' }],
             missingUI: '',
           },
         ],
@@ -68,7 +69,7 @@ desktop(
     })
     const captures = await observeCanvas(app, () => document.body.dataset.state || '')
     await picker(project)
-    await click('프로젝트')
+    await click('프로젝트 연결')
     await click('폴더 추가')
     await click('폴더 선택')
     await page.locator('.autoSummary').waitFor({ timeout: 40000 })

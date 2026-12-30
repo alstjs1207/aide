@@ -107,7 +107,7 @@ export function ReviewDetail({ start }) {
         ))}
       {!done || session ? (
         <div>
-          <strong>직접 확인할 내용</strong>
+          <strong>확인 방법</strong>
           {!placed && <p>이 장면에는 해당 버튼이 보이지 않아 화면에 표시했습니다.</p>}
           <p>{f.check || help}</p>
         </div>

@@ -28,9 +28,9 @@ export function FileBrowser({ mod, close, choose }) {
           분석한 {all.length}개 파일에서 직접 참조 {mod.count}건을 찾았어요. 그래프는 연결된 파일을
           폴더와 종류로 나누고 코드가 많으면 참조가 많은 파일을 중심으로 묶어요.
         </p>
-        <div className="sourceControls">
+        <div className="sourceControls" data-filter>
           <input
-            placeholder="전체 파일 검색"
+            placeholder="프로젝트 파일 검색"
             type="search"
             autoFocus
             value={query}

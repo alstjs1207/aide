@@ -2,25 +2,34 @@
 export const sizes = [1, 2, 3, 5, 8]
 export const metrics = { implemented: '구현률', verified: '검증률', unknown: '확인 필요' }
 export const phases = ['plan', 'design', 'build', 'backend', 'connect']
+// What a condition's state says: a test ended it, the stage left to make, the screen left to make.
+export const hasResult = (f) => ['verified', 'failed'].includes(f.status)
+export const unfinished = (f) => phases.includes(f.status)
+export const unbuilt = (f) => phases.slice(0, 3).includes(f.status)
 export const labels = ['기획', '디자인', '프론트엔드', '백엔드', '연동', '테스트']
 export const standard = [10, 15, 25, 25, 15, 10]
+// A stage is done, and all weights together are, at this value.
+export const full = 100
 const valid = (a, n) =>
   Array.isArray(a) &&
   a.length === n &&
-  Array.from(a).every((v) => Number.isInteger(v) && v >= 0 && v <= 100)
-export const validWeights = (a) => valid(a, 6) && a.reduce((s, n) => s + n, 0) === 100
+  Array.from(a).every((v) => Number.isInteger(v) && v >= 0 && v <= full)
+export const validWeights = (a) => valid(a, 6) && a.reduce((s, n) => s + n, 0) === full
+export const validValues = (a) => valid(a, phases.length)
+// The screen itself still has to be made.
+export const screenLeft = (values) => values[phases.indexOf('build')] < full
 export const weightsOf = (f) => (validWeights(f.effort?.weights) ? f.effort.weights : standard)
 export function estimates(completion, status) {
   if (!completion) return
-  const values = phases.map((k) => Math.max(0, Math.min(100, Math.round(completion[k]))))
-  if (!valid(values, 5)) return
+  const values = phases.map((k) => Math.max(0, Math.min(full, Math.round(completion[k]))))
+  if (!validValues(values)) return
   const at = phases.indexOf(status)
-  if (at >= 0 && values[at] === 100) values[at] = 0
+  if (at >= 0 && values[at] === full) values[at] = 0
   return values
 }
 export function valuesOf(f) {
   if (f.status === 'verified') return [100, 100, 100, 100, 100]
-  if (valid(f.effort?.values, 5)) return f.effort.values
+  if (validValues(f.effort?.values)) return f.effort.values
   // Existing 1.x projects store just the first unresolved step and optional other issues.
   const start = phases.indexOf(f.status)
   const n = start >= 0 ? start : ['check', 'failed', 'stale'].includes(f.status) ? 5 : 0
@@ -62,17 +71,14 @@ export function applicableWeights(initial, excluded = []) {
 }
 export function saveEffort(f, { values, weights, reason, assessed }, locked = false) {
   if (!validWeights(weights)) throw Error('단계별 배점은 0~100 사이의 정수이고 합계가 100이어야 해요.')
-  if (!valid(values, 5)) throw Error('진척은 0~100 사이의 정수로 입력하세요.')
+  if (!validValues(values)) throw Error('진척은 0~100 사이의 정수로 입력하세요.')
   const changed = values.some((v, i) => v !== valuesOf(f)[i])
   if (changed && locked) throw Error('예제 진척은 실행 결과로 갱신합니다.')
   const reweighted = weights.some((w, i) => (w === 0) !== (weightsOf(f)[i] === 0))
-  if (
-    changed ||
-    (!locked && f.status !== 'verified' && (assessed || (reweighted && phases.includes(f.status))))
-  ) {
-    const gaps = phases.filter((k, i) => weights[i] > 0 && values[i] < 100)
+  if (changed || (!locked && f.status !== 'verified' && (assessed || (reweighted && unfinished(f))))) {
+    const gaps = phases.filter((k, i) => weights[i] > 0 && values[i] < full)
     // Planning edits alone cannot replace a recorded test result.
-    if (!['verified', 'failed'].includes(f.status)) {
+    if (!hasResult(f)) {
       f.status = gaps[0] || 'check'
       f.issues = gaps.slice(1)
     }
@@ -85,12 +91,12 @@ export function saveEffort(f, { values, weights, reason, assessed }, locked = fa
 }
 export function advance(f, next) {
   const from = phases.indexOf(f.status)
-  if (from >= 0 && valid(f.effort?.values, 5)) {
+  if (from >= 0 && validValues(f.effort?.values)) {
     const values = [...f.effort.values]
     values[from] = 100
     f.effort = { ...f.effort, values, reason: '작업 반영 후 추정' }
     if (next === 'check') {
-      const pending = phases.find((_, i) => values[i] < 100 && weightsOf(f)[i] > 0)
+      const pending = phases.find((_, i) => values[i] < full && weightsOf(f)[i] > 0)
       if (pending) next = pending
     }
   }

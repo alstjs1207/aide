@@ -246,6 +246,33 @@ test('redaction · every form in the quality rubric is hidden on all three ways 
     assert.ok(sent.chat.includes('요청 ') && sent.image.includes('배너 '))
   }
 })
+// Lines people made up without knowing the rules: the ones two evaluators wrote in the fourth
+// quality review and others written the same way.
+const lines = JSON.parse(fs.readFileSync(new URL('./secret-lines.json', import.meta.url), 'utf8'))
+test('redaction · made-up lines lose the value and plain lines stay as written on all three ways out', async (t) => {
+  for (const [text, value] of lines.hidden) {
+    const safe = redact(text)
+    assert.ok(safe.includes(REDACTED) && !safe.includes(value), text)
+    assert.equal(redact(safe), safe, text)
+  }
+  for (const text of lines.plain) assert.equal(redact(text), text)
+  const every = (list, n) => list.filter((_, i) => i < 20 || i % n === 0)
+  await Promise.all(
+    every(lines.hidden, 24).map(async ([text, value]) => {
+      const sent = await sentFor(t, text)
+      for (const [name, output] of Object.entries(sent))
+        assert.ok(!output.includes(value), name + ' · ' + text)
+    }),
+  )
+  await Promise.all(
+    every(lines.plain, 24).map(async (text) => {
+      const sent = await sentFor(t, text)
+      const json = JSON.stringify(text).slice(1, -1)
+      for (const name of ['chat', 'source', 'image', 'records'])
+        assert.ok(sent[name].includes(text) || sent[name].includes(json), name + ' · ' + text)
+    }),
+  )
+})
 test('redaction · a value next to a name for a password is hidden whatever it looks like', () => {
   for (const [text, value] of [...passwords, ...variants, ...unseen]) {
     const safe = redact(text)

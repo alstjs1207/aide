@@ -1,3 +1,4 @@
+import { maxText, patterns } from './limits.mjs'
 import { policyTables } from './policies.mjs'
 import { collectMismatches, repeats } from './mismatch.mjs'
 import fs from 'node:fs'
@@ -14,7 +15,8 @@ import { comparePlan } from './compare.mjs'
 import { projectSize } from './parts.mjs'
 import { references, resolveReference } from './references.mjs'
 import { linkedEntries } from './entries.mjs'
-import { inSentence, withoutKeys } from './passwords.mjs'
+import { withoutKeys } from './passwords.mjs'
+import { redact, secret } from './workspace.mjs'
 
 const clean = (v, max = 320) =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''
@@ -23,9 +25,7 @@ const key = (s) =>
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '')
-const code =
-  /(?:(?<![a-z\d])(?:[a-z\d]+[_-])*(?:password|passwd|api[_-]?key|client[_-]?secret|secret[_-]?key|access[_-]?key|access[_-]?token|refresh[_-]?token|authorization|private[_-]?key|auth[_-]?token)(?![a-z\d])|(?:pass(?:word|wd)|secret|token|api_?key)\w{0,80}[\"']?\s{0,40}[:=]\s{0,40}[\"'`][^\"'`\s가-힣]{8,4096}[\"'`]|-----BEGIN |[a-z]{1,30}:\/\/[^\s/:]{0,255}:[^\s]{1,512}@|\b(?:gh[pousr]_|github_pat_|glpat-|npm_|sk-|(?:sk|rk|pk)_(?:live|test)_|xox[abeoprs]-|A[KS]IA|AIza|ya29\.|eyJ|SG\.|hf_|dop_v1_|shp(?:at|ca|pa|ss)_)[\w-]{10}|(?:hooks\.slack|discord(?:app)?)\.com\/(?:services|workflows|triggers|api\/webhooks)\/[\w/-]{10}|[\w-]{55,})/i
-export const secret = { test: (text) => code.test(text) || inSentence(text) }
+export { secret }
 const excluded =
   /(?:^|\/)(?:examples?|fixtures?|samples?|mocks?|__mocks__|snapshots?|generated|\.?env|certs?|secrets?|credentials?)(?:\/|\.|$)|(?:^|[./_-])(?:config|lock|credentials?|secrets?|auth[_-]?keys?|passwords?|tokens?|private[-_]?key)(?:[./_-]|$)|\.(?:css|scss|sass|less|d\.ts|json)$/i
 // Root-level build scripts often dominate small web apps. Keep runtime modules
@@ -196,7 +196,11 @@ export function inventory(p, extended = false, views, part) {
   }
   const existing = p.features
     .slice(0, 80)
-    .map((f, i) => ({ number: i + 1, title: clean(f.title, 90), condition: clean(f.condition, 180) }))
+    .map((f, i) => ({
+      number: i + 1,
+      title: clean(f.title, maxText.title),
+      condition: clean(f.condition, 180),
+    }))
     .filter((x) => !secret.test(x.title + ' ' + x.condition))
   // Spend a bounded share on complete handlers before ranking general context.
   // A label match helps order the prompt, but cannot establish evidence.
@@ -257,7 +261,7 @@ export function inventory(p, extended = false, views, part) {
     // Prioritize modules exercised by tests and their direct dependencies.
     const targets = new Set()
     for (const file of names
-      .filter((k) => p.scan.files[k].type === 'test' && /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(k))
+      .filter((k) => p.scan.files[k].type === 'test' && patterns.testFile.test(k))
       .slice(0, 60)) {
       try {
         for (const to of references(file, readText(p.root, file)))
@@ -281,7 +285,7 @@ export function inventory(p, extended = false, views, part) {
       }
     }
   const request = {
-    goal: secret.test(p.goal) ? '' : clean(p.goal, 160),
+    goal: clean(redact(p.goal || ''), maxText.goal),
     pages: pagesOf(p)
       .filter((u) => !secret.test(u) && !excluded.test(u))
       .slice(0, 50),
@@ -331,9 +335,9 @@ export async function discover(p, { provider, progress, signal }) {
   function collect(response, input) {
     const offered = new Set(input.snippets.map((s) => s.id))
     for (const raw of response.features.slice(0, 48)) {
-      const title = clean(raw.title, 90),
-        condition = clean(raw.condition, 800),
-        check = clean(raw.check, 380)
+      const title = clean(raw.title, maxText.title),
+        condition = clean(raw.condition, maxText.condition),
+        check = clean(raw.check, maxText.check)
       if (!key(title) || !key(condition) || !check || repeats(mismatches, raw)) continue
       const known =
         duplicate(p.features, title, condition) ||
@@ -423,7 +427,7 @@ export async function discover(p, { provider, progress, signal }) {
     provider,
     name,
     key: discoveryKey(p),
-    goal: clean(response.goal, 160),
+    goal: clean(response.goal, maxText.goal),
     summary: [clean(response.reply, 510), notice].filter(Boolean).join(' '),
     passes,
     available,
@@ -453,9 +457,9 @@ export function decisions(p, a) {
     if (choice.accept !== true) throw Error('확정할 조건을 선택하세요.')
     const old = choice.match ? p.features.find((f) => f.id === choice.match) : null
     if (choice.match && !old) throw Error(stale)
-    const title = clean(choice.title, 90),
-      condition = clean(choice.condition, 800),
-      check = clean(choice.check, 380)
+    const title = clean(choice.title, maxText.title),
+      condition = clean(choice.condition, maxText.condition),
+      check = clean(choice.check, maxText.check)
     const screen = p.screens.find((s) =>
       choice.screen ? s.id === choice.screen : s.url === choice.route,
     )

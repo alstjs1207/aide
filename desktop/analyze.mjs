@@ -1,7 +1,8 @@
+import { maxFile, maxScan } from './limits.mjs'
 import { builtInExample, filesPresent } from './condition-rules.mjs'
 import { archivedHTML, mountFor } from './static-paths.mjs'
 import { aliasesFrom, references, resolveReference } from './references.mjs'
-import { completed } from './progress.mjs'
+import { completed, hasResult } from './progress.mjs'
 import { readOnlyGit } from './git.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -139,7 +140,7 @@ export function sourcePath(root, rel, { asset = false, create = false } = {}) {
 }
 export function readText(root, rel) {
   const file = sourcePath(root, rel)
-  if (fs.statSync(file).size > 1_000_000) throw Error('1MB 이하의 소스만 열 수 있어요.')
+  if (fs.statSync(file).size > maxFile) throw Error('1MB 이하의 소스만 열 수 있어요.')
   const raw = fs.readFileSync(file)
   if (raw.includes(0)) throw Error('텍스트 파일이 아닙니다.')
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw)
@@ -243,7 +244,7 @@ export async function analyze(root) {
       continue
     }
     for (const entry of entries) {
-      if (++seen > 20000 || count >= 3000 || budget <= 0) {
+      if (++seen > maxScan.entries || count >= maxScan.files || budget <= 0) {
         truncated = true
         break
       }
@@ -329,22 +330,22 @@ export async function analyze(root) {
         ))
           route(rel, r[1], null, 'web')
       }
-      if (todo.length < 30)
+      if (todo.length < maxScan.todo)
         for (const m of text.matchAll(/(?:\/\/|<!--|\/\*)\s*(?:TODO|FIXME)[:\s]+([^\n]{2,120})/gi)) {
           todo.push({ file: rel, text: clean(m[1].replace(/-->|\*\//g, '')) })
-          if (todo.length >= 30) break
+          if (todo.length >= maxScan.todo) break
         }
-      if (links.length < 6000) {
+      if (links.length < maxScan.links) {
         for (const ref of references(rel, text, files[rel].hash)) {
           links.push([rel, ref])
-          if (links.length >= 6000) {
+          if (links.length >= maxScan.links) {
             truncated = true
             break
           }
         }
       }
     }
-    if (truncated && (seen > 20000 || budget <= 0 || count >= 3000)) break
+    if (truncated && (seen > maxScan.entries || budget <= 0 || count >= maxScan.files)) break
   }
   // A real directory at the root wins over an inferred nested application.
   for (const [url, page] of routes) {
@@ -505,7 +506,7 @@ export function needsRecheck(f, { passOnly = false } = {}) {
 }
 // The one rule for whether a recorded result and a reviewed place in the code still count.
 export const resultStands = (p, f, scope = scopeOf(p, f)) =>
-  ['verified', 'failed'].includes(f.status) &&
+  hasResult(f) &&
   proofIsCurrent(p, f, scope) &&
   f.proof.pass === (f.status === 'verified') &&
   (f.status === 'failed' || filesPresent(p, f))
@@ -513,11 +514,10 @@ export const pinStands = (pin, scope) => !!pin && !pin.expired && pin.scope?.key
 
 export function expireEvidence(p) {
   for (const f of p.features) {
-    const tested = f.status === 'verified' || f.status === 'failed'
     const pin = f.implementation
-    if (!tested && (!pin || pin.expired)) continue
+    if (!hasResult(f) && (!pin || pin.expired)) continue
     const scope = scopeOf(p, f)
-    const invalidProof = tested && !resultStands(p, f, scope)
+    const invalidProof = hasResult(f) && !resultStands(p, f, scope)
     // Records made before 1.20 gain the fingerprint while their file is still unchanged.
     if (pin?.kind === 'code' && pinStands(pin, scope)) {
       if (!pin.print) pin.print = printOf(p, pin)
@@ -529,7 +529,7 @@ export function expireEvidence(p) {
     }
     if (invalidProof || (invalidPin && f.status === 'check')) needsRecheck(f)
     if (invalidProof || invalidPin) record(p, f, '연결한 파일이나 조건이 변경되어 다시 확인이 필요해요.')
-    if (tested && !invalidProof && !f.proof.scope) f.proof.scope = scope
+    if (hasResult(f) && !invalidProof && !f.proof.scope) f.proof.scope = scope
   }
 }
 function initialScreen(s) {

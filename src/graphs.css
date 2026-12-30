@@ -5,8 +5,8 @@
   display: flex;
   --mist: var(--brand-soft);
   --graph-accent: var(--brand-strong);
-  --text2: #766c5c;
-  --muted2: #797686;
+  --text2: #6a6052;
+  --muted2: #686575;
 }
 .atlasLayout .boardhead {
   justify-content: flex-start;
@@ -86,14 +86,15 @@
   box-shadow: 0 1px 3px #4c433306;
 }
 .atlasSearch:focus-within {
-  outline: 2px solid #d8ab2c50;
-  border-color: #e7cb7b;
+  border-color: var(--brand-strong);
+  box-shadow: 0 0 0 1px var(--brand-strong);
 }
 .atlasSearch input {
   width: 100%;
   border: none;
   background: none;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
   color: #574e3f;
   font-size: 12px;
 }
@@ -125,7 +126,7 @@
   font-size: 12px;
 }
 .atlasHits button:hover,
-.atlasHits button:focus {
+.atlasHits button:focus-visible {
   background: var(--mist);
 }
 .atlasFloor {
@@ -147,8 +148,6 @@
   cursor: grab;
   touch-action: none;
   overflow: clip;
-  outline-offset: -3px;
-  outline-color: #cda12633;
 }
 .atlasWindow:active,
 .atlasNode:active {
@@ -199,9 +198,6 @@
     0 0 0 6px #cb9f251c,
     0 6px 24px #b382281a;
   z-index: 1;
-}
-.atlasNode:focus-visible {
-  outline-offset: 5px;
 }
 .atlasEmpty {
   margin: auto;
@@ -405,24 +401,24 @@
   --tint2: #fef9ec;
 }
 .kind-server {
-  --kind: #0a8869;
+  --kind: #08705a;
   --tint2: #dff6ec;
 }
 .kind-tool {
-  --kind: #bc681b;
+  --kind: #95500f;
   --tint2: #fff0db;
 }
 .kind-entry {
-  --kind: #356bc4;
+  --kind: #2f5fae;
   --tint2: #e6efff;
 }
 .kind-test {
-  --kind: #ad4e75;
+  --kind: #9a4066;
   --tint2: #fef9ec;
 }
 .kind-doc,
 .kind-asset {
-  --kind: #5e718e;
+  --kind: #4f607a;
   --tint2: #ecf0f5;
 }
 .moduleCard {

@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import { canonical } from './planned.mjs'
 
 // A design is inert display data. It does not create routes, evidence, or test steps.
@@ -31,10 +32,15 @@ export function designData(data) {
       .filter((row) => row.name)
     if (!items.length) continue
     names.add(key)
-    sections.push({ title, description: clean(item.description, 120), format: item.format, items })
+    sections.push({
+      title,
+      description: clean(item.description, maxText.section),
+      format: item.format,
+      items,
+    })
   }
   if (!sections.length) return
-  return { kind: data.kind, summary: clean(data.summary, 120), sections }
+  return { kind: data.kind, summary: clean(data.summary, maxText.section), sections }
 }
 
 // Keep the interaction available if the planner omits a design or the saved
@@ -60,7 +66,7 @@ export function prototypeFor(plan, suggestion, provider) {
   return {
     kind,
     provider: '',
-    summary: clean(description, 120),
+    summary: clean(description, maxText.section),
     sections: topics.slice(0, 8).map((title) => ({
       title: clean(title, 32),
       description: '',

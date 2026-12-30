@@ -1,3 +1,4 @@
+import { maxText, maxLines, maxQuote } from './limits.mjs'
 import { builtInExample, lineRange, sourceEligible } from './condition-rules.mjs'
 import {
   hash,
@@ -10,13 +11,13 @@ import {
   scopeOf,
 } from './analyze.mjs'
 import { renderedBox } from './layout.mjs'
-import { sizes, summarize } from './progress.mjs'
+import { sizes, summarize, hasResult, unfinished } from './progress.mjs'
 
 const rangeOf = (lines, start, end) => {
   if (!lineRange({ start, end }) || end > lines.length)
-    throw Error('실제 파일에서 연속된 1~50줄을 선택하세요.')
+    throw Error('실제 파일에서 연속된 1~' + maxLines + '줄을 선택하세요.')
   const quote = lines.slice(start - 1, end).join('\n')
-  if (quote.length > 12000) throw Error('선택한 코드가 너무 길어요. 범위를 줄이세요.')
+  if (quote.length > maxQuote) throw Error('선택한 코드가 너무 길어요. 범위를 줄이세요.')
   return quote
 }
 // Only a reviewed excerpt, never a filename, a plan, a test file or a CLI verdict.
@@ -47,7 +48,7 @@ export function citationFor(p, citation, method) {
   if (
     !citation?.file ||
     !citation.quote?.trim() ||
-    citation.quote.length > 12000 ||
+    citation.quote.length > maxQuote ||
     !sourceEligible(p.scan, citation.file)
   )
     return
@@ -67,7 +68,7 @@ export function citationFor(p, citation, method) {
         end,
         digest: range.digest,
         method,
-        note: citation.reason?.trim().slice(0, 600) || '',
+        note: citation.reason?.trim().slice(0, maxText.note) || '',
       }
   } catch {
     /* Files may move while a proposal is being prepared. */
@@ -87,7 +88,7 @@ export function recordImplementation(p, f, a) {
   if (builtInExample(p, f)) throw Error('예제는 실행 검사와 예제 코드로 판정합니다.')
   const note = String(a.note || '')
     .trim()
-    .slice(0, 800)
+    .slice(0, maxText.note)
   if (a.kind !== 'clear' && !note) throw Error('판단 이유를 남겨 주세요.')
   if (a.kind === 'clear') {
     if (!f.implementation) throw Error('해제할 근거가 없어요.')
@@ -104,9 +105,8 @@ export function recordImplementation(p, f, a) {
     Object.assign(values, { file, start, end, digest, method: '직접 확인한 코드' })
   }
   if (a.kind === 'missing' || !f.proof?.files?.includes(a.file)) needsRecheck(f, { passOnly: true })
-  if (a.kind === 'missing')
-    f.status = ['plan', 'design', 'build', 'backend', 'connect'].includes(f.status) ? f.status : 'build'
-  else if (f.status !== 'verified' && f.status !== 'failed') f.status = 'check'
+  if (a.kind === 'missing') f.status = unfinished(f) ? f.status : 'build'
+  else if (!hasResult(f)) f.status = 'check'
   const evidence = pin(p, f, values)
   record(p, f, a.kind === 'code' ? '구현 코드 연결' : '미구현 확인', { note, evidence: { ...evidence } })
 }

@@ -211,14 +211,14 @@ desktop(
     const old = (await state()).screens[0].pic.src
     status = 404
     await click('변경 사항 분석')
-    await button('실행 실패 · 연결 확인').waitFor()
+    await button('실행 실패 · 미리보기 설정 확인').waitFor()
     assert.equal((await state()).screens[0].pic.src, old)
     await click('실행')
     await text('.liveArea', '화면을 열 수 없어요')
     assert.equal(await viewCount(), 0)
     await click('닫기', page.locator('.live'))
     status = 200
-    await click('실행 실패 · 연결 확인')
+    await click('실행 실패 · 미리보기 설정 확인')
     await click('연결하고 화면 확인')
     await done()
     assert.equal((await state()).screens[0].error, undefined)

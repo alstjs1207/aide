@@ -1,3 +1,4 @@
+import { maxText } from '../desktop/limits.mjs'
 import net from 'node:net'
 import { once } from 'node:events'
 import test from 'node:test'
@@ -129,8 +130,8 @@ test('goal reset clears only new suggestions, screen creation validates and rena
   await add()
   p.proposals = [{ id: 'old' }]
   p.advice = 'old'
-  await call('goal', { name: '목'.repeat(210) })
-  assert.equal(p.goal.length, 160)
+  await call('goal', { name: '목'.repeat(maxText.goal + 50) })
+  assert.equal(p.goal.length, maxText.goal)
   assert.equal(p.features.length, 1)
   assert.deepEqual(p.proposals, [])
   assert.equal(p.advice, '')

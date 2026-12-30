@@ -34,7 +34,7 @@ desktop(
     assert.equal(await source.inputValue(), 'retry.js')
     await text('.archRow .node', /참조됨/)
     await page.locator('.archRow .screenNode').click()
-    await modal('코드 확인')
+    await modal('retry.js')
     await text('dialog pre', /#retry-slot/)
     await click('닫기', dialog)
     await page.getByPlaceholder('파일 경로 검색').fill('RECEIPT.JS')
@@ -57,21 +57,21 @@ desktop(
     await click('완료 조건 추가', page.locator('.tree'))
     await modal('완료 조건 추가')
     await click('닫기', dialog)
-    await click('화면 열기')
+    await click('캔버스에서 열기')
     await text('.crumb', '주문 완료')
   },
 )
 desktop(
   'analysis · docs, tests, TODO source, recent activity, rescan and empty file graph',
-  async ({ page, click, connect, write, modal, dialog, text, see, done }) => {
+  async ({ page, click, connect, write, modal, dialog, text, done }) => {
     await connect()
     await click('아키텍처')
     await page.locator('.atlasGraph').waitFor()
     await click('목록 보기')
-    await text('.architecture, .graph .hint', '분석할 코드가 없어요')
+    await text('.graph .nothing', '분석할 코드가 없어요')
     await page.locator('.scanLink').click()
-    await see('확인한 커밋 없음')
-    await see('확인한 문서와 테스트 없음')
+    await text('dialog .hint', '확인한 커밋이 없어요')
+    await text('dialog .hint', '확인한 문서와 테스트가 없어요')
     write('plan.md', '구매 흐름 안내서')
     write('specs/pay.test.js', '// unit test fixture')
     write('ui.js', '// TODO: 카드 연결\nexport const x=1')
@@ -79,20 +79,20 @@ desktop(
     await click('변경 사항 분석', page.locator('dialog'))
     await text('dialog .warn', '1개 건너뜀')
     await text('dialog', '목표 변경')
-    for (const [label, pattern] of [
+    for (const [label, pattern, file = label] of [
       ['plan.md', /구매 흐름 안내서/],
       ['specs/pay.test.js', /unit test fixture/],
-      ['카드 연결', /export const x/],
+      ['ui.js · 카드 연결', /export const x/, 'ui.js'],
     ]) {
       await click(label, dialog)
-      await modal('코드 확인')
+      await modal(file)
       await text('dialog pre', pattern)
       await click('닫기', dialog)
       await done()
       await page.locator('.scanLink').click()
     }
     await click('닫기', dialog)
-    await text('.archRow .hint', '직접 참조를 찾지 못했어요')
+    await text('.archRow .hint', '직접 참조가 없어요')
   },
 )
 desktop(
@@ -110,11 +110,11 @@ desktop(
     await click('화면 저장')
     await done()
     await text('.crumb', '새 화면')
-    await click('미리보기 연결')
+    await click('미리보기 설정')
     await page.locator('.configPage.preview').waitFor()
     await click('작업 공간으로')
     await page.locator('.crumb button').click()
-    await click('새 화면 추가')
+    await click('화면 추가', dialog)
     await route.fill('/receipt')
     await page.getByPlaceholder('결제 결과').fill('영수증 화면')
     await click('화면 저장')
@@ -135,7 +135,7 @@ desktop(
     await text('.crumb', '영수증 화면')
     fs.renameSync(root + '/relocated', project)
     await picker(project)
-    await click('폴더 연결')
+    await click('프로젝트 연결')
     await click('폴더 추가')
     await click('폴더 선택')
     await page.locator('.warning').waitFor({ state: 'hidden' })

@@ -8,7 +8,9 @@ import { swatch, draw, productPage } from './image-flow.mjs'
 
 desktop(
   'image placement · drag a blank slot, move the draft, re-open the result and choose a point',
-  async ({ write, connect, click, button, cli, page, text, state, read, dialog, done, dimensions }) => {
+  async (ctx) => {
+    const { write, connect, click, button, cli, page, text, state, read, dialog, done } = ctx
+    const { dimensions, changed } = ctx
     write('index.html', '<title>시작</title><main><h1>시작</h1></main>')
     await connect()
     await click('이미지 만들기')
@@ -26,8 +28,14 @@ desktop(
     await rectangle([0.5, 0.2], [0.8, 0.61])
     await page.waitForFunction(() => parseFloat(document.querySelector('.canvasArt')?.style.left) > 48)
     assert.equal((await state()).screens[0].images.at(0).id, id)
-    await click('이미지 적용')
-    await text('.artStatus', '적용됨')
+    const touched = await changed(async () => {
+      await click('이미지 적용')
+      await text('.artStatus', '적용됨')
+    })
+    assert.deepEqual(
+      touched.filter((name) => !name.endsWith('/')),
+      [asset, 'index.html'].sort(),
+    )
     assert.ok(read('index.html').includes(asset))
     assert.match(read('index.html'), /position:absolute/)
     const img = (await state()).screens[0].pic.nodes.find((n) => n.tag === 'img')
@@ -54,7 +62,7 @@ desktop(
 
 desktop(
   'image workflow · cancellation, quota, draft revision, stale HTML and explicit file-only save',
-  async ({ cli, write, read, connect, file, button, click, page, text, state }) => {
+  async ({ cli, write, read, connect, file, button, click, page, text, state, changed }) => {
     write('index.html', productPage)
     write('original.png', swatch(255, 255, 255))
     await connect()
@@ -98,8 +106,14 @@ desktop(
     assert.equal(read('index.html'), productPage + '<!--local-->')
     assert.ok(!fs.existsSync(file(asset)))
     await page.locator('.artDetails summary').click()
-    await click('PNG 파일만 저장')
-    await text('.artStatus', '저장됨')
+    const touched = await changed(async () => {
+      await click('PNG 파일만 저장')
+      await text('.artStatus', '저장됨')
+    })
+    assert.deepEqual(
+      touched.filter((name) => !name.endsWith('/')),
+      [asset],
+    )
     assert.deepEqual(fs.readFileSync(file(asset)), swatch(40, 120, 250))
     assert.equal(read('index.html'), productPage + '<!--local-->')
   },

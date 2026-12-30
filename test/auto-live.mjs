@@ -192,7 +192,7 @@ try {
   await click('닫기', page.locator('dialog[open]'))
   const increase = item.autoTest.rules.find((r) => r.kind === 'increase')
   await click(item.title, page.locator('.sidebar'))
-  await click('현재', page.locator('.boardhead'))
+  await click('현재 화면', page.locator('.boardhead'))
   await page.locator('.focused .codeSurface[data-ready=true]').waitFor({ timeout: 28000 })
   await waitFrames()
   if (increase) {

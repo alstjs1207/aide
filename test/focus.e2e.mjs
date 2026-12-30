@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { desktop } from './session.mjs'
+import { faintTexts, focusStops } from './contrast.mjs'
 
 const active = () => {
   const el = document.activeElement
@@ -15,7 +16,8 @@ const lines = [
 
 desktop(
   'keyboard · focus stays visible on the canvas and goes on after a choice, a closed dialog and an applied change',
-  async ({ page, click, button, picker, project, write, cli, state, ipc, dimensions, read }) => {
+  async (ctx) => {
+    const { page, click, button, picker, project, write, cli, state, ipc, dimensions, read } = ctx
     await dimensions(1440, 900)
     write('README.md', '# 대여소\n\n' + lines.join('\n\n') + '\n')
     write(
@@ -42,12 +44,12 @@ desktop(
       },
     })
     await picker(project)
-    await click('프로젝트')
+    await click('프로젝트 연결')
     await click('폴더 추가')
     await page.getByLabel('분석 방식').selectOption('review')
     await click('폴더 선택')
     await page.locator('.mismatchNotice').waitFor()
-    await click('불일치 확인')
+    await click('기획과 코드 불일치 확인')
     const focused = () => page.evaluate(active)
     const settle = async (name) => {
       await page.waitForFunction(
@@ -55,6 +57,21 @@ desktop(
       )
       return (await focused()).name.includes(name)
     }
+
+    // What has to be compared first: every fold, quote and choice of the page.
+    for (const fold of await page.locator('.configPage details').all())
+      await fold.evaluate((el) => (el.open = true))
+    await page.locator('.configPage pre').first().waitFor()
+    assert.deepEqual((await faintTexts(page)).rows, [])
+    const page1 = await focusStops(ctx, {
+      start: page.locator('.configPage .backLink'),
+      within: '.configPage',
+    })
+    assert.ok(page1.stops.some((name) => name.includes('summary')))
+    assert.deepEqual(page1.weak, [])
+    await page.reload()
+    await click('기획·정책')
+    await click('기획과 코드 불일치 확인')
 
     // A decided card disappears. The next Tab stop is in the card that follows it.
     const card = (title) => page.locator('.mismatchCard').filter({ hasText: title })
@@ -107,42 +124,13 @@ desktop(
     await button('목표 시안').click()
     await page.locator('.cover').first().waitFor()
     await page.locator('.focused .codeSurface[data-ready=true]').waitFor()
-    await page.locator('.content > .skip').focus()
-    const unseen = []
-    let stops = 0
-    for (let i = 0; i < 60; i++) {
-      await page.keyboard.press('Tab')
-      if (await page.evaluate(() => !document.activeElement.closest('.board'))) break
-      const { name, box } = await focused()
-      const clip = {
-        x: Math.max(0, box.x - 8),
-        y: Math.max(0, box.y - 8),
-        width: Math.min(box.width + 16, 1440 - Math.max(0, box.x - 8)),
-        height: Math.min(box.height + 16, 900 - Math.max(0, box.y - 8)),
-      }
-      stops++
-      if (clip.width <= 0 || clip.height <= 0) {
-        unseen.push(name)
-        continue
-      }
-      const shot = () => page.screenshot({ clip, animations: 'disabled', caret: 'hide' })
-      const on = await shot()
-      const el = await page.evaluateHandle(() => document.activeElement)
-      await page.evaluate(() => {
-        const mark = document.createElement('style')
-        mark.id = 'nofocus'
-        mark.textContent =
-          ':focus-visible{outline-color:transparent!important;box-shadow:none!important}'
-        document.head.append(mark)
-      })
-      const off = await shot()
-      await page.evaluate(() => document.getElementById('nofocus').remove())
-      if (on.equals(off)) unseen.push(name)
-      await el.dispose()
+    const start = page.locator('.content > .skip')
+    for (const hover of [false, true]) {
+      const { stops, weak } = await focusStops(ctx, { start, within: '.board', limit: 60, hover })
+      assert.ok(stops.length > 12, 'stops ' + stops.length)
+      assert.deepEqual(weak, [], hover ? 'with the pointer on it' : '')
     }
-    assert.ok(stops > 3, 'stops ' + stops)
     assert.ok(await page.locator('.hot:not(.blank):not(.on)').count())
-    assert.deepEqual(unseen, [])
 
     // A closed dialog gives the focus back to its opener.
     const opener = row.getByRole('button').nth(1)

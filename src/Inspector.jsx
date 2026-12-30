@@ -1,9 +1,12 @@
 import { PolicySource } from './PolicySource'
+import { maxText } from '../desktop/limits.mjs'
 import { ReviewList, ReviewDetail } from './Review'
 import { reviewKind, reviewIntent, sessionFor } from '../desktop/review.mjs'
 import { describe, edit, mentionOf, picksOf, removeBefore, segments } from './attachments.mjs'
 import { createTwoFilesPatch } from 'diff'
 import React, { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react'
+import { exampleUnmade } from '../desktop/condition-rules.mjs'
+import { unbuilt } from '../desktop/progress.mjs'
 import { projectConversation } from '../desktop/conversation.mjs'
 import {
   ArrowUp,
@@ -40,6 +43,7 @@ import {
   displayHistory,
   Nothing,
   direct,
+  Step,
 } from './ui'
 import { canPreview, destinationSelection } from './Prototype'
 import { Interaction } from './Interaction'
@@ -52,6 +56,7 @@ import { RequestedList, RevisionList } from './Modals'
 import { StageProgress } from './Progress'
 import { WorkStatus } from './Work'
 import { visual } from '../desktop/layout.mjs'
+import { phases } from '../desktop/progress.mjs'
 const tabs = [
   ['chat', '대화', MessageCircle],
   ['plan', '기획', BookOpen],
@@ -500,6 +505,17 @@ function Conversation() {
       if (result.fileChanges && mode === 'edit') modalOpen('diff')
     }
   }
+  // Pictures still waiting for an answer, from the message box one Tab away.
+  const waitingFor = (x) => !x.answer && p.features.some((v) => v.id === x.id && v.version === x.version)
+  const unanswered =
+    history.map(({ message }) => message.shown?.filter(waitingFor).length || 0).findLast(Boolean) || 0
+  const showResult = () => {
+    const pictures = [...ref.current.querySelectorAll('.resultPictures')]
+    pictures
+      .findLast((el) => el.querySelector('.actions button'))
+      .querySelector('.actions button')
+      .focus()
+  }
   // The request that moves a draft forward is easy to forget. The empty box shows it dimmed.
   // Tab writes it into the box, and it is sent only when the user presses Enter.
   // Conditions left waiting are offered again after a restart, when the applied change is no longer listed.
@@ -517,7 +533,7 @@ function Conversation() {
             : proposal.criteria?.length
               ? ['완료 조건을 등록하고 이대로 구현해 줘', '완료 조건만 등록해 줘']
               : ['여기 좋아. 기획과 완료 조건을 정리해 줘']
-          : !applied && members.some((v) => ['plan', 'design', 'build'].includes(v.status))
+          : !applied && members.some((v) => unbuilt(v))
             ? ['이대로 구현해 줘']
             : members.some(waiting)
               ? ['미검증 조건을 다시 확인해 줘', '단위 테스트를 추가해 검증해 줘']
@@ -539,6 +555,14 @@ function Conversation() {
             <div className="emptyThread">
               <Mark size={30} />
               <span>무엇을 함께 만들까요?</span>
+              {f ? (
+                <p>
+                  <b>{f.title}</b>
+                  {f.condition}
+                </p>
+              ) : (
+                <p>아직 주고받은 대화가 없어요. 아래 입력칸에 만들거나 고칠 내용을 적어 보세요.</p>
+              )}
             </div>
           )
         )}
@@ -626,7 +650,7 @@ function Conversation() {
 
               {!showing && !previewOnly && (
                 <IconBtn
-                  label="영역을 조건으로 추가"
+                  label="이 영역에 완료 조건 추가"
                   icon={Plus}
                   size={14}
                   onClick={() =>
@@ -662,7 +686,7 @@ function Conversation() {
               readOnly={!!busy}
               value={job?.op === 'ai' ? '' : text}
               rows={3}
-              maxLength={8000}
+              maxLength={maxText.message}
               placeholder={
                 busy
                   ? '작업 중…'
@@ -721,6 +745,11 @@ function Conversation() {
               변경안 검토 열기 <small>파일 {fileChanges.length}개</small>
             </button>
           )}
+          {!busy && unanswered > 0 && (
+            <button className="reviewJump" onClick={showResult}>
+              결과 그림 확인 <small>{unanswered}개</small>
+            </button>
+          )}
           <div className="sendline">
             <div className="choice">
               {[
@@ -739,7 +768,7 @@ function Conversation() {
                       : m === 'prototype'
                         ? '원본 파일을 유지하고 시안만 수정'
                         : m === 'edit'
-                          ? '코드 변경안 요청'
+                          ? '변경안 요청'
                           : m === 'record'
                             ? '기획에 결정 저장'
                             : 'AI에 질문'
@@ -755,7 +784,7 @@ function Conversation() {
               ))}
               {!chip && picks.length === 1 && (
                 <IconBtn
-                  label="영역을 조건으로 추가"
+                  label="이 영역에 완료 조건 추가"
                   icon={Plus}
                   size={14}
                   disabled={!!busy}
@@ -859,6 +888,7 @@ function HeldTest({ f }) {
 function Plan() {
   const { p, f, s, selection, modalOpen, run } = useDesk()
   const selected = selection?.box && selection.pic === s.pic?.src
+  const left = f ? [f.status, ...(f.issues || [])].filter((k) => phases.includes(k)) : []
   const inspect = selected && (selection.collectionId || s.pic?.nodes[selection.index])
   return (
     <div className="pad overflow" key={selection?.key + ':' + selection?.box}>
@@ -877,12 +907,23 @@ function Plan() {
           key={selection.pic + '-' + (selection.index ?? selection.box) + '-' + selection.touchPoint}
         />
       )}
-      {!f && (
+      {!f && !selected && !s.chatDraft && !p.features.length && (
+        <Nothing label="완료 조건 추가" act={() => modalOpen('feature')} disabled={p.offline}>
+          기획을 볼 완료 조건이 아직 없어요. 조건을 추가하거나 캔버스에서 요소를 선택하면 위치와 동작을
+          볼 수 있어요.
+        </Nothing>
+      )}
+      {!f && (selected || s.chatDraft || !!p.features.length) && (
         <>
           {(!selected || selection.draftId) && s.chatDraft && (
             <ChatSummary draft={s.chatDraft} rows={[]} />
           )}
-          {!selected && !s.chatDraft && <p>캔버스에서 요소를 선택하면 위치와 동작을 볼 수 있어요.</p>}
+          {!selected && !s.chatDraft && (
+            <p>
+              선택한 완료 조건이 없어요. 왼쪽 목록에서 조건을 고르거나 캔버스에서 요소를 선택하면 기획과
+              동작을 볼 수 있어요.
+            </p>
+          )}
           {(!selection?.collectionId || selection.sourceBox) && (
             <button
               className="quick"
@@ -894,7 +935,7 @@ function Plan() {
               }
             >
               <Plus />
-              {selected ? '영역을 조건으로 추가' : '완료 조건 추가'}
+              {selected ? '이 영역에 완료 조건 추가' : '완료 조건 추가'}
             </button>
           )}
         </>
@@ -906,12 +947,12 @@ function Plan() {
           <p>{f.condition}</p>
           <EvidenceSummary />
           <StageProgress key={f.id + '-' + f.version} />
-          {!!f.issues?.length && (
+          {left.length > 0 && (
             <>
-              <h4>함께 해결할 항목</h4>
+              <h4>남은 작업</h4>
               <div className="issueList">
-                {f.issues.map((status) => (
-                  <State key={status} status={status} />
+                {left.map((step) => (
+                  <Step key={step} step={step} />
                 ))}
               </div>
             </>
@@ -959,7 +1000,8 @@ function Evidence() {
   const { p, f, modalOpen, run, pick, busy, setMode, setSelection, setTab, focusMessage, report } =
     useDesk()
   const next = p.features.find((q) => q.status !== 'verified')
-  const pending = p.demo && f && p.features[1] === f && ['plan', 'build'].includes(f.status)
+  const pending = exampleUnmade(p, f)
+  const earlier = f?.portableResult
   return (
     <div className="pad overflow verification" key={f?.id}>
       {!report.total && (
@@ -999,6 +1041,23 @@ function Evidence() {
               </p>
               <p>{f.proof.note}</p>
             </>
+          ) : earlier ? (
+            <div className="earlierResult">
+              <p>
+                <b>이전 결과 · {earlier.pass ? '통과' : '실패'}</b> · v{earlier.version}
+                <br />
+                {stamp(earlier.at)}
+              </p>
+              <p>
+                프로젝트 기록에 남은 결과예요. 이 Mac에서는 아직 확인하지 않아 검증률에 넣지 않았어요.
+                대화에서 검증을 요청하거나 직접 확인한 결과를 기록하세요.
+              </p>
+              <button className="quick" onClick={() => setTab('versions')}>
+                <History />
+                버전에서 이력 보기
+                <ChevronRight />
+              </button>
+            </div>
           ) : (
             <p>
               이 조건의 실행 결과가 없어요. 대화에서 검증을 요청하거나 직접 확인한 결과를 기록하세요.
@@ -1037,7 +1096,7 @@ function Evidence() {
             </button>
           ))}
           {!f.files.length && (
-            <p>직접 연결한 파일이 없어 화면 소스 또는 전체 분석 파일을 기준으로 재확인합니다.</p>
+            <p>직접 연결한 파일이 없어 화면 소스 또는 전체 분석 파일을 기준으로 다시 확인합니다.</p>
           )}
           {!!f.files.length && <p className="hint">연결된 파일이 바뀌면 이 조건을 다시 확인합니다.</p>}
           {f.status === 'verified' && next && (
@@ -1126,9 +1185,16 @@ export function Inspector() {
       </div>
       {tab !== 'image' && (
         <div className="topic">
-          <h3 className="ell" title={title}>
-            {title}
-          </h3>
+          <div className="topicName">
+            <h3 className="ell" title={title}>
+              {title}
+            </h3>
+            {tab === 'chat' && f && (
+              <small className="ell" title={f.condition}>
+                완료 조건 · {f.title}
+              </small>
+            )}
+          </div>
           {tab === 'chat' ? (
             <IconBtn
               className="newThread"
@@ -1145,7 +1211,7 @@ export function Inspector() {
                 </button>
               )}
               {f ? (
-                <State status={f.status} />
+                <State id={f.id} />
               ) : (
                 <IconBtn
                   label="이 화면에 완료 조건 추가"

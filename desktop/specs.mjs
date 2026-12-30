@@ -1,3 +1,4 @@
+import { maxSource } from './limits.mjs'
 // Static pass. Never evaluate expressions from a project. Keep only literal
 // state names, numbers, source locations and compact, non-executable rules.
 import { canTouch } from './runtime.mjs'
@@ -44,7 +45,7 @@ function resolve(expr, from) {
 }
 function parseFile(p, file, graph) {
   const source = readText(p.root, file)
-  if (source.length > 500000 || hash(source) !== p.scan.files[file].hash) return
+  if (source.length > maxSource || hash(source) !== p.scan.files[file].hash) return
   const parts = []
   if (/\.html?$/i.test(file)) {
     const walk = (n) => {

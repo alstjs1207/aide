@@ -1,3 +1,4 @@
+import { patterns } from './limits.mjs'
 const local = 'sf-local://project'
 export function originOf(input) {
   if (!input?.trim()) return ''
@@ -21,7 +22,7 @@ export function originOf(input) {
 }
 export function target(p, s) {
   if (!p.origin && s.kind === 'html') {
-    const nested = /^experiments\/([\w-]+)\/index\.html$/.exec(s.file)
+    const nested = patterns.experiment.exec(s.file)
     if (nested && s.url === '/' + nested[1] + '/') return local + s.url
     return local + '/' + s.file.split('/').map(encodeURIComponent).join('/')
   }

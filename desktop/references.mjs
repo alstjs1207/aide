@@ -1,10 +1,10 @@
+import { patterns } from './limits.mjs'
 import path from 'node:path'
 import { experimentEntry } from './static-paths.mjs'
 import { jsx as parse } from './image-tools.mjs'
 
 // Keep only the paths, not trees or source text, across frequent workspace scans.
 const resolved = new Map()
-const scripts = /\.[cm]?[jt]sx?$/i
 const literal = (v) =>
   v?.type === 'StringLiteral'
     ? v.value
@@ -76,7 +76,7 @@ export function references(file, text, digest) {
     const clean = value.split(html ? /[?#]/ : /[?]|(?!^)#/, 1)[0]
     if (clean && (html || /^(?:\.{1,2}\/|\/)/.test(clean) || aliased.test(clean))) found.add(clean)
   }
-  if (scripts.test(file)) {
+  if (patterns.script.test(file)) {
     try {
       moduleLinks(file, text, add)
     } catch {
@@ -167,7 +167,7 @@ export function resolveReference(files, from, to, aliases = []) {
       const found = firstOf(files, [name])
       if (found) return found
     }
-    if (/\.[cm]?[jt]sx?$/i.test(from)) return
+    if (patterns.script.test(from)) return
   }
   const key = to.startsWith('/')
     ? to.slice(1)

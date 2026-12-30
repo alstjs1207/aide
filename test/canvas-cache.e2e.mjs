@@ -81,7 +81,7 @@ desktop(
     await button('영역 선택 선택').click()
     await page.locator('.touchOutline').waitFor()
     color = '#bb1155'
-    await click('실행 화면 새로고침')
+    await click('현재 화면 새로고침')
     await page.waitForFunction(() => {
       const canvas = document.querySelector('.focused .codeSurface[data-ready=true] canvas')
       return Math.abs(canvas?.getContext('2d').getImageData(10, 10, 1, 1).data[0] - 187) < 3
@@ -212,7 +212,7 @@ desktop(
     await readyCount('.screenCard', 3)
     await nav('캔버스')
     await readyCount('.flowGrid', 3)
-    await click('현재', page.locator('.boardhead'))
+    await click('현재 화면', page.locator('.boardhead'))
     await readyCount('.board', 3)
     assert.deepEqual(await images(), initial)
     assert.equal(await page.evaluate(() => window.loaders), 0)
@@ -242,7 +242,7 @@ desktop(
     assert.equal(await page.evaluate(() => window.loaders), 0)
     assert.equal(await current(), 'true')
     for (const name of ['Morrow Store', 'sample']) {
-      await click('프로젝트', page.locator('.titlebar nav'))
+      await click('프로젝트 연결', page.locator('.titlebar nav'))
       await page.locator('.recentItem').filter({ hasText: name }).click()
       await done()
       await page.locator(ready).waitFor()

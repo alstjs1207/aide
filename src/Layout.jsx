@@ -1,9 +1,10 @@
 import { Surface } from './Surface'
 import React, { useState, useRef } from 'react'
+import { unbuilt } from '../desktop/progress.mjs'
 import { Sparkles, Grip, ArrowUpRight, Move } from 'lucide-react'
 import { fitBox, navPosition } from '../desktop/layout.mjs'
 
-import { useDesk, pos, State } from './ui'
+import { useDesk, pos, steps } from './ui'
 
 export function Sketch({ layout: q }) {
   const compact = q.kind === 'field' || q.kind === 'button'
@@ -147,14 +148,12 @@ export function Proposal({ q, onOpen }) {
   const page = p.screens.find((s) => (q.screen ? s.id === q.screen : s.url === q.route))
   const rest = p.proposals
     .filter((r) => r.route === q.route && r !== q)
-    .concat(
-      p.features.filter((f) => f.screen === page?.id && ['build', 'design', 'plan'].includes(f.status)),
-    )
+    .concat(p.features.filter((f) => f.screen === page?.id && unbuilt(f)))
   return (
     <div className="proposal">
       <div className="proposalTitle">
         <b>{q.title}</b>
-        <State status={q.status} />
+        <small>다음 작업 · {steps[q.status] || steps.check}</small>
       </div>
       <p>{q.condition}</p>
       <div className="estimateLine">

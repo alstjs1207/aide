@@ -1,3 +1,4 @@
+import { maxCount, lastLine } from './limits.mjs'
 // Conditions on a verdict that several screens and operations ask about. Each is written once
 // here, free of file access, so the screen and the saved result cannot answer differently.
 
@@ -26,10 +27,13 @@ export const lineRange = ({ start, end } = {}) =>
   Number.isSafeInteger(end) &&
   start > 0 &&
   end >= start &&
-  end - start < 50
+  end <= lastLine(start)
 
 // The first three conditions of the example project are settled by its own checks.
 export const builtInExample = (p, f) => !!p.demo && p.features.slice(0, 3).includes(f)
+// The example's second condition is made in the conversation before anything can check it.
+export const exampleUnmade = (p, f) =>
+  !!p.demo && !!f && p.features[1] === f && ['plan', 'build'].includes(f.status)
 
 // Why an answer a person gave no longer belongs to the condition they looked at, or ''.
 // `asked` holds the version and the scope they were shown.
@@ -41,7 +45,7 @@ export function answerLapsed(p, f, asked, scope, pass) {
 
 // A unit test proves something about a condition only when the app can read what it asserts,
 // it stands on no substitute and it imports the code the condition is linked to.
-export const enoughUnits = (units) => units.length > 0 && units.length <= 4
+export const enoughUnits = (units) => units.length > 0 && units.length <= maxCount.units
 export const unitProves = (unit, files) =>
   !!unit && !unit.mocked && !!unit.asserts && unit.imports.some((k) => files.includes(k))
 // The verdict of the tests together. A test that could not run decides nothing.

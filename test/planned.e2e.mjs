@@ -50,7 +50,7 @@ desktop(
     await ghost.click()
     await click('기획')
     await page.locator('.pad .planSource').waitFor()
-    await click('현재', page.locator('.boardhead'))
+    await click('현재 화면', page.locator('.boardhead'))
     await active()
     assert.equal(await ghost.count(), 0)
     assert.equal((await captures()).at(-1).filter((b) => b.text === '정산').length, 0)

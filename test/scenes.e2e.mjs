@@ -63,7 +63,7 @@ desktop(
     await button('영역 선택 지도').click()
     await click('대화에 추가')
     await text('.mentionLayer mark', /\(29\d|\(30\d/)
-    await click('영역을 조건으로 추가')
+    await click('이 영역에 완료 조건 추가')
     await dialog.getByPlaceholder('결제 재시도').fill('위치 확인')
     await dialog.getByPlaceholder('파일을 검색해 연결하세요').fill('art/scene-')
     await click('검색 결과 110개 모두 연결', dialog)
@@ -98,7 +98,7 @@ desktop(
         [...document.querySelectorAll('.mentionLayer mark')].every((m) =>
           m.textContent.includes('지도'),
         ) &&
-        document.querySelector('.composer [title="코드 변경안 요청"]')?.disabled,
+        document.querySelector('.composer [title="변경안 요청"]')?.disabled,
       named,
     )
     assert.equal((await state()).focus, null)

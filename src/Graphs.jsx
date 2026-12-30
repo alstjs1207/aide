@@ -14,12 +14,17 @@ import {
   Milestone,
   PanelTop,
 } from 'lucide-react'
-import { useDesk, State, forScreen, EvidenceLink } from './ui'
+import { useDesk, State, forScreen, EvidenceLink, Nothing } from './ui'
 import { metrics } from '../desktop/progress.mjs'
 function FeatureMap() {
   const { p, f, pick, modalOpen } = useDesk()
   return (
     <div className="mapNodes">
+      {!p.features.length && (
+        <Nothing label="완료 조건 추가" act={() => modalOpen('feature')} disabled={p.offline}>
+          화면에 연결한 완료 조건이 아직 없어요. 조건을 추가하면 화면별로 상태를 볼 수 있어요.
+        </Nothing>
+      )}
       {p.screens.map((s) => {
         const list = forScreen(p, s)
         return (
@@ -33,7 +38,7 @@ function FeatureMap() {
                 <div key={q.id} className={'node conditionNode ' + (q.id === f?.id ? 'sel' : '')}>
                   <button onClick={() => pick(s.id, q.id)}>
                     <b>{q.title}</b>
-                    <State status={q.status} />
+                    <State id={q.id} />
                   </button>
                   <EvidenceLink item={q} />
                 </div>
@@ -50,7 +55,7 @@ function FeatureMap() {
   )
 }
 function Arch() {
-  const { p, f, s, pick, modalOpen } = useDesk(),
+  const { p, f, s, pick, modalOpen, refresh, busy } = useDesk(),
     [filter, set] = useState('')
   const edges = p.scan.edges,
     files = p.scan.files
@@ -59,8 +64,14 @@ function Arch() {
   )
   const [file, focus] = useState(all[0]),
     key = file || all[0]
-  if (!key) return <p className="hint">분석할 코드가 없어요. 웹 프로젝트 폴더를 연결하세요.</p>
+  if (!key)
+    return (
+      <Nothing label="변경 사항 분석" act={() => refresh(true)} disabled={!!busy || p.offline}>
+        분석할 코드가 없어요. 연결한 폴더에 소스를 추가한 뒤 분석하거나 다른 폴더를 연결하세요.
+      </Nothing>
+    )
   const links = edges.filter(([a, b]) => a === key || b === key)
+  const found = all.filter((k) => k.toLowerCase().includes(filter.trim().toLowerCase()))
   function select(k) {
     focus(k)
     const match = p.features.find((q) => q.files.includes(k))
@@ -71,29 +82,29 @@ function Arch() {
       <p>소스에서 찾은 파일 참조 관계입니다. 노드를 누르면 연결된 기능을 함께 선택해요.</p>
       <input placeholder="파일 경로 검색" value={filter} onChange={(e) => set(e.target.value)} />
       <select aria-label="기준 파일" value={key} onChange={(e) => select(e.target.value)}>
-        {[...new Set([key, ...all.filter((k) => k.toLowerCase().includes(filter.toLowerCase()))])].map(
-          (k) => (
-            <option key={k}>{k}</option>
-          ),
-        )}
+        {[...new Set([key, ...found])].map((k) => (
+          <option key={k}>{k}</option>
+        ))}
       </select>
       {filter && (
         <div className="filtered">
-          {all
-            .filter((k) => k.toLowerCase().includes(filter.toLowerCase()))
-            .slice(0, 8)
-            .map((k) => (
-              <button
-                key={k}
-                className="fileline"
-                onClick={() => {
-                  select(k)
-                  set('')
-                }}
-              >
-                {k}
-              </button>
-            ))}
+          {found.slice(0, 8).map((k) => (
+            <button
+              key={k}
+              className="fileline"
+              onClick={() => {
+                select(k)
+                set('')
+              }}
+            >
+              {k}
+            </button>
+          ))}
+          {!found.length && (
+            <Nothing label="검색어 지우기" act={() => set('')}>
+              ‘{filter.trim()}’와 일치하는 파일이 없어요. 파일 이름이나 폴더의 일부만 입력해 보세요.
+            </Nothing>
+          )}
         </div>
       )}
       <div className="nodeRow archRow">
@@ -119,7 +130,9 @@ function Arch() {
               <small>{a === key ? '참조함 ↗' : '참조됨 ↙'}</small>
             </button>
           ))}
-          {!links.length && <p className="hint">파일 간 직접 참조를 찾지 못했어요.</p>}
+          {!links.length && (
+            <p className="hint">이 파일과 이어진 직접 참조가 없어요. 위에서 다른 파일을 선택하세요.</p>
+          )}
         </div>
       </div>
     </div>
@@ -136,9 +149,9 @@ function Tree() {
   return (
     <div className="tree">
       <div className="treeSummary">
-        <button className="treeRoot" onClick={() => modalOpen('goals')}>
+        <button className="treeRoot" title="이번 목표" onClick={() => modalOpen('goals')}>
           <Target size={19} />
-          {p.goal || '목표 설정'}
+          {p.goal || '이번 목표 정하기'}
           <small>
             <span>
               {done} / {total}
@@ -149,14 +162,24 @@ function Tree() {
         {!!total && (
           <div className="treeMetrics">
             {Object.entries(metrics).map(([key, name]) => (
-              <button key={key} className={key} onClick={() => modalOpen('ledger', { metric: key })}>
+              <button
+                key={key}
+                className={key}
+                title={name + ' 판단 근거 보기'}
+                onClick={() => modalOpen('ledger', { metric: key })}
+              >
                 {name} <b>{report[key].value}%</b>
               </button>
             ))}
           </div>
         )}
       </div>
-      {stages.map(([name, statuses]) => (
+      {!p.features.length && (
+        <Nothing label="완료 조건 추가" act={() => modalOpen('feature')} disabled={p.offline}>
+          마일스톤으로 나눌 완료 조건이 아직 없어요. 조건을 추가하면 단계별로 볼 수 있어요.
+        </Nothing>
+      )}
+      {(p.features.length ? stages : []).map(([name, statuses]) => (
         <div key={name} className="branch">
           <h4>
             {name} <small>{p.features.filter((q) => statuses.includes(q.status)).length}개</small>
@@ -169,17 +192,19 @@ function Tree() {
                 key={q.id}
                 onClick={() => pick(q.screen, q.id)}
               >
-                <State mini status={q.status} />
+                <State mini id={q.id} />
                 <span>{q.condition}</span>
                 <ChevronRight size={15} />
               </button>
             ))}
         </div>
       ))}
-      <button className="quick" onClick={() => modalOpen('feature')}>
-        <Plus />
-        완료 조건 추가
-      </button>
+      {!!p.features.length && (
+        <button className="quick" onClick={() => modalOpen('feature')}>
+          <Plus />
+          완료 조건 추가
+        </button>
+      )}
     </div>
   )
 }
@@ -217,7 +242,7 @@ export function Graphs() {
           </div>
           {switcher}
           <button className="play" onClick={() => pick(s.id, f?.id, true)}>
-            화면 열기 <ArrowRight size={13} />
+            캔버스에서 열기 <ArrowRight size={13} />
           </button>
         </div>
         <div className="graph overflow">

@@ -8,7 +8,7 @@ desktop(
     await connect()
     await click('영역 선택 Buy')
     await click('대화에 추가')
-    await button('영역을 조건으로 추가').waitFor()
+    await button('이 영역에 완료 조건 추가').waitFor()
     assert.ok(await button('구현').isDisabled())
     assert.ok(await button('기록').isDisabled())
     const input = page.getByLabel('메시지', { exact: true })
@@ -113,7 +113,7 @@ desktop(
     await page.waitForFunction(() => document.querySelectorAll('.proposal').length === 1)
     await click('목표에 추가', setup)
     await text('.configPage h4', '포함한 조건 · 1')
-    await click('작업 공간 열기', setup)
+    await click('작업 공간으로', setup)
     await done()
     await see('0 / 1 통과')
     const input = page.getByLabel('메시지', { exact: true })
@@ -139,12 +139,14 @@ desktop(
 
 desktop(
   'AI diff · inspect additions and deletions, defer, discard, stale conflict and reviewed apply',
-  async ({ page, write, read, connect, cli, click, button, dialog, done, text, see, modal, state }) => {
+  async (ctx) => {
+    const { page, write, read, connect, cli, click, button, dialog, done, text, see, modal } = ctx
+    const { state, changes } = ctx
     write('index.html', '<button>Initial</button>')
     await connect()
     await click('영역 선택 Initial')
     await click('대화에 추가')
-    await click('영역을 조건으로 추가')
+    await click('이 영역에 완료 조건 추가')
     await dialog.locator('.primary').click()
     await done()
     await click('구현')
@@ -160,7 +162,7 @@ desktop(
       })
       await page.getByLabel('메시지', { exact: true }).fill('버튼 변경')
       await click('전송')
-      await modal('코드 변경안')
+      await modal('변경안 검토')
       assert.equal(await dialog.locator('pre').count(), 2)
       await text('dialog .added', 'Revised')
       await text('dialog .removed', find)
@@ -186,14 +188,22 @@ desktop(
     assert.equal(await button('변경안 검토 · 파일 2개').count(), 0)
     await request('Initial')
     write('index.html', '<button>Updated</button>')
-    await click('변경안 적용')
-    await text('dialog .bad', '원본이 변경')
+    await changes([], async () => {
+      await click('변경안 적용')
+      await text('dialog .bad', '원본이 변경')
+    })
     assert.equal(read('index.html'), '<button>Updated</button>')
     await click('변경안 폐기')
     await done()
     await request('Updated')
-    await click('변경안 적용')
-    await done()
+    const edits = [
+      { file: 'index.html', find: 'Updated', replace: 'Revised' },
+      { file: 'status.js', find: '', replace: 'const ok=true' },
+    ]
+    await changes(edits, async () => {
+      await click('변경안 적용')
+      await done()
+    })
     await button('영역 선택 Revised').waitFor()
     assert.equal(read('index.html'), '<button>Revised</button>')
     assert.equal(read('status.js'), 'const ok=true')

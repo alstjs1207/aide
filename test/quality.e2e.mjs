@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import { once } from 'node:events'
 import { desktop } from './session.mjs'
+import { faintTexts } from './contrast.mjs'
 import { launch } from './app.mjs'
 import { about } from '../src/about.mjs'
 
@@ -33,7 +34,7 @@ const slow = (ms) =>
   ';while(Date.now()<until);</script>'
 async function attach({ picker, click, project }) {
   await picker(project)
-  await click('프로젝트')
+  await click('프로젝트 연결')
   await click('폴더 추가')
   await click('폴더 선택')
 }
@@ -155,56 +156,6 @@ for (const cache of ['no-store', 'max-age=3600'])
     }
   })
 
-// Reads what is really painted: the text colour over the nearest opaque background.
-const lowContrast = () => {
-  const parse = (v) => {
-    const n = v.match(/[\d.]+/g).map(Number)
-    const scale = v.startsWith('color(srgb') ? 255 : 1
-    return [n[0] * scale, n[1] * scale, n[2] * scale, n[3] ?? 1]
-  }
-  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1)
-  const light = (c) =>
-    [0.2126, 0.7152, 0.0722].reduce((sum, k, i) => {
-      const v = c[i] / 255
-      return sum + k * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
-    }, 0)
-  const rows = []
-  const check = (el, color, text) => {
-    const layers = []
-    let faded = 1
-    for (let e = el; e; e = e.parentElement) {
-      const css = getComputedStyle(e)
-      faded *= Number(css.opacity)
-      layers.push(parse(css.backgroundColor))
-      if (layers.at(-1)[3] === 1) break
-      if (css.backgroundImage.includes('gradient')) {
-        layers.push(parse('rgb(255, 230, 148)'))
-        break
-      }
-    }
-    const back = layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1])
-    const front = over([...color.slice(0, 3), color[3] * faded], back)
-    const [a, b] = [light(front), light(back)].sort((x, y) => y - x)
-    const ratio = (a + 0.05) / (b + 0.05)
-    if (ratio < 4.5)
-      rows.push(
-        text.slice(0, 40) + ' · ' + (el.className?.baseVal ?? el.className) + ' ' + ratio.toFixed(2),
-      )
-  }
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  while (walker.nextNode()) {
-    const el = walker.currentNode.parentElement
-    const text = walker.currentNode.textContent.trim()
-    if (!text || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
-    if (el.closest(':disabled, [aria-hidden=true], script, style')) continue
-    check(el, parse(getComputedStyle(el).color), text)
-  }
-  for (const el of document.querySelectorAll('input[placeholder], textarea[placeholder]'))
-    if (el.checkVisibility() && !el.disabled)
-      check(el, parse(getComputedStyle(el, '::placeholder').color), 'placeholder ' + el.placeholder)
-  return [...new Set(rows)]
-}
-
 desktop(
   'reading · the purpose is stated on both first screens and every text on the way is at least 4.5:1',
   async ({ page, click, button, write, connect, cli, state, ipc, dimensions }) => {
@@ -212,7 +163,7 @@ desktop(
     const bad = {}
     const audit = async (name) => {
       await page.waitForTimeout(250)
-      const rows = await page.evaluate(lowContrast)
+      const { rows } = await faintTexts(page)
       if (rows.length) bad[name] = rows
     }
     await page.locator('.content > .about').filter({ hasText: about }).waitFor()

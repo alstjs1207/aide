@@ -443,11 +443,11 @@ test('inventory · rechecks unchanged code on disk without disclosing old notes 
   assert.ok(!inventory(p).request.snippets.some((s) => s.related))
   write(
     'source/index.js',
-    'const api_key="never send this"\nexport function save(order){return order.amount}',
+    'const api_key="neverSendThis"\nexport function save(order){return order.amount}',
   )
   p.scan = await analyze(root)
   Object.assign(f.implementation, { digest: p.scan.files['index.js'].hash, end: 2 })
   const safe = inventory(p).request.snippets
   assert.ok(!safe.some((s) => s.related))
-  assert.doesNotMatch(JSON.stringify(safe), /never send this/)
+  assert.doesNotMatch(JSON.stringify(safe), /neverSendThis/)
 })

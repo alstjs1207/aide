@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { maxText } from '../desktop/limits.mjs'
 import { createTwoFilesPatch } from 'diff'
 import {
   X,
@@ -20,14 +21,16 @@ import {
   Spin,
   StopButton,
   stamp,
-  states,
+  steps,
   displayProvider,
   displayHistory,
   Nothing,
+  Reconnect,
 } from './ui'
 
 import { EvidenceLedger } from './Evidence'
 import { Proposal } from './Layout'
+import { phases } from '../desktop/progress.mjs'
 function Feature() {
   const { p, s, f, modal: m, run, close, setSelection } = useDesk()
   const start = m.edit ? f : null,
@@ -102,13 +105,13 @@ function Feature() {
         <>
           <label>
             기능 이름
-            <input {...bind('title')} maxLength={90} required placeholder="결제 재시도" />
+            <input {...bind('title')} maxLength={maxText.title} required placeholder="결제 재시도" />
           </label>
           <label>
             어떤 동작을 할 수 있어야 하나요?
             <input
               {...bind('condition')}
-              maxLength={800}
+              maxLength={maxText.condition}
               placeholder="결제 실패 후 같은 주문으로 다시 시도할 수 있다"
             />
           </label>
@@ -124,26 +127,24 @@ function Feature() {
               </select>
             </label>
             <label>
-              현재 상태
+              다음 작업
               <select
-                value={Object.keys(states).slice(0, 7).includes(v.status) ? v.status : 'check'}
+                value={Object.hasOwn(steps, v.status) ? v.status : 'check'}
                 onChange={bind('status').onChange}
               >
-                {Object.entries(states)
-                  .slice(0, 7)
-                  .map(([key, [title]]) => (
-                    <option key={key} value={key}>
-                      {title}
-                    </option>
-                  ))}
+                {Object.entries(steps).map(([key, title]) => (
+                  <option key={key} value={key}>
+                    {title}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
-          <div className="issueList">
-            {Object.entries(states)
-              .slice(0, 5)
-              .filter(([k]) => v.status !== k)
-              .map(([k, [name]]) => (
+          <div className="issueList" role="group" aria-label="함께 남은 작업">
+            <small>함께 남은 작업</small>
+            {phases
+              .filter((k) => v.status !== k)
+              .map((k) => (
                 <button
                   type="button"
                   key={k}
@@ -158,7 +159,7 @@ function Feature() {
                   }
                 >
                   {v.issues?.includes(k) ? '✓ ' : '+ '}
-                  {name}
+                  {steps[k]}
                 </button>
               ))}
           </div>
@@ -178,6 +179,7 @@ function Feature() {
           <label>
             관련 파일 · {v.files.length}개
             <input
+              type="search"
               placeholder="파일을 검색해 연결하세요"
               value={search}
               onChange={(e) => find(e.target.value)}
@@ -229,7 +231,7 @@ export function Goals({ onDone }) {
         이번에 완성할 사용자 경험
         <textarea
           rows={2}
-          maxLength={160}
+          maxLength={maxText.goal}
           value={name}
           onChange={(e) => change(e.target.value)}
           placeholder="예) 방문자가 일정을 골라 예약을 완료할 수 있다."
@@ -264,6 +266,9 @@ export function Goals({ onDone }) {
         <Proposal key={q.id} q={q} onOpen={close} />
       ))}
       <h4>포함한 조건 · {p.features.length}</h4>
+      {!p.features.length && (
+        <p className="hint">완료 조건이 아직 없어요. AI에 제안을 받거나 아래에서 직접 추가하세요.</p>
+      )}
       {p.features.map((q) => (
         <button
           className="listitem"
@@ -272,7 +277,7 @@ export function Goals({ onDone }) {
             if (await run('select', { screen: q.screen, focus: q.id })) close()
           }}
         >
-          <State mini status={q.status} />
+          <State mini id={q.id} />
           <span>{q.condition}</span>
           <ChevronRight size={14} />
         </button>
@@ -423,7 +428,7 @@ export function PreviewSettings() {
             if (await run('capture', { width }, '화면 가져오는 중')) close()
           }}
         >
-          {s.scene ? '연결 설정 저장' : '연결하고 화면 확인'}
+          {s.scene ? '미리보기 설정 저장' : '연결하고 화면 확인'}
         </button>
       </div>
     </>
@@ -486,7 +491,7 @@ function Analytics() {
       {!!scan.checklists?.length && (
         <section className="projectLists">
           <h4>문서에 기록된 작업표</h4>
-          <p className="hint">체크 표시만 집계합니다. 구현률과 동작 확인률에는 반영하지 않아요.</p>
+          <p className="hint">체크 표시만 집계합니다. 구현률과 검증률에는 반영하지 않아요.</p>
           {scan.checklists.map(({ file, done, total, pending }) => (
             <details key={file}>
               <summary>
@@ -500,7 +505,11 @@ function Analytics() {
                   <small>{line}행</small> {text}
                 </p>
               ))}
-              <button className="text" onClick={() => modalOpen('source', { file })}>
+              <button
+                className="text"
+                aria-label={file + ' 작업표 원문 보기'}
+                onClick={() => modalOpen('source', { file })}
+              >
                 작업표 원문 보기
               </button>
             </details>
@@ -511,7 +520,9 @@ function Analytics() {
       {scan.commits.length ? (
         scan.commits.map((c) => <p key={c}>{c}</p>)
       ) : (
-        <p className="hint">확인한 커밋 없음</p>
+        <p className="hint">
+          확인한 커밋이 없어요. Git 저장소에 커밋한 뒤 아래의 변경 사항 분석을 누르세요.
+        </p>
       )}
       <h4>기획 문서와 테스트</h4>
       {files
@@ -524,11 +535,19 @@ function Analytics() {
           </button>
         ))}
       {!files.some((k) => ['doc', 'test'].includes(scan.files[k].type)) && (
-        <p className="hint">확인한 문서와 테스트 없음</p>
+        <p className="hint">
+          확인한 문서와 테스트가 없어요. 폴더에 README나 docs 문서를 추가한 뒤 변경 사항 분석을 누르세요.
+        </p>
       )}
       {scan.todo.length > 0 && <h4>코드의 미완료 메모</h4>}
       {scan.todo.map((m, i) => (
-        <button className="fileline" key={i} onClick={() => modalOpen('source', { file: m.file })}>
+        <button
+          className="fileline"
+          key={i}
+          title={m.file}
+          aria-label={m.file + ' · ' + m.text}
+          onClick={() => modalOpen('source', { file: m.file })}
+        >
           {m.text}
         </button>
       ))}
@@ -590,13 +609,14 @@ function Find() {
         </Nothing>
       )}
       <button className="text" onClick={() => modalOpen('screen')}>
-        <Plus size={15} />새 화면 추가
+        <Plus size={15} />
+        화면 추가
       </button>
     </>
   )
 }
 function Live() {
-  const { s, run, close, error, busy } = useDesk(),
+  const { p, s, run, close, error, busy } = useDesk(),
     rect = useRef()
   const bounds = () => {
     const { x, y, width, height } = rect.current.getBoundingClientRect()
@@ -623,11 +643,14 @@ function Live() {
       }),
     [ready, busy, title],
   )
+  const mounted = useRef(false)
+  const start = async () => {
+    const r = await run('live', { bounds: bounds() }, '불러오는 중')
+    if (mounted.current && r) show(true)
+  }
   useEffect(() => {
-    let mounted = true
-    run('live', { bounds: bounds() }, '불러오는 중').then((r) => {
-      if (mounted && r) show(true)
-    })
+    mounted.current = true
+    start()
     const ro = new ResizeObserver(() => {
       if (rect.current) window.aide.request('resize', { bounds: bounds() })
     })
@@ -637,7 +660,7 @@ function Live() {
     }
     window.addEventListener('keydown', key)
     return () => {
-      mounted = false
+      mounted.current = false
       ro.disconnect()
       window.removeEventListener('keydown', key)
       window.aide.request('close')
@@ -647,7 +670,7 @@ function Live() {
     <div className="live">
       <header>
         <Play size={15} />
-        직접 써보기{' '}
+        실행{' '}
         <span className="ell" role="status">
           {(ready && error) ||
             saved ||
@@ -657,7 +680,7 @@ function Live() {
           <>
             <input
               aria-label="장면 이름"
-              maxLength={60}
+              maxLength={maxText.pageTitle}
               placeholder="장면 이름 (선택)"
               value={title}
               onChange={(e) => {
@@ -695,6 +718,11 @@ function Live() {
         {error ? (
           <div>
             <p>{error}</p>
+            {p.originDown && (
+              <button className="primary" disabled={!!busy} onClick={start}>
+                다시 연결
+              </button>
+            )}
             <button className="secondary" onClick={stop}>
               닫기
             </button>
@@ -716,8 +744,9 @@ function Source() {
   }, [modal.file])
   return (
     <>
-      <b>{modal.file}</b>
-      <pre>{txt}</pre>
+      <pre tabIndex={0} aria-label={modal.file + ' 내용'}>
+        {txt}
+      </pre>
     </>
   )
 }
@@ -889,7 +918,7 @@ function Confirm() {
   const { run, close } = useDesk()
   return (
     <>
-      <p>완료 조건과 이력을 보관하고 이번 목표에서 제외합니다. 목표 설정에서 복원할 수 있어요.</p>
+      <p>완료 조건과 이력을 보관하고 이번 목표에서 제외합니다. 이번 목표에서 복원할 수 있어요.</p>
       <div className="footer">
         <button className="secondary" onClick={close}>
           취소
@@ -900,7 +929,7 @@ function Confirm() {
             if (await run('remove', {}, '저장 중')) close()
           }}
         >
-          목표에서 제외
+          이번 목표에서 제외
         </button>
       </div>
     </>
@@ -911,19 +940,19 @@ export function Modals() {
   if (modal.name === 'diff' && busy === '코드 적용 중') return null
   if (modal.name === 'live') return <Live />
   const [title, Comp, wide] = {
-    ledger: ['진척 판단 근거', EvidenceLedger, true],
+    ledger: ['판단 근거', EvidenceLedger, true],
     feature: [modal.edit ? '기획·연결 수정' : '완료 조건 추가', Feature],
     goals: ['이번 목표', Goals],
-    proof: ['동작 확인 기록', Proof],
+    proof: ['직접 확인 기록', Proof],
     screen: ['화면 추가', Screen],
-    analysis: ['프로젝트 분석', Analytics],
+    analysis: ['분석 결과', Analytics],
     search: ['화면과 조건 검색', Find],
     screenList: ['화면 선택', Find],
-    source: ['코드 확인', Source, true],
-    diff: ['코드 변경안', Diff, true],
+    source: [modal.file, Source, true],
+    diff: ['변경안 검토', Diff, true],
     revert: ['적용한 코드 되돌리기', Revert],
-    version: ['화면 버전 비교', Version, true],
-    archive: ['목표에서 제외', Confirm],
+    version: ['변경 전후 비교', Version, true],
+    archive: ['이번 목표에서 제외', Confirm],
   }[modal.name]
   return (
     <Dialog key={modal.name} title={title} close={close} wide={wide}>
@@ -934,6 +963,7 @@ export function Modals() {
         <div className={'feedback ' + (error ? 'bad' : '')} role="status">
           {error ? <TriangleAlert size={16} /> : <Spin />}
           {error || progress || busy}
+          {error && <Reconnect />}
           {busy.includes('AI') && <StopButton className="" />}
         </div>
       )}

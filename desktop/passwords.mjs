@@ -1,3 +1,5 @@
+import { worded as ordinary } from './labels.mjs'
+
 // A password or a key written in a sentence has no quotes, = or variable name around it, as in
 // '비밀번호는 …입니다'. Each rule finds a name for a password and the one word that is its
 // value. A sentence about a password ('8자 이상', 'SHA-256으로 저장') has no such word.
@@ -278,14 +280,17 @@ const named =
   /비밀|비번|패스워드|암호|パスワード|密码|密碼|contrase|senha|парол|시크릿|토큰|키|pass|pw|key|token|secret|bearer/i
 const account =
   /계정|아이디|로그인|passcode|\bpin\b|zip|log_?in|sign_?(?:in|up)|auth|create_?user|curl|wget|mysql|mariadb/i
-export const inSentence = (text) =>
-  (named.test(text) && (whichever.test(text) || either.test(text))) ||
-  ((named.test(text) || account.test(text)) &&
-    (label.some((rule) => rule.test(text)) || hideList(text, '') !== text))
 
 export function redactSentences(text, mark) {
   let safe = String(text)
-  const keep = (_, before) => before + mark
+  const keep = (found, before) => {
+    const value = found.slice(before.length)
+    return value.length < 4 || /^&\w|^!!\w+$|^\)\s?[.,;]/.test(value)
+      ? found
+      : ordinary(value)
+        ? found
+        : before + mark
+  }
   if (named.test(safe)) for (const rule of replacing) safe = safe.replace(rule, keep)
   if (named.test(safe) || account.test(safe)) {
     safe = hideList(safe, mark)

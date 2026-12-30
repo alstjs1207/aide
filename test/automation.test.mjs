@@ -131,7 +131,7 @@ test('automation · only non-sensitive observations and changed effects are offe
   const meta = snapshot(2)
   meta.nodes.push(
     { tag: 'input', key: '#user', label: 'my input' },
-    { tag: 'h1', key: 'h1', label: 'api_key: 123' },
+    { tag: 'h1', key: 'h1', label: 'api_key: abcd1234' },
     { tag: 'p', key: '#mail', label: 'test@example.com' },
   )
   const raw = JSON.stringify(
@@ -199,7 +199,7 @@ test('automation · explicit UI survives document and AI budgets, with exact ori
     ('- [ ] ' + '확인'.repeat(65) + '\n').repeat(18) +
       '- [ ] ' +
       instruction +
-      '\n- [x] ‘완료’ 버튼 추가\n- [ ] ‘검색’ 버튼 추가\n- [ ] ‘미정’ 버튼 추가 api_key=never',
+      '\n- [x] ‘완료’ 버튼 추가\n- [ ] ‘검색’ 버튼 추가\n- [ ] ‘미정’ 버튼 추가 api_key=neverSendThis',
   )
   write('docs/checklist.md', '- [ ] ' + instruction)
   const p = projectFrom(root, await analyze(root)),

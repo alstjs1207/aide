@@ -1,16 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
-import {
-  Circle,
-  CircleCheck,
-  CircleDashed,
-  CircleAlert,
-  CircleDot,
-  Lightbulb,
-  RotateCw,
-  X,
-  LoaderCircle,
-} from 'lucide-react'
-import { metrics } from '../desktop/progress.mjs'
+import { Circle, CircleCheck, CircleDashed, CircleAlert, CircleDot, X, LoaderCircle } from 'lucide-react'
+import { labels, metrics, phases } from '../desktop/progress.mjs'
 import { providerNames } from '../desktop/provider-names.mjs'
 import jellyEmpty from '../assets/aide-progress-0.webp'
 import jellyLow from '../assets/aide-progress-30.webp'
@@ -23,17 +13,18 @@ export const displayHistory = (label) =>
   typeof label === 'string'
     ? label.replace(/^Codex(?= 변경안 적용$| · 완료 조건 자동 설정$)/, providerNames.codex)
     : label
-export const states = {
-  plan: ['기획 필요', 'planning', Lightbulb],
-  design: ['디자인 필요', 'planning', CircleDashed],
-  build: ['화면 미구현', 'planning', CircleDashed],
-  backend: ['서버 미구현', 'orange', CircleDashed],
-  connect: ['연동 필요', 'orange', CircleDashed],
-  unknown: ['확인 필요', 'gray', Circle],
-  check: ['검증 필요', 'orange', CircleDot],
-  failed: ['검증 실패', 'red', CircleAlert],
-  verified: ['검증 통과', 'green', CircleCheck],
-  stale: ['재확인 필요', 'orange', RotateCw],
+// The work a condition still needs, in the words of its plan estimate. It is not its state.
+export const steps = {
+  ...Object.fromEntries(phases.map((key, i) => [key, labels[i]])),
+  unknown: '구현 여부 확인',
+  check: labels[5],
+}
+const looks = {
+  verified: ['green', CircleCheck],
+  implemented: ['orange', CircleDot],
+  missing: ['planning', CircleDashed],
+  unknown: ['gray', Circle],
+  failed: ['red', CircleAlert],
 }
 export const forScreen = (p, page) =>
   p.features.flatMap((f) => {
@@ -74,14 +65,21 @@ export function StopButton({ children = '중지', icon: Icon, className = 'text'
     </button>
   )
 }
-export function State({ status, mini = false }) {
-  const [title, color, Icon] = states[status] || states.unknown
+// The state of a condition, by the same name in every list, tab and dialog.
+export function State({ id, mini = false }) {
+  const { rowsByID } = useDesk()
+  const state = rowsByID.get(id)?.state || 'unknown'
+  const title = verdicts[state]
+  const [color, Icon] = looks[state]
   return (
     <span title={title} className={'state ' + color + (mini ? ' mini' : '')}>
       <Icon size={mini ? 16 : 13} />
       {!mini && title}
     </span>
   )
+}
+export function Step({ step }) {
+  return <span className="state planning">{steps[step]}</span>
 }
 export function Mark({ size = 24 }) {
   return (
@@ -144,7 +142,8 @@ export function Dialog({ title, children, wide = false, close }) {
         dismiss()
       }}
       onInput={(e) => {
-        if (e.target.type !== 'search') edited.current = true
+        // Narrowing a list writes nothing that could be lost.
+        if (e.target.type !== 'search' && !e.target.closest('[data-filter]')) edited.current = true
       }}
       onMouseDown={(e) => {
         if (e.target === ref.current) dismiss()
@@ -214,8 +213,18 @@ export const verdicts = {
 export const direct = {
   wait: '직접 확인 대기',
   doing: '직접 확인 중',
-  pass: '직접 확인 통과',
-  fail: '직접 확인 실패',
+  pass: verdicts.verified,
+  fail: verdicts.failed,
+}
+// Beside an error of a stopped server, wherever that error is shown.
+export function Reconnect() {
+  const { p, busy, refresh } = useDesk()
+  if (!p?.originDown || p.offline) return null
+  return (
+    <button type="button" className="text" disabled={!!busy} onClick={() => refresh(true)}>
+      다시 연결
+    </button>
+  )
 }
 // Nothing to show: what is missing, and the next step right there.
 export function Nothing({ children, label, act, disabled }) {
@@ -259,7 +268,8 @@ export function Summary() {
       {!!total && Object.keys(metrics).map((metric) => <Meter key={metric} metric={metric} />)}
       <button
         className="smallrow"
-        onClick={() => modalOpen(total ? 'ledger' : 'goals', { metric: 'verified' })}
+        title={total ? '검증률 판단 근거 보기' : undefined}
+        onClick={() => modalOpen(total ? 'ledger' : 'feature', total ? { metric: 'verified' } : {})}
       >
         <span>
           {done} / {total} 통과

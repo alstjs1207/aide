@@ -74,7 +74,7 @@ test('scenes · literal DOM handlers for ids, aliases and named functions retain
       "find('save').addEventListener('click', submit)",
       'function submit() { persist() }',
       "find('dup').onclick = () => wrong()",
-      "find('bad').onclick = () => send(api_key)",
+      "find('bad').onclick = () => send('api_key=abcd1234')",
       'find(dynamicId).onclick = () => wrong()',
     ].join('\n'),
   )

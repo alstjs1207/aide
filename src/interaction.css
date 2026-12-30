@@ -161,7 +161,6 @@
 .areaMenu button:hover:not(:disabled),
 .areaMenu button:focus-visible {
   background: #ffffffab;
-  outline-color: currentColor;
 }
 .areaMenu button + button:before {
   content: '';

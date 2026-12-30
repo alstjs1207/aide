@@ -22,7 +22,7 @@ desktop(
       '작은 상점에서 쿠폰을 적용한다. 결제할 금액에 3,000원 할인을 적용하며 최저 금액은 0원이다.',
     )
     await picker(project)
-    await click('프로젝트')
+    await click('프로젝트 연결')
     await click('폴더 추가')
     await page.getByLabel('분석 방식').selectOption('review')
     await click('폴더 선택')

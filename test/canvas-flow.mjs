@@ -119,7 +119,7 @@ export function canvasWorkflow(live = false) {
       await save('proposal')
       await click('목표에 추가')
       await text('.configPage h4', '포함한 조건 · 1')
-      await click('작업 공간 열기')
+      await click('작업 공간으로')
       await done()
       const f = (await state()).features[0]
       if (!live) assert.deepEqual(f.box, [0.2, 0.58, 0.61, 0.1])
@@ -189,7 +189,7 @@ export function canvasWorkflow(live = false) {
         })
         await click('전송')
       }
-      await wait('dialog[aria-label="코드 변경안"]')
+      await wait('dialog[aria-label="변경안 검토"]')
       await text('.forecast', '예상 작업 진척')
       assert.equal(read('index.html'), pageSource)
       assert.deepEqual(await metrics(), ['0%', '0%', '100%'])

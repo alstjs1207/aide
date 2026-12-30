@@ -1,9 +1,10 @@
 import { SidebarContent } from './Threads'
 import { ReviewQueue } from './Review'
-import { MismatchNav, pendingMismatches } from './Mismatch'
+import { MismatchNav } from './Mismatch'
 import AgentStatus from './AgentStatus'
 import { Elapsed, rememberDuration } from './Work'
 import React, { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react'
+import { openMismatches } from '../desktop/mismatch-rules.mjs'
 import { CanvasCache } from './canvasCache.mjs'
 import { insert, single } from './attachments.mjs'
 import { locateElement, noteSection } from '../desktop/place-targets.mjs'
@@ -70,7 +71,7 @@ const nav = [
   ['arch', '아키텍처', Network],
   ['tree', '마일스톤', Milestone],
   ['planning', '기획·정책', BookOpen],
-  ['projects', '프로젝트', FolderPlus],
+  ['projects', '프로젝트 연결', FolderPlus],
   ['settings', '설정', Settings],
 ]
 function Header() {
@@ -117,12 +118,31 @@ function Header() {
         </button>
         {!page && (
           <>
-            <IconBtn icon={Search} label="검색 (⌘K)" onClick={() => modalOpen('search')} />
+            <IconBtn icon={Search} label="화면과 조건 검색 (⌘K)" onClick={() => modalOpen('search')} />
             <IconBtn icon={PanelRight} label="오른쪽 패널 전환" onClick={toggleRight} />
           </>
         )}
       </div>
     </header>
+  )
+}
+// First in the workspace: what a result is judged by, without passing the menus and lists before it.
+function SkipLinks() {
+  const { p, busy, total, navigate, modalOpen } = useDesk()
+  const open = p.demo ? 0 : openMismatches(p).length
+  return (
+    <>
+      {!!open && !busy && (
+        <button className="skip" onClick={() => navigate('mismatches')}>
+          기획과 코드 불일치 {open}건 보기
+        </button>
+      )}
+      {!!total && !busy && (
+        <button className="skip" onClick={() => modalOpen('ledger', { metric: 'implemented' })}>
+          판단 근거 보기
+        </button>
+      )}
+    </>
   )
 }
 // The keyboard would otherwise pass every remaining condition and every element on the canvas.
@@ -171,7 +191,18 @@ function Sidebar() {
     startSetup,
     view,
     report,
+    page,
   } = useDesk()
+  const list = useRef()
+  // The chosen condition stays in sight, wherever it was chosen. scrollIntoView() would also move
+  // the place where the next Tab starts.
+  useEffect(() => {
+    const row = list.current?.querySelector('.featureRow.chosen')
+    if (!row) return
+    const [a, b] = [row, list.current].map((el) => el.getBoundingClientRect())
+    if (a.top < b.top) list.current.scrollTop -= b.top - a.top
+    else if (a.bottom > b.bottom) list.current.scrollTop += a.bottom - b.bottom
+  }, [f?.id, page])
   return (
     <aside className="sidebar">
       <button className="project" onClick={connect}>
@@ -181,7 +212,7 @@ function Sidebar() {
         <ChevronsUpDown size={15} />
       </button>
       <SidebarContent key={p.id}>
-        <div className="overflow">
+        <div className="overflow" ref={list}>
           <div className="goalCard">
             <div className="goalHeading">
               <button className="goal" onClick={() => modalOpen('goals')}>
@@ -218,12 +249,17 @@ function Sidebar() {
           {!p.demo && (
             <button className="reviewNav" onClick={reviewDiscovery} disabled={!!busy || p.offline}>
               <Sparkles size={15} />
-              {discoveryStale
-                ? 'AI로 다시 분석'
-                : p.discovery?.items.length
-                  ? 'AI 제안 검토'
-                  : 'AI 기능 분석'}
-              {!!p.discovery?.items.length && !discoveryStale && <b>{p.discovery.items.length}</b>}
+              AI 기능 분석
+              {discoveryStale ? (
+                <small>다시 분석 필요</small>
+              ) : (
+                !!p.discovery?.items.length && (
+                  <>
+                    <small>제안</small>
+                    <b>{p.discovery.items.length}</b>
+                  </>
+                )
+              )}
             </button>
           )}
           <MismatchNav />
@@ -251,7 +287,7 @@ function Sidebar() {
                     title={q.condition}
                     onClick={() => pick(q.screen, q.id, true)}
                   >
-                    <State status={q.status} mini />
+                    <State id={q.id} mini />
                     <span className="ell">{q.title}</span>
                   </button>
                   <EvidenceLink item={q} />
@@ -262,14 +298,19 @@ function Sidebar() {
             {!!p.proposals.length && (
               <button className="navrow" onClick={() => modalOpen('goals')}>
                 <Sparkles size={15} />
-                AI 제안 {p.proposals.length}개 검토
+                이번 목표 · AI 제안 {p.proposals.length}개 검토
               </button>
             )}
             {!total && !p.proposals.length && (
-              <button className="navrow" onClick={() => modalOpen('goals')}>
-                <Sparkles size={15} />
-                AI로 조건 제안받기
-              </button>
+              <>
+                <p className="hint navEmpty">
+                  완료 조건이 아직 없어요. ＋로 추가하거나 AI에 제안을 받으세요.
+                </p>
+                <button className="navrow" onClick={() => modalOpen('goals')}>
+                  <Sparkles size={15} />
+                  이번 목표 · AI로 조건 제안받기
+                </button>
+              </>
             )}
           </Group>
           <button className="scanLink" onClick={() => modalOpen('analysis')}>
@@ -292,7 +333,7 @@ function Sidebar() {
   )
 }
 function CircleDashedIcon() {
-  return <span className="emptyDot" title="실행 화면 미확인" />
+  return <span className="emptyDot" title="현재 화면을 아직 불러오지 않음" />
 }
 const roamingOps = ['automate', 'discover']
 function initialMode(p) {
@@ -409,6 +450,12 @@ function App() {
       }
       try {
         const r = await api.request(op, { ...args, project: current.current })
+        // The way to connect again appears with the error that asks for it, and goes with it.
+        const { originDown } = r
+        if (originDown !== undefined)
+          update((prev) =>
+            prev.p?.id === current.current ? { ...prev, p: { ...prev.p, originDown } } : prev,
+          )
         if (r.error) throw Error(r.error)
         if (roam.current) rememberDuration(op, Date.now() - began)
         if (r.accounts) {
@@ -813,7 +860,7 @@ function App() {
     )
     if (result?.p) {
       setMode(initialMode(result.p))
-      const count = pendingMismatches(result.p).length
+      const count = openMismatches(result.p).length
       notify(
         '완료 조건 ' +
           result.report.total +
@@ -946,6 +993,7 @@ function App() {
       <Header />
       {page && <Pages key={page} />}
       <div className="surface" hidden={!!page}>
+        <SkipLinks />
         {left && <Sidebar />}
         <main className="workspace">
           <div className="content">
@@ -954,7 +1002,7 @@ function App() {
               <div className="warning">
                 <CloudOff size={15} />
                 연결한 폴더를 찾을 수 없어요. 저장된 기록을 표시합니다.
-                <button onClick={connect}>폴더 연결</button>
+                <button onClick={connect}>프로젝트 연결</button>
               </div>
             )}
             {p.demo && view === 'board' && <p className="about">{about}</p>}

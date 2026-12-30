@@ -423,10 +423,8 @@ else {
           const status = await (op === 'login'
             ? connections.login(params.provider, controller.signal)
             : connections.choose(params.provider, params.model, params.fast))
-          if (last !== status.provider) {
-            projects.proposals.clear()
-            projects.threadChanges.clear()
-          }
+          if (last !== status.provider)
+            projects.cancelProposals('사용할 AI를 바꾸면서 이전 AI가 만든 변경안을 지웠어요.')
           return { ...status, destination }
         }
         if (op === 'destination') {
@@ -486,7 +484,7 @@ else {
             : err.code === 'EACCES' || err.code === 'EPERM'
               ? '폴더의 읽기·쓰기 권한을 확인하세요.'
               : err.message
-        return { error: label }
+        return { error: label, ...(projects.p?.originDown && { originDown: true }) }
       } finally {
         running = null
         if (!host.isDestroyed()) {

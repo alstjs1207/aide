@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
+import { maxText } from '../desktop/limits.mjs'
 import { ArrowRight, BookOpen, Check, Code2, GitCompareArrows, Plus, RotateCw } from 'lucide-react'
-import { choiceBlocked } from '../desktop/mismatch-rules.mjs'
+import { choiceBlocked, isOpen, openMismatches } from '../desktop/mismatch-rules.mjs'
 import { useDesk, stamp } from './ui'
 import { useLines, Excerpt } from './Evidence'
 import './mismatch.css'
 
-export const pendingMismatches = (p) => (p.mismatches || []).filter((m) => m.state === 'open')
 export const decided = {
   plan: '기획 기준',
   code: '코드 기준',
@@ -15,7 +15,7 @@ const lines = ({ file, start, end }) => file + ' ' + start + (start === end ? ''
 
 export function MismatchNav() {
   const { p, busy, navigate } = useDesk()
-  const count = pendingMismatches(p).length
+  const count = openMismatches(p).length
   // No difference is a result too. It opens what was compared.
   if ((!count && !p.comparison) || p.demo) return null
   return (
@@ -31,14 +31,14 @@ export function MismatchNav() {
 }
 export function MismatchNotice() {
   const { p, busy, navigate } = useDesk()
-  const count = pendingMismatches(p).length
+  const count = openMismatches(p).length
   if (!count) return null
   return (
     <div className="mismatchNotice" role="status">
       <GitCompareArrows size={17} />
       <span>기획과 다르게 동작하는 코드 {count}건은 완료 조건에 넣지 않았어요.</span>
       <button className="secondary" disabled={!!busy} onClick={() => navigate('mismatches')}>
-        불일치 확인
+        기획과 코드 불일치 확인
       </button>
     </div>
   )
@@ -187,7 +187,7 @@ function AddForm({ start, close }) {
         <textarea
           required
           autoFocus={!start}
-          maxLength={400}
+          maxLength={maxText.planned}
           rows={2}
           placeholder="기획 문서에 적힌 문장을 그대로 붙여 넣으세요"
           {...field('quote')}
@@ -198,7 +198,7 @@ function AddForm({ start, close }) {
         <textarea
           required
           autoFocus={!!start}
-          maxLength={600}
+          maxLength={maxText.actual}
           rows={2}
           placeholder="예) 카드에 단계 대신 점수만 보인다"
           {...field('actual')}
@@ -207,7 +207,7 @@ function AddForm({ start, close }) {
       <label>
         기획대로 완성된 모습 (선택)
         <textarea
-          maxLength={800}
+          maxLength={maxText.condition}
           rows={2}
           placeholder="비워 두면 기획 문장을 완료 조건으로 써요"
           {...field('condition')}
@@ -289,17 +289,15 @@ function Comparison({ add }) {
 }
 export function Mismatches() {
   const { p, busy, run, pick, notify, navigate, analyzeProject, focusMessage } = useDesk()
-  const open = pendingMismatches(p)
-  const done = (p.mismatches || [])
-    .filter((m) => m.state !== 'open')
-    .sort((a, b) => b.decidedAt - a.decidedAt)
+  const open = openMismatches(p)
+  const done = (p.mismatches || []).filter((m) => !isOpen(m)).sort((a, b) => b.decidedAt - a.decidedAt)
   const locked = !!busy || p.offline
   const [adding, setAdding] = useState(null)
   const analyze = async () => {
     const result = await analyzeProject(true)
     if (result)
       notify(
-        pendingMismatches(result.p).length
+        openMismatches(result.p).length
           ? '기획과 코드를 다시 비교했어요.'
           : '기획과 다른 코드를 찾지 못했어요.',
       )
@@ -310,7 +308,9 @@ export function Mismatches() {
         <p>
           {open.length
             ? '맞는 쪽을 선택하면 완료 조건으로 저장합니다. 선택하기 전에는 진척률에 반영하지 않아요.'
-            : '선택을 기다리는 불일치가 없어요. 비교한 범위를 확인하고, 빠진 것이 있으면 직접 추가하세요.'}
+            : !p.comparison
+              ? '기획과 코드를 아직 비교하지 않았어요. AI로 다시 분석하거나 알고 있는 불일치를 직접 추가하세요.'
+              : '선택을 기다리는 불일치가 없어요. 비교한 범위를 확인하고, 빠진 것이 있으면 직접 추가하세요.'}
         </p>
         <button className="secondary" disabled={locked} onClick={() => setAdding({})}>
           <Plus size={14} /> 직접 추가

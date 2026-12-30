@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import path from 'node:path'
 import fs from 'node:fs'
 import { hash, id, sourcePath, record } from './analyze.mjs'
@@ -24,7 +25,8 @@ export async function createImage(repo, s, f, args, signal) {
   if (repo.connections.provider !== 'codex')
     throw Error('이미지를 만들려면 설정에서 OpenAI를 선택하세요.')
   const written = String(args.text || '').trim()
-  if (!written || written.length > 2400) throw Error('이미지 요청을 1~2,400자로 입력하세요.')
+  if (!written || written.length > maxText.imageRequest)
+    throw Error('이미지 요청을 1~' + maxText.imageRequest.toLocaleString() + '자로 입력하세요.')
   // Only what the AI receives is kept, so the draft shows what was hidden.
   const text = redact(written)
   const target = describeImage(repo.folder, p, s, args.anchor)

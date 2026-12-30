@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { lastLine, maxText } from '../desktop/limits.mjs'
 import {
   ArrowUpRight,
   ChevronRight,
@@ -57,7 +58,7 @@ export function EvidenceSummary() {
         <small>규모 {row.weight}점</small>
       </span>
       <span>
-        {f.suggestion && !row.activePin && !row.verified ? '코드 후보 검토하기' : '판단 근거 보기'}{' '}
+        판단 근거 보기{f.suggestion && !row.activePin && !row.verified && ' · 코드 후보 있음'}{' '}
         <ChevronRight size={14} />
       </span>
     </button>
@@ -193,7 +194,7 @@ function EvidenceEditor({ item, row, mode, cancel }) {
                     onChange={(e) => {
                       const n = Number(e.target.value)
                       from(n)
-                      if (end < n || end - n > 49) to(n)
+                      if (end < n || end > lastLine(n)) to(n)
                     }}
                   />
                 </label>
@@ -202,7 +203,7 @@ function EvidenceEditor({ item, row, mode, cancel }) {
                   <input
                     type="number"
                     min={start}
-                    max={start + 49}
+                    max={lastLine(start)}
                     value={end || ''}
                     onChange={(e) => to(Number(e.target.value))}
                   />
@@ -225,7 +226,7 @@ function EvidenceEditor({ item, row, mode, cancel }) {
         <textarea
           value={note}
           rows={2}
-          maxLength={800}
+          maxLength={maxText.note}
           onChange={(e) => type(e.target.value)}
           placeholder={
             code
@@ -268,7 +269,7 @@ function Detail({ item, row, metric }) {
       <div className="ledgerHead">
         <Badge state={row.state} />
         <button className="text" onClick={open} disabled={!!busy}>
-          조건 열기
+          조건 보기
           <ArrowUpRight size={14} />
         </button>
       </div>
@@ -332,7 +333,7 @@ function Detail({ item, row, metric }) {
             <div className="ledgerRecord">
               <strong>
                 <ShieldCheck size={15} />
-                {row.tested ? '동작 확인' : '이전 동작 기록 · 집계 제외'}
+                {row.tested ? '마지막 확인' : '이전 확인 · 집계 제외'}
               </strong>
               <small>
                 {displayProvider(proof.method)} · {proof.pass ? '통과' : '실패'} · v{proof.version} ·{' '}

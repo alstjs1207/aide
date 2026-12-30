@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import fs from 'node:fs'
 import { launch, createRoot } from './app.mjs'
-import { fakeCodex } from './fixtures.mjs'
+import { changedPaths, changesOnly, fakeCodex } from './fixtures.mjs'
 
 // Each case owns its workspace and fixture. Only the native folder picker and
 // CLI executable are substituted. The renderer, main process, IPC and disk are real.
@@ -117,6 +117,8 @@ export function desktop(
         file,
         write,
         read,
+        changes: (edits, act) => changesOnly(project, edits, act),
+        changed: (act) => changedPaths(project, act),
         button,
         click,
         dialog,

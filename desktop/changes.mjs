@@ -14,10 +14,41 @@ const current = (root, file) => (fs.existsSync(path.join(root, file)) ? readText
 // The one rule for whether a change still fits the file it was written for, and whether the
 // file is still the one the change left behind.
 export const unchangedSince = (root, c) => current(root, c.file) === c.before
+// The files of a proposal that are no longer what it was written for.
+export const changedFiles = (root, changes) =>
+  changes
+    .filter((c) => {
+      try {
+        return !validChange(c) || !unchangedSince(root, c)
+      } catch {
+        return true
+      }
+    })
+    .map((c) => String(c?.file || ''))
 export const stillApplied = (root, c) => current(root, c.file) === c.after
 const undoRequest =
   /^(?:방금\s*)?(?:적용(?:한|했던)?\s*)?(?:(?:코드|변경\s*(?:안|사항)?|수정\s*사항|구현)(?:을|를)?\s*)?(?:(?:다시\s*)?(?:되돌려|(?:원래대로|이전으로)\s*(?:돌려|되돌려|해))\s*(?:놔|놓아)?\s*(?:줘|주세요|줘요)?|적용\s*취소(?:해\s*(?:줘|주세요))?)[.!]*$/u
 export const undoes = (text) => undoRequest.test(text.trim())
+
+// The conditions a proposal implements, or would reword, are no longer the ones it was made for.
+export const conditionsMoved = (p, { checks, revisions }) =>
+  !!checks?.some((c) => !p.features.some((f) => f.id === c.id && sameCondition(f, c))) ||
+  !!revisions?.some((r) => !p.features.some((f) => f.id === r.id && f.condition === r.before.condition))
+// A proposal never disappears without a word: which one, why, and how to get a new one.
+export function cancelNote(p, entry, reason) {
+  const f = p.features.find((x) => x.id === entry.feature)
+  const files = Array.isArray(entry.changes) ? changedFiles(p.root, entry.changes) : []
+  const why = files.length
+    ? '변경안을 만든 뒤 파일이 바뀌었어요(' + files.join(', ') + ').'
+    : !sameCondition(f, entry) || conditionsMoved(p, entry)
+      ? '변경안을 만든 뒤 완료 조건이 바뀌었어요.'
+      : reason || '변경안을 만든 뒤 이 조건의 기획이나 상태가 바뀌었어요.'
+  return (
+    '적용하지 않은 변경안을 취소했어요. ' +
+    why +
+    ' 지금 상태에 맞춰 다시 만들려면 “같은 내용으로 다시 구현해 줘”라고 요청하세요.'
+  )
+}
 
 const stateOf = ({ id: feature, status, issues, effort }) =>
   structuredClone({ feature, status, issues, effort })
@@ -130,14 +161,14 @@ export class ChangeBook {
         sameCondition(f, entry) &&
         Array.isArray(entry.changes) &&
         entry.changes.length > 0 &&
-        entry.changes.every((c) => {
-          try {
-            return validChange(c) && unchangedSince(p.root, c)
-          } catch {
-            return false
-          }
-        })
+        !changedFiles(p.root, entry.changes).length
       )
     })
+  }
+  // Proposals saved last time that are no longer among the current ones.
+  dropped(key, current) {
+    return this.open(key).pending.filter(
+      (entry) => !current.some((x) => x.thread === entry.thread && x.feature === entry.feature),
+    )
   }
 }

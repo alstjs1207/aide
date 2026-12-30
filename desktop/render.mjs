@@ -1,3 +1,4 @@
+import { inPage } from './limits.mjs'
 import { scanCollections, validSlot } from './collections.mjs'
 import { visibleParts, visibleTargets, viewportBox } from './targets.mjs'
 import fs from 'node:fs'
@@ -35,13 +36,14 @@ const mime = {
   mp4: 'video/mp4',
 }
 const limit = 12_000_000
-const byteLimit = (type) => (/^(audio|video)\//.test(type) ? 24_000_000 : limit)
+const isMedia = (type) => /^(audio|video)\//.test(type)
+const byteLimit = (type) => (isMedia(type) ? 24_000_000 : limit)
 
 // Chromium may request just the MP4 metadata or resume playback from a byte offset.
 // Serve one range from the already bounded file, never forwarding request headers.
 export function assetResponse(req, data, headers) {
   let status = 200
-  if (/^(audio|video)\//.test(headers['Content-Type'])) {
+  if (isMedia(headers['Content-Type'])) {
     const length = data.length
     headers['Accept-Ranges'] = 'bytes'
     const range = req.method === 'GET' && req.headers?.get('range')
@@ -239,9 +241,9 @@ function instrument(html, s) {
     String(installClock) +
     ')();' +
     'const signal=(ok,geometry)=>{let parts=[];try{if(ok)parts=(' +
-    String(visibleParts) +
+    inPage(visibleParts) +
     ')(' +
-    String(viewportBox) +
+    inPage(viewportBox) +
     ')}catch{}freeze();parent.postMessage({kind:"aide-render",ok,geometry:{...geometry,parts}},"*")};' +
     'addEventListener("load",async()=>{try{await ' +
     script +
@@ -252,11 +254,11 @@ function instrument(html, s) {
         ')(' +
         JSON.stringify(s.collection) +
         ',' +
-        String(scanCollections) +
+        inPage(scanCollections) +
         ',' +
-        String(visibleTargets) +
+        inPage(visibleTargets) +
         ',' +
-        String(viewportBox) +
+        inPage(viewportBox) +
         ')'
       : s.slots?.length
         ? '(' + String(reserve) + ')(' + JSON.stringify(s.slots) + ')'

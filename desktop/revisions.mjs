@@ -1,7 +1,8 @@
+import { maxText } from './limits.mjs'
 import { needsRecheck, record } from './analyze.mjs'
 import { holdTest } from './automation.mjs'
 import { secret } from './discovery.mjs'
-import { completed } from './progress.mjs'
+import { completed, hasResult } from './progress.mjs'
 
 const clean = (value, max) =>
   String(value || '')
@@ -15,9 +16,9 @@ export function collectRevisions(p, f, raws = [], own = false) {
   const list = []
   for (const raw of raws.slice(0, own ? 1 : 12)) {
     const target = own ? f : p.features[raw.number - 1]
-    const condition = clean(raw.condition, 800)
+    const condition = clean(raw.condition, maxText.condition)
     if (!target || !condition || list.some((r) => r.id === target.id)) continue
-    const check = clean(raw.check, 1200) || target.check
+    const check = clean(raw.check, maxText.check) || target.check
     if (condition === target.condition || secret.test(condition + '\n' + check)) continue
     list.push({
       id: target.id,
@@ -28,9 +29,6 @@ export function collectRevisions(p, f, raws = [], own = false) {
   }
   return list
 }
-export const revisable = (p, list) =>
-  !list?.length ||
-  list.every((r) => p.features.some((f) => f.id === r.id && f.condition === r.before.condition))
 
 function replace(p, r, from, to, label) {
   const f = p.features.find((x) => x.id === r.id)
@@ -38,7 +36,7 @@ function replace(p, r, from, to, label) {
   Object.assign(f, to)
   holdTest(f, from.condition)
   delete f.suggestion
-  if (['verified', 'failed'].includes(f.status)) {
+  if (hasResult(f)) {
     completed(f)
     needsRecheck(f)
   }

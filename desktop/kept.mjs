@@ -1,3 +1,4 @@
+import { lastLine } from './limits.mjs'
 import { hash, readText } from './analyze.mjs'
 import { secret, sourceFiles } from './discovery.mjs'
 import { canonical } from './planned.mjs'
@@ -83,7 +84,7 @@ export function missingSwitches(p, list, features, ranges) {
     const { hash: digest } = p.scan.files[item.file]
     const total = readText(p.root, item.file).split(/\r?\n/).length
     const ref = 'SK' + (ranges.size + 1)
-    ranges.set(ref, { file: item.file, start, end: Math.min(end, start + 49, total), digest })
+    ranges.set(ref, { file: item.file, start, end: Math.min(end, lastLine(start), total), digest })
     const both = item.name + ' 켜기·끄기'
     const keeps = item.saved?.restored
     const title = toggles ? item.name + ' 설정 유지' : both + (keeps ? '와 설정 유지' : '')

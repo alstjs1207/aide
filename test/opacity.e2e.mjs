@@ -86,7 +86,7 @@ desktop(
     const modal = frame.locator('.proto-modal .prototype')
     await modal.waitFor()
     assert.equal((await paint(modal)).background, 60)
-    await click('현재', page.locator('.boardhead'))
+    await click('현재 화면', page.locator('.boardhead'))
     await panel.waitFor({ state: 'hidden' })
     assert.equal(await frame.locator('.hot.blank').count(), 0)
   },

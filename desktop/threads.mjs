@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import { randomUUID } from 'node:crypto'
 import { indexMessages, projectConversation } from './conversation.mjs'
 
@@ -32,8 +33,8 @@ export function editThread(p, { action, id, title }) {
   let target = p.threads.find((t) => t.id === id)
   if (action !== 'new' && !target) throw Error('대화를 찾을 수 없어요.')
   if (action === 'rename') {
-    if (typeof title !== 'string' || !title.trim() || title.length > 80)
-      throw Error('대화 이름을 80자 이내로 입력하세요.')
+    if (typeof title !== 'string' || !title.trim() || title.length > maxText.thread)
+      throw Error('대화 이름을 ' + maxText.thread + '자 이내로 입력하세요.')
     target.title = title.trim()
     target.named = true
     return

@@ -1,3 +1,4 @@
+import { pageLimits, inPage } from './limits.mjs'
 export function canTouch(node) {
   return (
     ['button', 'label', 'canvas', 'input'].includes(node.tag) || ['button', 'tab'].includes(node.role)
@@ -24,7 +25,7 @@ export async function playSteps(steps, options = {}, observe) {
     (el.getAttribute('aria-label') || el.innerText || el.id || el.localName)
       .trim()
       .replace(/\s+/g, ' ')
-      .slice(0, 65)
+      .slice(0, pageLimits.label)
   const control = (el) => ({ type: 'click', key: el.id ? '#' + el.id : el.localName, label: label(el) })
   function allowed(el) {
     const text = label(el) + ' ' + el.id + ' ' + el.title
@@ -65,7 +66,10 @@ export async function playSteps(steps, options = {}, observe) {
       )
     })
   const state = () =>
-    (document.body?.dataset.state || document.documentElement.dataset.state || '').slice(0, 60)
+    (document.body?.dataset.state || document.documentElement.dataset.state || '').slice(
+      0,
+      pageLimits.state,
+    )
   if (options.record) {
     globalThis.aideSteps = []
     document.addEventListener(
@@ -216,5 +220,5 @@ export async function playSteps(steps, options = {}, observe) {
   return state()
 }
 export function recipeCode(steps, options = {}) {
-  return '(' + String(playSteps) + ')(' + JSON.stringify(steps) + ',' + JSON.stringify(options) + ')'
+  return inPage(playSteps) + '(' + JSON.stringify(steps) + ',' + JSON.stringify(options) + ')'
 }

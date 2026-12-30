@@ -179,7 +179,7 @@ function GoalCard({ n }) {
     <span className="growthCard" data-project={!!n.root} data-phase={shade(s)}>
       <span className="growthTop">
         <Icon size={16} />
-        <strong className="ell">{n.root ? '프로젝트 목표' : n.title}</strong>
+        <strong className="ell">{n.root ? '이번 목표' : n.title}</strong>
       </span>
       <span className="growthBody">
         <Ring summary={s} />
@@ -283,6 +283,7 @@ function Score({ n, screen }) {
       className="focusScore"
       data-phase={shade(s)}
       disabled={!s.total}
+      title="검증률 판단 근거 보기"
       onClick={() => modalOpen('ledger', { ...scoped, metric: 'verified' })}
     >
       <span>
@@ -296,7 +297,7 @@ function Score({ n, screen }) {
       <small>
         {s.total
           ? s.done + '개 통과 · ' + (s.total - s.done) + '개 남음'
-          : '아직 연결한 조건이 없어요. ＋를 눌러 추가하세요.'}
+          : '아직 연결한 조건이 없어요. 완료 조건 추가를 눌러 시작하세요.'}
       </small>
     </button>
   )
@@ -319,7 +320,7 @@ function Tasks({ n, screen }) {
       {n.items.map((q) => (
         <div className="atlasTask" key={q.id}>
           <button title={q.condition} onClick={() => pick(screen ? n.id : q.screen, q.id, true)}>
-            <State mini status={q.status} />
+            <State mini id={q.id} />
             <span>
               {q.title}
               {needsReview(q) && q.status !== 'failed' && (
@@ -410,7 +411,12 @@ function FileInfo({ n, model, mod, go, file, drill }) {
       <h2>{n.file ? n.id : n.title}</h2>
       {file ? (
         <div className="fileActions">
-          <button className="infoOpen" disabled={n.kind === 'asset'} onClick={() => read(file)}>
+          <button
+            className="infoOpen"
+            disabled={n.kind === 'asset'}
+            onClick={() => read(file)}
+            aria-label={file + ' 소스 보기'}
+          >
             <FileCode2 size={15} />
             소스 보기
           </button>
@@ -533,7 +539,7 @@ function GoalInfo({ n, model, go, edit }) {
       <div className="fileActions">
         <button className="infoOpen" onClick={() => (n.root ? modalOpen('goals') : edit(n))}>
           <Pencil size={14} />
-          목표 편집
+          {n.root ? '이번 목표 편집' : '목표 편집'}
         </button>
         <button
           className="infoOpen"
@@ -568,7 +574,7 @@ function GoalInfo({ n, model, go, edit }) {
             <p className="atlasNote">
               {n.orphan
                 ? '기존 선행 조건을 확인할 수 없어요. 목표 편집에서 바꿔 주세요.'
-                : '프로젝트 목표에서 바로 시작해요.'}
+                : '이번 목표에서 바로 시작해요.'}
             </p>
           )}
           <p className="atlasNote">
@@ -577,7 +583,7 @@ function GoalInfo({ n, model, go, edit }) {
           <Tasks n={n} />
           {pending && (
             <button className="atlasOwner" onClick={() => pick(pending.screen, pending.id, true)}>
-              남은 조건 열기
+              남은 조건 보기
               <ArrowUpRight size={14} />
             </button>
           )}
@@ -710,7 +716,7 @@ export function Atlas({ title, icon: Icon, switcher }) {
     () =>
       arch
         ? Object.keys(p.scan.files).map((id) => ({ id, label: id }))
-        : model.nodes.map((n) => ({ id: n.id, label: n.root ? '프로젝트 목표' : n.title })),
+        : model.nodes.map((n) => ({ id: n.id, label: n.root ? '이번 목표' : n.title })),
     [arch, model, p.scan],
   )
   const moveCount = model.edges.filter((e) => e.kind === 'run').length
@@ -805,7 +811,7 @@ export function Atlas({ title, icon: Icon, switcher }) {
                 aria-label="프로젝트 파일 전체 보기"
               >
                 <Folder size={14} />
-                <span>전체 파일 {find.length}개</span>
+                <span>프로젝트 파일 {find.length}개</span>
               </button>
             )}
             {arch && !current && <small className="fileSummary">참조 연결 {mod.owner.size}개</small>}
@@ -824,13 +830,22 @@ export function Atlas({ title, icon: Icon, switcher }) {
               <button
                 className="play addGoal"
                 onClick={() => (p.features.length ? editor({}) : modalOpen('feature'))}
-                aria-label="새 목표 만들기"
               >
                 <Plus size={14} />
                 <span>새 목표</span>
               </button>
             )}
           </div>
+          {tree && !report.total && (
+            <Nothing label="완료 조건 추가" act={() => modalOpen('feature')} disabled={p.offline}>
+              마일스톤으로 나눌 완료 조건이 아직 없어요. 조건을 추가하면 화면별 목표가 만들어져요.
+            </Nothing>
+          )}
+          {map && !report.total && (
+            <Nothing label="완료 조건 추가" act={() => modalOpen('feature')} disabled={p.offline}>
+              화면에 연결한 완료 조건이 아직 없어요. 조건을 추가하면 화면마다 진척이 표시돼요.
+            </Nothing>
+          )}
           {map && (
             <ObservationShelf
               open={(r) => {

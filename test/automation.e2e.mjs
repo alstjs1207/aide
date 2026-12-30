@@ -15,6 +15,7 @@ const one = {
   evidence: 'S1',
   trace: 'T2',
   expect: [1, 2],
+  covers: [{ text: '다음 버튼이 요약 패널을 연다', assert: '1' }],
   missingUI: '',
 }
 const answer = {
@@ -298,7 +299,7 @@ desktop(
     assert.equal(old.screens.length, 2)
     await page.locator('.flowItem').nth(1).locator('.codeSurface[data-ready=true]').waitFor()
     assert.equal((await captures()).find((c) => c.state === 'review')?.text, '요약')
-    await click('프로젝트', page.locator('nav'))
+    await click('프로젝트 연결', page.locator('nav'))
     await click('폴더 추가')
     const publicRead = page.getByLabel(/배포 사이트의 공개 목록/)
     assert.equal(await publicRead.isChecked(), false)
@@ -352,5 +353,44 @@ desktop(
     assert.ok(await card.evaluate((el) => el.getBoundingClientRect().y > innerHeight))
     assert.equal(attempts[1].visible, true)
     assert.equal(await card.locator('.canvasSnapshot').count(), 1)
+  },
+)
+
+desktop(
+  'automation · an open link that shows something else fails while the download still passes',
+  async ({ picker, cli, write, click, page, project, state }) => {
+    const card = (open) =>
+      `<!DOCTYPE html><html><body data-state="done"><h1>결과</h1><a id="save" download="r.png">이미지 저장</a> <a id="open" target="_blank">새 탭에서 열기</a><script>
+const c=document.createElement('canvas');c.width=60;c.height=40
+const x=c.getContext('2d');x.fillStyle='#386';x.fillRect(4,4,30,20)
+c.toBlob((b)=>{const u=URL.createObjectURL(b)
+document.querySelector('#save').href=u
+document.querySelector('#open').href=${open}})</script></body></html>`
+    write('index.html', card("URL.createObjectURL(new Blob(['x'],{type:'text/plain'}))"))
+    const feature = {
+      ...one,
+      title: '결과 이미지',
+      condition: '결과 이미지를 저장하거나 새 탭에서 열 수 있다',
+      screen: 'V1',
+      target: '',
+      evidence: 'X1,S1',
+      trace: '',
+      expect: [],
+      covers: [],
+    }
+    cli.set({ answer: { ...answer, features: [feature] } })
+    await picker(project)
+    await click('프로젝트 연결')
+    await click('폴더 추가')
+    await click('폴더 선택')
+    await page.locator('.autoSummary').waitFor({ timeout: 25000 })
+    const saved = async () => (await state())?.features.find((f) => f.supplement?.kind === 'download')
+    const broken = await saved()
+    assert.equal(broken.status, 'failed')
+    assert.match(broken.proof.note, /새 탭에서 열기’ 링크는 다른 결과/)
+    write('index.html', card('u'))
+    // The app answers nothing else while it checks the changed page.
+    for (let i = 0; i < 60 && (await saved())?.status !== 'verified'; i++) await page.waitForTimeout(250)
+    assert.match((await saved()).proof.note, /새 탭에서 열기’ 링크는 같은 이미지/)
   },
 )

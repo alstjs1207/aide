@@ -23,6 +23,8 @@
 - [품질 평가 4회차 결과](verification/quality-4.md)
 - [품질 평가 4회차 결과 · 루브릭 1.2 기준](verification/quality-4-1.2.md)
 - [품질 평가 4회차 수정 순서 · 수신 확인 전 정리](verification/quality-4-priorities.md)
+- [품질 평가 4회차 개선 18건](verification/quality-4-fixes.md)
+- [품질 평가 5회차 준비 · 보류](planning/quality-5-setup.md)
 - [변경 이력](history/changes.md)
 - [1.11.0 검증 결과](verification/SF-11.md)
 - [1.11.1 미구현 영역 표시 기준과 검증](verification/SF-12.md)

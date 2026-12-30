@@ -1,3 +1,4 @@
+import { maxText } from './limits.mjs'
 import { feature, needsRecheck, record } from './analyze.mjs'
 import { secret } from './discovery.mjs'
 import { collectRevisions } from './revisions.mjs'
@@ -29,10 +30,11 @@ function found(asked, text) {
 }
 
 // '3글자까지' does not say '5글자까지', however alike the sentences are.
-const numbers = (text) => text.match(/\d+(?:[.,]\d+)*/g) || []
+const number = /\d+(?:[.,]\d+)*/g
+const numbers = (text) => text.match(number) || []
 const unnumbered = (text) =>
   text
-    .replace(/\d+(?:[.,]\d+)*/g, '#')
+    .replace(number, '#')
     .replace(/[\s.]+/g, ' ')
     .trim()
 
@@ -41,9 +43,9 @@ const unnumbered = (text) =>
 export function collectRequested(p, screen, raws, revisions, nominate) {
   const list = []
   for (const [i, raw] of raws.slice(0, 8).entries()) {
-    const condition = clean(raw.condition, 800)
-    const check = clean(raw.check, 1200)
-    const named = clean(raw.title, 90) || condition.slice(0, 90)
+    const condition = clean(raw.condition, maxText.condition)
+    const check = clean(raw.check, maxText.check)
+    const named = clean(raw.title, maxText.title) || condition.slice(0, 90)
     // Every request keeps its place, because the checks are named by it.
     const title = named && !secret.test(named) ? named : '요청 ' + (i + 1)
     const nominated = p.features[raw.number - 1]

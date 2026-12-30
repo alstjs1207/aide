@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { maxText } from '../desktop/limits.mjs'
 import {
   ArrowLeft,
   ArrowRight,
@@ -94,7 +95,7 @@ function ReviewItem({ q, draft, change, active }) {
               <div className="reviewPair">
                 <label className="reviewField">
                   기능 이름
-                  <input maxLength={90} {...field('title')} />
+                  <input maxLength={maxText.title} {...field('title')} />
                 </label>
                 <label className="reviewField">
                   연결 화면
@@ -109,11 +110,21 @@ function ReviewItem({ q, draft, change, active }) {
               </div>
               <label className="reviewField">
                 완료 조건
-                <textarea aria-label="완료 조건" rows={2} maxLength={800} {...field('condition')} />
+                <textarea
+                  aria-label="완료 조건"
+                  rows={2}
+                  maxLength={maxText.condition}
+                  {...field('condition')}
+                />
               </label>
               <label className="reviewField">
                 확인 방법
-                <textarea aria-label="확인 방법" rows={2} maxLength={380} {...field('check')} />
+                <textarea
+                  aria-label="확인 방법"
+                  rows={2}
+                  maxLength={maxText.check}
+                  {...field('check')}
+                />
               </label>
             </>
           )}
@@ -228,7 +239,7 @@ function Review({ batch }) {
       ) : (
         <label className="reviewField topGoal">
           이번 목표
-          <input value={goal} maxLength={160} onChange={(e) => setGoal(e.target.value)} />
+          <input value={goal} maxLength={maxText.goal} onChange={(e) => setGoal(e.target.value)} />
         </label>
       )}
       <div className="reviewLayout">
@@ -305,11 +316,11 @@ export function Discovery() {
             작업 공간으로
           </button>
           <button className="quiet" disabled={!!busy} onClick={() => navigate('projectGoal')}>
-            직접 목표 설정 <ArrowRight size={14} />
+            이번 목표 직접 정하기 <ArrowRight size={14} />
           </button>
         </div>
         <div className="discoveryLine">
-          <h1>기능 분석과 검토</h1>
+          <h1>AI 기능 분석</h1>
           {!working && (
             <button className="secondary" disabled={!!busy || p.offline} onClick={refresh}>
               <RotateCw size={14} />
@@ -366,7 +377,7 @@ export function Discovery() {
               disabled={!!busy}
               onClick={() => navigate(p.goal ? null : 'projectGoal')}
             >
-              {p.goal ? '작업 공간 열기' : '목표 입력하기'}
+              {p.goal ? '작업 공간으로' : '이번 목표 정하기'}
               <ArrowRight size={14} />
             </button>
           )}

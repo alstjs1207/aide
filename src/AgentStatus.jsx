@@ -17,7 +17,13 @@ export default function AgentStatus() {
   const warning = p.portable?.warning
   // Results carried in the shared record were observed on another Mac.
   const unchecked = p.features.filter((f) => !f.proof)
-  const recorded = unchecked.filter((f) => f.portableResult?.pass).length
+  const recorded = [
+    [true, '통과'],
+    [false, '실패'],
+  ].flatMap(([pass, name]) => {
+    const n = unchecked.filter((f) => f.portableResult?.pass === pass).length
+    return n ? [n + '개가 ' + name] : []
+  })
   return (
     <>
       {warning && (
@@ -29,14 +35,14 @@ export default function AgentStatus() {
       {p.portable?.restored && (
         <p className="sfStored">
           <FolderCheck size={14} />
-          프로젝트 기록 복원 · 검증 필요
+          프로젝트 기록 복원 · 다시 검증하세요
         </p>
       )}
       {p.portable?.restored && !p.automation && unchecked.length > 0 && (
         <div className="sfRecheck">
           <small>
-            {recorded ? '기록에는 ' + recorded + '개가 통과로 남아 있어요. ' : ''}이 Mac에서 실행해
-            확인하기 전이라 진척률에는 넣지 않았어요.
+            {recorded.length ? '기록에는 ' + recorded.join(', ') + '로 남아 있어요. ' : ''}이 Mac에서
+            실행해 확인하기 전이라 진척률에는 넣지 않았어요.
           </small>
           <button
             disabled={!!busy || p.offline || !connections?.provider}
@@ -51,7 +57,7 @@ export default function AgentStatus() {
       {jobs.length > 0 && (
         <section className="agents">
           <button className="agentHeader" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-            <Workflow size={15} /> 설계 에이전트{' '}
+            <Workflow size={15} /> 자동 화면 설계{' '}
             <strong>
               {completed} / {jobs.length}
             </strong>
