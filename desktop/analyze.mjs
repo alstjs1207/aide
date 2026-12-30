@@ -256,6 +256,7 @@ export async function analyze(root) {
     // Files of a router that reads pages/ by itself.
     byFile = new Set(),
     umi = new Set(),
+    solid = new Set(),
     todo = []
   let count = 0,
     filePages = new Map()
@@ -348,6 +349,7 @@ export async function analyze(root) {
             path.posix.dirname(rel).replace(/^\.$/, ''),
             Object.keys(deps).some((name) => pageRouters.test(name)),
           )
+          if (deps['@solidjs/router']) solid.add(path.posix.dirname(rel).replace(/^\.$/, ''))
           if (Object.keys(deps).some((name) => /^(?:umi|@umijs\/.+)$/.test(name)))
             umi.add(path.posix.dirname(rel).replace(/^\.$/, ''))
           if (Object.keys(deps).some((name) => name.startsWith('@remix-run/')))
@@ -426,6 +428,7 @@ export async function analyze(root) {
       if (file) return { file, ...(patterns.script.test(file) && { source: readText(root, file) }) }
     } catch {}
   }
+  open.nests = (file) => [...solid].some((dir) => !dir || file.startsWith(dir + '/'))
   // One list starts the others, so a part of it is not read again on its own.
   const starts = routers.some(([file, text]) => startsRoutes(file) && isRouteList(file, text))
   const lists = routers.filter(

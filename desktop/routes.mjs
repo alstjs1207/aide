@@ -102,6 +102,8 @@ function scopeOf(file, source, read, shared = sharedBy(read)) {
     imports,
     read,
     place: {},
+    // Solid adds the path of a route to the one around it, also when it starts with a slash.
+    nests: !!read?.nests?.(file) || /['"]@solidjs\/router['"]/.test(source),
     folder: path.posix.dirname(file),
     ...shared,
     shared,
@@ -405,12 +407,12 @@ function items(value, from, depth = 0) {
 
 // A base of null is an address that could not be read. Only what starts from the root is known
 // below it.
-const join = (base, name) => {
+const join = (base, name, scope) => {
   if (name === undefined) return base
   // /user/:id(\\d+) limits what the address takes. (.*) takes every address there is.
   const clean = name.replace(/(:\w+)\((?!\.\*\))(?:[^()]|\([^()]*\))*\)/g, '$1').replace(/\/?\*$/, '')
-  if (base === null && !clean.startsWith('/')) return null
-  const full = clean.startsWith('/') ? clean : base.replace(/\/$/, '') + '/' + clean
+  if (base === null && (scope?.nests || !clean.startsWith('/'))) return null
+  const full = clean.startsWith('/') && !scope?.nests ? clean : base.replace(/\/$/, '') + '/' + clean
   return full.length > 1 ? full.replace(/\/{2,}/g, '/').replace(/\/$/, '') : '/'
 }
 const anything = /^\*{1,2}$/
@@ -554,7 +556,7 @@ function fromElement(n, base, scope, to, source = scope) {
       )
       bases = names.map((name) => {
         if (name === undefined) return handedDown(given, scope) ? null : to.unread(drawing, scope)
-        const at = anything.test(name) ? base : join(base, name)
+        const at = anything.test(name) ? base : join(base, name, scope)
         if (!anything.test(name)) to.add(at, source)
         draw(at, name.endsWith('*'))
         return at
@@ -592,7 +594,7 @@ function fromObject(n, base, scope, to, sure) {
         scope,
       )
     else if (anything.test(name) || name.startsWith('/') || sure || names.length > 1) {
-      if (!anything.test(name)) to.add((at = join(base, name)), scope)
+      if (!anything.test(name)) to.add((at = join(base, name, scope)), scope)
       open = name.endsWith('*')
     }
   }

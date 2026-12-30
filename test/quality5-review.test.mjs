@@ -940,3 +940,23 @@ test('Q5-R1 · checks of 1.27.0 keep their verdict on a page that did not change
   assert.equal(judge(seen, total('1'), total('2'), { condition: '수량이 2로 표시된다' }), 'pass')
   assert.equal(judge(seen, total('1'), total('3'), { condition: '수량이 2로 표시된다' }), 'fail')
 })
+test('Q5-M1 · a child of a Solid route continues its address', async (t) => {
+  const urls = (from) =>
+    declaredRoutes(
+      'src/App.jsx',
+      `import { Router, Route } from '${from}'
+      export default () => <Router><Route path="/users"><Route path="/" component={L}/><Route path="/:id" component={U}/></Route><Route path="/about" component={A}/></Router>`,
+    )
+      .map((r) => r.url)
+      .sort()
+  assert.deepEqual(urls('@solidjs/router'), ['/about', '/users', '/users/:id'])
+  assert.ok(!urls('react-router-dom').includes('/users/:id'))
+  // A file with routes alone is read by what the application uses.
+  const { p } = await site(t, {
+    'package.json': deps('solid-js', '@solidjs/router', 'vite'),
+    'index.html': '<div id="root"></div><script type="module" src="/src/App.jsx"></script>',
+    'src/App.jsx':
+      'export default () => <Router><Route path="/users" component={U}><Route path="/:id" component={V}/></Route></Router>',
+  })
+  assert.ok(addresses(p)['/users/:id'])
+})
