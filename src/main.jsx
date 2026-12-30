@@ -1,3 +1,4 @@
+import AideJelly from './AideJelly'
 import { SidebarContent } from './Threads'
 import { ReviewQueue } from './Review'
 import { MismatchNav } from './Mismatch'
@@ -902,7 +903,7 @@ function App() {
   if (!p)
     return (
       <div className="splash">
-        <Mark size={80} />
+        <AideJelly loading={!error} />
         <h2>Aide</h2>
         {error ? (
           <>

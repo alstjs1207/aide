@@ -1,0 +1,328 @@
+.splash .jelly {
+  overflow: visible;
+}
+/* Three hops on one clock: center → left → right → center, then rest. */
+.bouncing {
+  --cycle: 3.2s ease-in-out infinite;
+  animation: travel var(--cycle);
+}
+.bouncing .jelly-body {
+  transform-origin: 80px 146px;
+  animation: hop var(--cycle);
+}
+.bouncing .jelly-shadow {
+  transform-origin: 80px 146px;
+  animation: hop-shadow var(--cycle);
+}
+.bouncing .jelly-eyes {
+  transform-origin: 54px 86px;
+  animation: blink var(--cycle);
+}
+.bouncing .mint {
+  transform-origin: 80px 103px;
+  animation: slosh var(--cycle);
+}
+.bouncing .mint-wave {
+  animation: ripple var(--cycle);
+}
+@keyframes travel {
+  4%,
+  64%,
+  100% {
+    transform: translateX(0);
+  }
+  24% {
+    transform: translateX(-16px);
+  }
+  44% {
+    transform: translateX(16px);
+  }
+}
+/* The feet stay planted during compression. The shorter hops have a lower apex. */
+@keyframes hop {
+  0%,
+  72%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+    rotate: 0deg;
+  }
+  4%,
+  24%,
+  44%,
+  64% {
+    translate: 0 0;
+    scale: 1.16 0.84;
+    rotate: 0deg;
+  }
+  6%,
+  26%,
+  46% {
+    translate: 0 0;
+    scale: 0.94 1.07;
+    animation-timing-function: ease-out;
+  }
+  14%,
+  54% {
+    translate: 0 -28px;
+    scale: 1.03 0.97;
+    rotate: -5deg;
+    animation-timing-function: ease-in;
+  }
+  34% {
+    translate: 0 -36px;
+    scale: 1.03 0.97;
+    rotate: 7deg;
+    animation-timing-function: ease-in;
+  }
+  22%,
+  42%,
+  62% {
+    translate: 0 0;
+    scale: 0.93 1.08;
+  }
+  68% {
+    scale: 0.97 1.03;
+  }
+}
+@keyframes hop-shadow {
+  0%,
+  72%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  4%,
+  24%,
+  44%,
+  64% {
+    scale: 1.1;
+    opacity: 1;
+  }
+  14%,
+  34%,
+  54% {
+    scale: 0.68;
+    opacity: 0.4;
+  }
+}
+@keyframes blink {
+  80%,
+  87% {
+    scale: 1 1;
+  }
+  82.5%,
+  84% {
+    scale: 1 0.1;
+  }
+}
+@keyframes slosh {
+  0%,
+  74%,
+  100% {
+    transform: rotate(0deg);
+  }
+  17%,
+  57% {
+    transform: rotate(11deg);
+  }
+  37% {
+    transform: rotate(-14deg);
+  }
+  65% {
+    transform: rotate(-5deg);
+  }
+  70% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes ripple {
+  17%,
+  57% {
+    d: path('M9 96 C36 111 57 106 83 111 Q107 115 119 105 Q138 95 151 86 L185 120 V248 H-25 V120 Z');
+  }
+  37% {
+    d: path('M9 99 C36 100 57 123 83 113 Q107 103 119 102 Q138 102 151 85 L185 120 V248 H-25 V120 Z');
+  }
+  74%,
+  100% {
+    d: path('M9 97 C36 106 54 119 83 113 Q102 109 119 107 Q138 100 151 83 L185 120 V248 H-25 V120 Z');
+  }
+}
+
+/* The chat level represents the current step, independently of project metrics. */
+.topic:has(.chat-jelly) {
+  padding-block: 9px 8px;
+}
+/* Keep the same cycle running across replies. Only its amplitude changes. */
+@property --jelly-effort {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --jelly-fill {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.chat-jelly {
+  overflow: visible;
+  --jelly-fill: 0;
+  transition:
+    --jelly-fill 1.1s ease-in-out,
+    --jelly-effort 0.6s ease-in-out;
+}
+.chat-jelly[data-phase='request'] {
+  --jelly-fill: 0.24;
+}
+.chat-jelly[data-phase='thinking'] {
+  --jelly-fill: 0.52;
+}
+.chat-jelly[data-phase='writing'] {
+  --jelly-fill: 0.7;
+}
+.chat-jelly[data-phase='checking'] {
+  --jelly-fill: 0.86;
+}
+.chat-jelly[data-phase='done'] {
+  --jelly-fill: 1;
+}
+.chat-jelly:not([data-phase='idle'], [data-phase='done']) {
+  --jelly-effort: 1;
+}
+.chat-jelly .mint-level {
+  /* At zero even the back edge of the wave is below the glass. */
+  transform: translateY(calc(56px - 134px * var(--jelly-fill)));
+}
+.chat-jelly .mint-glint {
+  opacity: clamp(0, calc(var(--jelly-fill) * 5 - 1), 1);
+}
+.chat-jelly .jelly-body,
+.chat-jelly .jelly-shadow {
+  transform-origin: 80px 146px;
+}
+.chat-jelly .jelly-body {
+  animation: jelly-breathe 3.4s ease-in-out infinite;
+}
+.chat-jelly .mint {
+  transform-origin: 80px 103px;
+  animation: jelly-sway 3.4s 0.16s ease-in-out infinite;
+}
+.chat-jelly .mint-bubbles {
+  animation: jelly-bubbles 2.1s ease-in-out infinite;
+}
+.chat-jelly .jelly-eyes,
+.chat-jelly .jelly-smile {
+  transform-origin: 54px 86px;
+  transition:
+    transform 0.12s ease-in-out,
+    opacity 0.07s linear 0.03s;
+}
+.chat-jelly .jelly-eyes {
+  animation: blink 4.2s ease-in-out infinite;
+}
+.chat-jelly .jelly-smile {
+  opacity: 0;
+  transform: scaleY(0.45);
+}
+.chat-jelly[data-phase='done'] {
+  transition-duration: 0.74s, 0.5s;
+  .jelly-eyes {
+    transition-delay: 0.4s, 0.46s;
+    transform: scaleY(0.1);
+    opacity: 0;
+  }
+  .jelly-smile {
+    transition-delay: 0.46s;
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  .jelly-body {
+    animation:
+      jelly-breathe 3.4s ease-in-out infinite,
+      jelly-cheer 0.8s 0.46s ease-in-out;
+  }
+  .jelly-shadow {
+    animation: jelly-shadow 0.8s 0.46s ease-in-out;
+  }
+}
+.chat-jelly[data-draining] {
+  --jelly-fill: 0;
+  transition-duration: 0.35s, 0.6s;
+}
+@keyframes jelly-breathe {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0deg) scale(1.012, 0.985);
+  }
+  25% {
+    transform: rotate(calc(-3.2deg * var(--jelly-effort))) scale(0.99, 1.014);
+  }
+  75% {
+    transform: rotate(calc(3.2deg * var(--jelly-effort))) scale(0.99, 1.014);
+  }
+}
+@keyframes jelly-sway {
+  25% {
+    rotate: calc(6deg * var(--jelly-effort));
+  }
+  75% {
+    rotate: calc(-6deg * var(--jelly-effort));
+  }
+}
+@keyframes jelly-bubbles {
+  0% {
+    translate: 0 18px;
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 -6px;
+    opacity: 0;
+  }
+}
+/* Compress on the ground, lift off, then absorb the landing before settling. */
+@keyframes jelly-cheer {
+  0%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+  17% {
+    scale: 1.09 0.91;
+  }
+  25% {
+    translate: 0 0;
+    scale: 0.96 1.05;
+    animation-timing-function: ease-out;
+  }
+  48% {
+    translate: 0 -22px;
+    scale: 1;
+    animation-timing-function: ease-in;
+  }
+  71% {
+    translate: 0 0;
+    scale: 0.97 1.04;
+  }
+  79% {
+    scale: 1.07 0.93;
+  }
+  91% {
+    scale: 0.99 1.01;
+  }
+}
+@keyframes jelly-shadow {
+  25%,
+  71% {
+    scale: 1;
+    opacity: 1;
+  }
+  48% {
+    scale: 0.72;
+    opacity: 0.52;
+  }
+}

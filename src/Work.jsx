@@ -23,6 +23,12 @@ export function Elapsed({ job }) {
     </time>
   )
 }
+export function checkingWork(job, progress) {
+  return (
+    job.op === 'demoCheck' ||
+    (job.mode === 'chat' && /실행 검사|재실행 및 검증|단위 테스트 실행/.test(progress))
+  )
+}
 export function WorkStatus({ compact = false }) {
   const { job, busy, progress } = useDesk(),
     [elapsed, tick] = useState(0)
@@ -34,8 +40,7 @@ export function WorkStatus({ compact = false }) {
   if (!job) return null
   const image = job.op === 'imageCreate' || job.op === 'imageApply'
   const apply = job.op === 'apply' || job.op === 'demoEdit' || job.op === 'imageApply'
-  const checking =
-    job.op === 'demoCheck' || (job.mode === 'chat' && /실행 검사|재실행 및 검증/.test(progress))
+  const checking = checkingWork(job, progress)
   const labels = checking
     ? ['실행', '동작 확인', '결과']
     : apply

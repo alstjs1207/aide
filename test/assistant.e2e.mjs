@@ -33,9 +33,21 @@ desktop(
     await page.locator('.providerCard.codex.selected').waitFor()
     await click('작업 공간으로')
     await done()
+    const jelly = page.locator('.topic .chat-jelly')
+    const phase = () => jelly.getAttribute('data-phase')
+    const level = () =>
+      jelly.evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--jelly-fill')))
+    assert.equal(await phase(), 'idle')
+    assert.equal(await level(), 0)
     cli.set({ wait: true })
     await click('전송')
     await text('.talk .busy', '관련 파일을 읽고 있어요')
+    assert.equal(await phase(), 'thinking')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const thinking = await level()
+    assert.ok(thinking > 0 && thinking < 1)
+    assert.equal(await jelly.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await text('.toast.aiProgress', '관련 파일을 읽고 있어요')
     const notice = page.locator('.toast.aiProgress')
     const checkNotice = async () => {
@@ -61,15 +73,28 @@ desktop(
     assert.match((await ipc('boot')).error, /진행 중/)
     await click('생성 중지')
     await text('.toast.bad', '중지했어요')
+    assert.equal(await phase(), 'idle')
     assert.equal(await notice.count(), 0)
     assert.equal(await input.inputValue(), '@Buy 이 영역 설명해줘')
     await click('닫기', page.locator('.toast'))
     cli.set({ error: 'quota exceeded' })
     await click('전송')
     await text('.toast.bad', '한도')
+    assert.equal(await phase(), 'idle')
     cli.set({ answer: { reply: '버튼을 눌러 구매해요.' } })
     await click('전송')
     await text('.talk .assistant', '버튼을 눌러 구매해요.')
+    assert.equal(await phase(), 'done')
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector('.chat-jelly')).getPropertyValue('--jelly-fill') === '1',
+    )
+    await page.locator('.chat-jelly[data-phase="idle"]').waitFor()
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector('.chat-jelly')).getPropertyValue('--jelly-fill') === '0',
+    )
+    assert.equal(await jelly.locator('.mint-glint').evaluate((el) => getComputedStyle(el).opacity), '0')
     assert.equal(await input.inputValue(), '')
     assert.equal((await state()).screens[0].messages.length, 2)
     await page.locator('.connection').click()

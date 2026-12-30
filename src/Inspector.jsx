@@ -54,7 +54,8 @@ import { ResultPictures } from './ResultPictures'
 import { EvidenceSummary } from './Evidence'
 import { RequestedList, RevisionList } from './Modals'
 import { StageProgress } from './Progress'
-import { WorkStatus } from './Work'
+import { WorkStatus, checkingWork } from './Work'
+import AideJelly from './AideJelly'
 import { visual } from '../desktop/layout.mjs'
 import { phases } from '../desktop/progress.mjs'
 const tabs = [
@@ -553,7 +554,6 @@ function Conversation() {
           !history.length &&
           !busy && (
             <div className="emptyThread">
-              <Mark size={30} />
               <span>무엇을 함께 만들까요?</span>
               {f ? (
                 <p>
@@ -1157,6 +1157,34 @@ function Versions() {
     </div>
   )
 }
+function chatPhase(job, progress) {
+  if (job.op !== 'ai' || !['chat', 'ask', 'edit', 'prototype'].includes(job.mode)) return 'idle'
+  if (!progress) return 'request'
+  if (checkingWork(job, progress) || progress.includes('결과')) return 'checking'
+  if (['edit', 'prototype'].includes(job.mode) || /저장|적용/.test(progress)) return 'writing'
+  return 'thinking'
+}
+
+function ChatJelly() {
+  const { job, progress, busy, stopping, error, chatAction, p } = useDesk()
+  const [phase, setPhase] = useState('idle')
+  useLayoutEffect(() => {
+    if (stopping || error || busy === direct.doing) setPhase('idle')
+    else if (job) setPhase(chatPhase(job, progress))
+    else if (phase !== 'idle' && phase !== 'done') {
+      // A proposal error can arrive as a message in an otherwise successful response.
+      const failed = chatAction === 'cancel' || projectConversation(p).at(-1)?.message.who === 'error'
+      setPhase(failed ? 'idle' : 'done')
+    }
+  }, [job, progress, busy, stopping, error, chatAction, p, phase])
+  useEffect(() => {
+    if (phase !== 'done') return
+    const timer = setTimeout(() => setPhase('idle'), 1450)
+    return () => clearTimeout(timer)
+  }, [phase])
+  return <AideJelly phase={phase} />
+}
+
 export function Inspector() {
   const { p, s, f, tab, setTab, modalOpen, busy, changeThread, selection, inspectArea } = useDesk()
   const thread = p.threads.find((t) => t.id === p.activeThread)
@@ -1185,6 +1213,7 @@ export function Inspector() {
       </div>
       {tab !== 'image' && (
         <div className="topic">
+          {tab === 'chat' && <ChatJelly key={p.activeThread} />}
           <div className="topicName">
             <h3 className="ell" title={title}>
               {title}

@@ -1,7 +1,7 @@
 {
   "name": "aide",
   "productName": "Aide",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "private": true,
   "description": "화면으로 보는 사이드프로젝트 작업 공간",
   "author": "Aide",
