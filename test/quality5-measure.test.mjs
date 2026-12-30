@@ -102,7 +102,7 @@ const shop = {
   'src/Old.jsx': "import { OldRow } from './OldRow'\nexport const Old = () => <OldRow/>",
   'src/OldRow.jsx': 'export const OldRow = () => <li>예전 목록</li>',
   'test/old.test.jsx': "import { Old } from '../src/Old'",
-  'files.json': '{"path":"src/Old.jsx"}',
+  'NOTES.md': '`src/Old.jsx` 는 예전 목록이다.',
 }
 test('Q5-M3 · a component that nothing loads is not analyzed', async (t) => {
   const p = await site(t, shop)

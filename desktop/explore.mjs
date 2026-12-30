@@ -1,7 +1,7 @@
 import { archivedHTML } from './static-paths.mjs'
 import { hash } from './analyze.mjs'
 import { secret } from './discovery.mjs'
-import { compareMovement, compareText, movement } from './readings.mjs'
+import { compareMovement, compareRest, compareText, dated, movement } from './readings.mjs'
 
 const clean = (value) => !secret.test(value) && !/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(value)
 const allowedNode = (n) =>
@@ -88,9 +88,10 @@ function moved(before, after) {
 const rowsOf = (m, key) =>
   (m?.nodes || []).filter((n) => n.key === key).sort((a, b) => (a.row || 0) - (b.row || 0))
 const placeAmong = (rows, n) => {
-  const same = rows.filter((x) => x.label === n.label)
+  const same = rows.filter((x) => x.label === n.label && x.more === n.more)
   return same.length > 1 ? same.indexOf(n) + 1 : undefined
 }
+const alike = (a, b) => a.label === b.label && a.text === b.text && a.more === b.more
 function changesOf(before, after) {
   const result = []
   if (after.state && clean(after.state) && before?.state !== after.state)
@@ -101,21 +102,26 @@ function changesOf(before, after) {
   for (const n of nodes) {
     const rows = rowsOf(after, n.key)
     const earlier = rowsOf(before, n.key)
-    const said = (list) => list.filter((x) => x.label === n.label && x.text === n.text).length
+    const said = (list) => list.filter((x) => alike(x, n)).length
     const old = earlier.length === rows.length ? earlier[rows.indexOf(n)] : undefined
-    if (old && old.label === n.label && old.text === n.text) continue
+    if (old && alike(old, n)) continue
     // The same rows in another order, or with one more of another kind, say nothing new here.
     if (said(earlier) && said(rows) <= said(earlier)) continue
     const nth = placeAmong(rows, n)
     const was = old && placeAmong(earlier, old)
     const place = {
       ...(nth && { nth }),
-      ...(was && { was: { label: old.label, nth: was } }),
-      // A number that moves does not say whose it is. The words it had before do.
-      ...(!was && old && earlier.length > 1 && moved(old, n) && { was: { label: old.label } }),
+      ...(was && { was: { label: old.label, nth: was, at: earlier.indexOf(old) } }),
+      // A new number or word does not say whose it is. The words that were there before do.
+      ...(!was &&
+        old?.label &&
+        earlier.length > 1 && {
+          was: { label: old.label, at: earlier.indexOf(old) },
+        }),
       // Rows came or went as well, so which one this was cannot be told.
       ...(!old && earlier.length > 0 && { apart: true }),
       ...(n.text !== undefined && { shown: n.text }),
+      ...(n.more && { more: n.more }),
     }
     const change = old && moved(old, n)
     if (change)
@@ -138,13 +144,40 @@ function changesOf(before, after) {
 }
 export const differences = (before, after) => changesOf(before, after).slice(0, 12)
 
-const samePlace = (rule, x) =>
-  (rule.nth || 1) === (x.nth || 1) &&
-  (rule.was?.nth || 1) === (x.was?.nth || 1) &&
-  (!rule.was || (!x.apart && (!x.was || compareText(rule.was.label, x.was.label) !== 'other')))
+// Whether a change happened to the row the check was made for. Without an answer the list holds
+// other things today, such as the days from now on.
+function samePlace(rule, x, before) {
+  if ((rule.nth || 1) !== (x.nth || 1) || (rule.was?.nth || 1) !== (x.was?.nth || 1)) return false
+  if (!rule.was) return true
+  if (x.apart) return false
+  if (!x.was) return true
+  // Tomorrow is the first of a list of days when tomorrow comes.
+  if (rule.was.label === x.was.label)
+    return rule.was.at === undefined || rule.was.at === x.was.at || !dated.test(x.was.label) || undefined
+  const rows = rowsOf(before, rule.key).map((n) => n.label)
+  const near = compareText(rule.was.label, x.was.label) !== 'other'
+  // Checks made before 1.27.1 kept no place.
+  if (rule.was.at === undefined) return near && !rows.includes(rule.was.label)
+  // Order 1001 is another order than 1002 as long as it is where it was.
+  if (rows[rule.was.at] === rule.was.label) return false
+  if (near) return rule.was.at === x.was.at || undefined
+  return rows.includes(rule.was.label) ? undefined : false
+}
+// 1.27.0 kept the 2 of "3만원 → 5만원". The same step on the page now tells the whole amount.
+function inFull(rule, x, before, after) {
+  if (rule.by === undefined) return rule
+  const texts = (m) => rowsOf(m, rule.key).map((n) => n.label)
+  const [was, now] = [texts(before), texts(after)]
+  const steps = now.map((label, i) => [label, movement(was[i], label), movement(was[i], label, String)])
+  if (steps.every(([, full, plain]) => full?.by === plain?.by && full?.to === plain?.to)) return rule
+  const same = steps.some(
+    ([, full, plain]) => full?.by === x.by && plain?.by === rule.by && plain.to === rule.to,
+  )
+  return same ? { ...rule, by: x.by, to: x.to } : undefined
+}
 // 'pass' and 'fail' are verdicts. Any other answer says why the check decides nothing.
 // `condition` is the sentence the rule stands for: it tells which numbers matter.
-export function judge(rule, before, after, { condition = '', precise = true } = {}) {
+export function judge(rule, before, after, { condition = '', precise = true, scaled = true } = {}) {
   if (!after) return 'fail'
   const all = changesOf(before, after)
   if (rule.kind === 'state' || rule.kind === 'visible') {
@@ -155,14 +188,26 @@ export function judge(rule, before, after, { condition = '', precise = true } = 
     return now ? (/\p{L}/u.test(now.value || '') ? 'older' : 'pass') : 'fail'
   }
   const own = all.filter((x) => x.kind === rule.kind && x.key === rule.key)
-  const older = !precise && rule.kind === 'text' && !own.length
+  // A check that never saw the value before the action knows only what it is afterwards.
+  const older = (!precise || !rule.was) && rule.kind === 'text' && !own.length
   if (older && all.some((x) => x.key === rule.key && x.by !== undefined))
     return rowsOf(after, rule.key).some((n) => n.label === rule.value) ? 'pass' : 'fail'
+  // 1.27.0 took a button that scrolled into view for a result. Both views show it now.
+  const there = (m) => rowsOf(m, rule.key).some((n) => n.label === rule.value)
+  if (!scaled && rule.kind === 'text' && !own.length && there(before) && there(after)) return 'older'
+  // The row the check was made for can be gone, such as when the page holds other data today.
+  const gone =
+    rule.kind === 'text' &&
+    rule.was &&
+    !rule.was.nth &&
+    !rowsOf(before, rule.key).some((n) => compareText(rule.was.label, n.label) !== 'other')
   const answers = own.map((x) => {
+    const base = scaled ? rule : inFull(rule, x, before, after)
+    if (!base) return 'older'
     const said =
       rule.kind === 'text'
         ? compareText(rule.value, x.value, condition)
-        : compareMovement(rule, x, condition, after.nodes.find((n) => n.key === rule.key)?.label)
+        : compareMovement(base, x, condition, after.nodes.find((n) => n.key === rule.key)?.label)
     if (said === 'other') return 'fail'
     const shown =
       rule.shown === undefined || x.shown === undefined
@@ -171,10 +216,18 @@ export function judge(rule, before, after, { condition = '', precise = true } = 
           : 'other'
         : compareText(rule.shown, x.shown, condition)
     if (!precise && (x.nth || x.was || x.shown !== undefined)) return 'older'
-    if (!samePlace(rule, x) || shown === 'other') return 'fail'
-    return said === 'number' || shown === 'number' ? 'number' : 'pass'
+    // Checks made before 1.27.1 kept no fingerprint of a long text.
+    if (rule.kind === 'text' && !rule.more && x.more) return 'long'
+    const rest = compareRest(rule.more, x.more)
+    if (gone && shown !== 'other' && rest !== 'other') return 'row'
+    const place = samePlace(rule, x, before)
+    if (place === false || shown === 'other' || (rule.kind === 'text' && rest === 'other')) return 'fail'
+    if (place === undefined) return 'row'
+    return said === 'number' || shown === 'number' || (rule.kind === 'text' && rest === 'number')
+      ? 'number'
+      : 'pass'
   })
-  return ['pass', 'number', 'older'].find((v) => answers.includes(v)) || 'fail'
+  return ['pass', 'number', 'older', 'long', 'row'].find((v) => answers.includes(v)) || 'fail'
 }
 export const meets = (rule, before, after, condition) =>
   judge(rule, before, after, { condition }) === 'pass'
@@ -202,6 +255,8 @@ export function describe(rule) {
     (rule.by === undefined ? '' : ' ' + rule.by)
   )
 }
+// A reading together with what is around a button that was scrolled to.
+export const widely = (meta) => (meta?.wide ? { ...meta, nodes: meta.wide } : meta)
 export function checkStop(signal) {
   if (signal?.aborted) throw Error('요청을 중지했어요.')
 }
@@ -237,7 +292,7 @@ export async function explore(p, preview, { signal, progress, wide = false }) {
           issues.push(c.label + ' 버튼이 가려져 있거나 입력을 받지 않아 누를 수 없어요.')
     }
     if (meta.readOnly) return
-    const rules = differences(from?.meta, meta)
+    const rules = differences(widely(meta.before || from?.meta), widely(meta))
     if (rules.length) traces.push({ id: 'T' + (traces.length + 1), from, to: view, steps, meta, rules })
   }
   const pages = p.screens

@@ -13,9 +13,16 @@ export const canonical = (value) =>
     .normalize('NFKC')
     .toLowerCase()
     .replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/g, (n) => n.replaceAll(',', ''))
-    .replace(/(?<=\d)[^\p{L}\p{N}]+(?=\d)/gu, (gap) => (range.test(gap) ? '~' : gap.trim()[0] || ' '))
-    .replace(/(?<![\p{L}\p{N}~]\s*)[-\u2212](?=\d)/gu, '\u2212')
-    .replace(/[^\p{L}\p{N}\u2212]/gu, (mark, at, text) =>
+    .replace(/(?<=\d)[^\p{L}\p{N}]+(?=\d)/gu, (gap) =>
+      range.test(gap)
+        ? /[~\u223c\u301c]\s*[-\u2212]$/.test(gap)
+          ? '~\u2212'
+          : '~'
+        : gap.trim()[0] || ' ',
+    )
+    .replace(/(?<![\p{L}\p{N}~])[-\u2212](?=\d)/gu, '\u2212')
+    // "< 5" and "> 5" ask for opposite things. A tag in front of a number does not count.
+    .replace(/(?!(?<![\w"'/])[<>\u2264\u2265\u00b1]=?\s*\d)[^\p{L}\p{N}\u2212]/gu, (mark, at, text) =>
       /\d/.test(text[at - 1] || '') && /\d/.test(text[at + 1] || '') ? mark : '',
     )
 // The form records written before 1.27 were stored under.

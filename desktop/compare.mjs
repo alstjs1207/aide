@@ -54,11 +54,9 @@ export function requirementsOf(p) {
       }
     }
     const flush = () => {
-      if (block.length)
-        add(
-          block.map((l) => ({ ...l, text: plain(l.text) })),
-          given.join(' '),
-        )
+      // A line that was struck out is no part of the sentence below it.
+      const lines = block.map((l) => ({ ...l, text: plain(l.text) })).filter((l) => l.text)
+      if (lines.length) add(lines, given.join(' '))
       block = []
     }
     for (const [i, raw] of lines.entries()) {
@@ -87,7 +85,7 @@ export function requirementsOf(p) {
         flush()
         if (/^[\s|:-]+$/.test(raw)) continue
         if (/^[\s|:-]+$/.test(lines[i + 1] || '') && /-/.test(lines[i + 1])) columns = plain(raw)
-        else add([{ line, text: raw }], columns)
+        else if (/[\p{L}\p{N}]/u.test(plain(raw))) add([{ line, text: plain(raw) }], columns)
         continue
       }
       if (patterns.openItem.test(raw)) {

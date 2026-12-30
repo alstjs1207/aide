@@ -2,7 +2,18 @@ import { maxFile, maxScan, maxText, patterns } from './limits.mjs'
 import { builtInExample, filesPresent } from './condition-rules.mjs'
 import { archivedHTML, mountFor } from './static-paths.mjs'
 import { aliasesFrom, references, resolveReference } from './references.mjs'
-import { declaredRoutes, drawsScreen, flatConfig, flatRoute } from './routes.mjs'
+import {
+  below,
+  drawsScreen,
+  flatConfig,
+  flatFolder,
+  flatRoute,
+  isRouteList,
+  mayDeclare,
+  readRoutes,
+  startsRoutes,
+  usesRouter,
+} from './routes.mjs'
 import { completed, hasResult } from './progress.mjs'
 import { readOnlyGit } from './git.mjs'
 import { runStands } from './impact.mjs'
@@ -164,14 +175,26 @@ function routeOf(rel) {
   if (/\.html?$/i.test(rel)) return rel === 'index.html' ? '/' : '/' + rel
   const pkg = packageOf(rel)
   if (pkg) rel = rel.slice(pkg[0].length)
+  // A slot without a page of its own only empties itself: @modal/[...rest].
+  if (/^(?:src\/)?app\/(?:.*\/)?@[^/]+\/(?:.*\/)?\[{1,2}\.\.\./.test(rel)) return null
+  // A private folder, a slot and an intercepted address are not pages of their own.
+  if (/^(?:src\/)?app\/(?:[^/]+\/)*(?:_|\(\.)/.test(rel)) return null
+  rel = rel.replace(/(?<=^(?:src\/)?app\/(?:[^/]+\/)*)@[^/]+\//g, '')
   let m = rel.match(/^src\/routes\/((?:[^/]+\/)*)\+page\.svelte$/)
   if (m) return '/' + m[1].replace(/\([^/]+\)\//g, '').replace(/\/$/, '')
   m = rel.match(/^(?:src\/)?app\/((?:[^/]+\/)*)page\.[jt]sx?$/)
   if (m) return '/' + m[1].replace(/\([^/]+\)\//g, '').replace(/\/$/, '')
-  m = rel.match(/^(?:src\/)?pages\/(?!_|api\/)(.+)\.(?:[jt]sx?|vue|astro)$/)
+  // rss.xml.js answers with a file. Nuxt 4 keeps its pages in app/pages.
+  if (/\.\w+\.[jt]s$/.test(rel) && /^(?:src\/)?pages\//.test(rel)) return null
+  m =
+    rel.match(/^(?:src\/)?pages\/(?!_|api\/)(.+)\.(?:[jt]sx?|vue|astro)$/) ||
+    rel.match(/^app\/pages\/(.+)\.vue$/)
   if (m) return '/' + m[1].replace(/(^|\/)index$/, '')
   return null
 }
+// Frameworks and plugins that make an address out of a file in pages/.
+const pageRouters =
+  /^(?:next|astro|nuxt|gatsby|blitz|waku|umi|vike|vitepress|vite-plugin-(?:pages|ssr|ssg)|unplugin-vue-router|generouted|@generouted\/.+|@umijs\/.+|@sveltejs\/kit|vite-plugin-react-pages)$/
 function nameFor(route) {
   const leaf = route.split('/').filter(Boolean).at(-1)
   return leaf ? leaf.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ') : '홈'
@@ -226,9 +249,16 @@ export async function analyze(root) {
     aliases = [],
     checklists = [],
     declared = [],
+    routers = [],
+    // Folders whose file names are addresses, and screens found by the pages/ rule.
+    flat = new Set(),
+    byPages = new Set(),
+    // Files of a router that reads pages/ by itself.
+    byFile = new Set(),
+    umi = new Set(),
     todo = []
   let count = 0,
-    flat = null
+    filePages = new Map()
   let framework = '웹 프로젝트',
     budget = 48 * 1024 * 1024,
     truncated = false,
@@ -284,6 +314,7 @@ export async function analyze(root) {
         continue
       }
       budget -= Buffer.byteLength(text)
+      if (/['"]vue-router\/(?:vite|auto(?:-routes)?)['"]/.test(text)) byFile.add(rel)
       const type =
         /\.mdx?$/i.test(rel) || planText.test(rel)
           ? 'doc'
@@ -313,12 +344,19 @@ export async function analyze(root) {
                   : deps.vue
                     ? 'Vue'
                     : 'Node.js'
+          filePages.set(
+            path.posix.dirname(rel).replace(/^\.$/, ''),
+            Object.keys(deps).some((name) => pageRouters.test(name)),
+          )
+          if (Object.keys(deps).some((name) => /^(?:umi|@umijs\/.+)$/.test(name)))
+            umi.add(path.posix.dirname(rel).replace(/^\.$/, ''))
+          if (Object.keys(deps).some((name) => name.startsWith('@remix-run/')))
+            flat.add(path.posix.join(path.posix.dirname(rel), 'app/routes'))
           if (rel !== 'package.json') {
             if (['웹 프로젝트', 'Node.js'].includes(framework) && found !== 'Node.js') framework = found
             continue
           }
           framework = found
-          if (Object.keys(deps).some((name) => name.startsWith('@remix-run/'))) flat ??= 'app'
           dev = String(pkg.scripts?.dev || pkg.scripts?.start || '').slice(0, 200)
           test = String(pkg.scripts?.test || '').slice(0, 200)
         } catch {}
@@ -339,12 +377,14 @@ export async function analyze(root) {
         if (html && /^examples?\//.test(rel) && !/<script\b[^>]*\btype\s*=\s*['"]?module\b/i.test(text))
           standalone.add(rel)
         route(rel, url, title, html ? 'html' : 'web')
+        if (/(?:^|\/)pages\/.+\.(?:[jt]sx?|vue|astro)$/.test(rel) && routes.get(url)?.file === rel)
+          byPages.add(url)
         if (html && routes.get(url)?.file === rel && portraitCanvas(text))
           routes.get(url).portrait = true
       }
-      for (const { url, module } of declaredRoutes(rel, text)) declared.push([rel, url, module])
+      if (mayDeclare(rel, text)) routers.push([rel, text])
       if (/(?:^|\/)app\/routes\.[jt]s$/.test(rel) && flatConfig.test(text))
-        flat = path.posix.dirname(rel)
+        flat.add(path.posix.join(path.posix.dirname(rel), flatFolder(text)))
       if (todo.length < maxScan.todo)
         for (const m of text.matchAll(/(?:\/\/|<!--|\/\*)\s*(?:TODO|FIXME)[:\s]+([^\n]{2,120})/gi)) {
           todo.push({ file: rel, text: clean(m[1].replace(/-->|\*\//g, '')) })
@@ -362,18 +402,133 @@ export async function analyze(root) {
     }
     if (truncated && (seen > maxScan.entries || budget <= 0 || count >= maxScan.files)) break
   }
+  const isShell = (file) => {
+    const dir = /^(?:(.*)\/)?index\.html$/.exec(file)?.[1]
+    if (dir === undefined) return false
+    const app = dir.replace(/(?:^|\/)(?:public|src)$/, '')
+    const owned = declared.some(([from]) => from.startsWith(app ? app + '/' : ''))
+    if (!owned && !files[app ? app + '/package.json' : 'package.json']) return false
+    const body = readText(root, file).replace(/^[\s\S]*<body[^>]*>/i, '')
+    const shown = body
+      .replace(/<!--[\s\S]*?-->|<(script|noscript|style)\b[\s\S]*?<\/\1>/gi, '')
+      .replace(/<(\w+-root)\b[\s\S]*?<\/\1>|<[^>]*>/gi, '')
+    return !shown.trim() && /<\w+-root\b|\bid=["']?(?:root|app|__next|__nuxt)\b/i.test(body)
+  }
   // The module a route names is the screen. It is known once every file has been seen.
-  if (flat !== null)
+  for (const folder of flat)
     for (const file of Object.keys(files).sort()) {
-      const url = file.startsWith(flat + '/routes/') && files[file].type !== 'test' && flatRoute(file)
-      if (url) declared.push([file, url])
+      const url = files[file].type !== 'test' && file.startsWith(folder + '/') && flatRoute(file, folder)
+      if (url) declared.push([file, url, file, true])
     }
-  for (const [file, url, module] of declared) {
+  const open = (from, spec) => {
+    const file = resolveReference(files, from, spec, aliases)
+    try {
+      if (file) return { file, ...(patterns.script.test(file) && { source: readText(root, file) }) }
+    } catch {}
+  }
+  // One list starts the others, so a part of it is not read again on its own.
+  const starts = routers.some(([file, text]) => startsRoutes(file) && isRouteList(file, text))
+  const lists = routers.filter(
+    ([file, text]) => !starts || startsRoutes(file) || !isRouteList(file, text),
+  )
+  const texts = new Map(lists)
+  let read = lists.map(([file, text]) => ({ file, ...readRoutes(file, text, open) }))
+  // A list that is the children of a route in another file has no address of its own.
+  const children = new Map()
+  for (const { taken } of read)
+    for (const { file, start } of taken) children.set(file, (children.get(file) || new Set()).add(start))
+  read = read.map((r, i) =>
+    children.has(r.file) ? { file: r.file, ...readRoutes(...lists[i], open, children.get(r.file)) } : r,
+  )
+  // ${match.path}/new in a component that another file shows at an address.
+  const placed = new Map()
+  for (let round = 0; round < 3; round++) {
+    const next = read
+      .flatMap((r) => r.places)
+      .filter((x) => !placed.has(x.file) && /match/i.test(texts.get(x.file) || ''))
+    if (!next.length) break
+    for (const { file, base } of next) placed.has(file) || placed.set(file, base)
+    read = read.map((r) =>
+      next.some((x) => x.file === r.file)
+        ? {
+            file: r.file,
+            ...readRoutes(r.file, texts.get(r.file), open, children.get(r.file), placed.get(r.file)),
+          }
+        : r,
+    )
+  }
+  const shownAt = new Map()
+  for (const { file, mounts } of read)
+    for (const { file: to, base } of mounts)
+      shownAt.set(to, [...(shownAt.get(to) || []), { file, base }])
+  const basesOf = (file, depth = 0) =>
+    (depth < 5 ? shownAt.get(file) || [] : []).flatMap((m) => {
+      const above = basesOf(m.file, depth + 1)
+      return above.length ? above.map((b) => below(b, m.base)) : [m.base]
+    })
+  const appOf = (file) =>
+    [...filePages.keys()]
+      .filter((dir) => !dir || file.startsWith(dir + '/'))
+      .sort((a, b) => b.length - a.length)[0]
+  for (const { file, routes: list } of read) {
+    // In a Next.js app a list with paths is a menu, unless a router reads it.
+    const app = appOf(file)
+    if (filePages.get(app) && !umi.has(app) && !usesRouter(file, texts.get(file))) continue
+    const bases = basesOf(file)
+    for (const { url, module, file: from = file } of list)
+      for (const base of bases.length ? bases : [''])
+        declared.push([from, base ? below(base, url) : url, module, module !== file])
+  }
+  // Without a framework that turns the names in pages/ into addresses, they are only a folder.
+  // A page that no readable route shows still says by its file that it is there.
+  const fileRouted = new Set([...byFile].map(appOf))
+  // Umi with a list of routes looks at nothing else.
+  for (const [file] of declared)
+    if (umi.has(appOf(file)) && /(?:^|\/)config\/(?:routes|config)\.[jt]s$|(?:^|\/)\.umirc\./.test(file))
+      filePages.set(appOf(file) ?? '', false)
+  const known = new Set(declared.map(([file]) => appOf(file)))
+  // When the route says what it shows, the other files in pages/ are only parts.
+  const unread = new Set(
+    read.filter((r) => r.vague || (r.unread && !known.has(appOf(r.file)))).map((r) => appOf(r.file)),
+  )
+  const lost = new Set(read.flatMap((r) => r.lost))
+  const views = new Set(read.flatMap((r) => r.views))
+  for (const url of byPages) {
+    const { file } = routes.get(url)
+    const app = appOf(file)
+    if (filePages.get(app) !== false || fileRouted.has(app)) continue
+    if ((unread.has(app) || lost.has(file)) && !views.has(file)) continue
+    // useCart.js and styles.js are parts of a page.
+    const part =
+      /(?:^|\/)[^/]*[A-Z][^/]*$/.test(url) ||
+      (/\.[jt]s$/.test(file) && !/<\w/.test(readText(root, file)))
+    if (known.has(app) || part) routes.delete(url)
+  }
+  for (const [file, url, module, loaded] of declared) {
     const known = module && [module, ...['.tsx', '.jsx', '.ts', '.js'].map((x) => module + x)]
-    const from = known ? known.find((name) => files[name]) : flat !== null && flatRoute(file) && file
+    const from = known?.find((name) => files[name])
     // The address people start from stays, also when it only leads on to another one.
-    if (url !== '/' && from && patterns.script.test(from) && !drawsScreen(readText(root, from))) continue
+    if (
+      url !== '/' &&
+      loaded &&
+      from &&
+      patterns.script.test(from) &&
+      !drawsScreen(readText(root, from))
+    )
+      continue
     route(from || file, url, null, 'web')
+  }
+  // <div id="root"></div> is where the app draws itself: the address of all its pages is not that
+  // of the file.
+  const shells = [...routes.values()].filter(
+    (s) => s.kind === 'html' && s.file !== 'index.html' && isShell(s.file),
+  )
+  for (const { file, url, title, kind } of shells) {
+    const app = file.replace(/(?:^|\/)(?:(?:public|src)\/)?index\.html$/, '')
+    const drawn = declared.some(([from]) => from.startsWith(app ? app + '/' : ''))
+    if (routes.has('/') && !drawn) continue
+    routes.delete(url)
+    if (!routes.has('/')) route(file, '/', title, kind)
   }
   // A real directory at the root wins over an inferred nested application.
   for (const [url, page] of routes) {

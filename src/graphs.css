@@ -322,6 +322,7 @@
   background: var(--brand-fill);
 }
 .sceneHeading > strong {
+  min-width: 0;
   font-size: 14px;
   letter-spacing: -0.4px;
 }

@@ -1,10 +1,12 @@
 import { canonical } from './planned.mjs'
+import { numbersIn, spelled } from './readings.mjs'
 
 // A check can prove one part of a condition and say nothing about the rest: a test that reads
 // the text on a card passes with the background gone. So a check names the words of the
 // condition it proves, and the condition counts as confirmed only when no part is left.
+// A comma or a point inside a number separates nothing: 3,000 and 3.5.
 const separators =
-  /[,.;·\n]|\s(?:및|그리고|또는|또한|and|or)\s|(?<=[가-힣])(?:와|과)\s|(?<=[가-힣](?:고|며|면서))\s/i
+  /[,.](?!\d)|(?<!\d)[,.]|[;·\n]|\s(?:및|그리고|또는|또한|and|or)\s|(?<=[가-힣])(?:와|과)\s|(?<=[가-힣](?:고|며|면서))\s/i
 // These say nothing of their own once the rest of a part is gone.
 const filler =
   /^(?:표시|보이|보인|보여|나타|나오|나온|된다|되고|되며|돼|한다|하고|하며|있다|있고|있는|없다|그대로|함께|기존|모두|각각|유지|화면|이때|실제|해당|문구|글자|텍스트|내용|show|display|appear|keep|stay)|^(?:주고|주며|준다|the|an|is|are|and|with|to|of|in|on)$/i
@@ -20,6 +22,7 @@ const stem = (word) =>
     : word.replace(particle, '') || word
 const wordsOf = (text) =>
   text
+    .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => (word.length > 1 || /\d/.test(word)) && !filler.test(word))
 // How something looks is not in a text or a number a unit test compares.
@@ -92,16 +95,21 @@ export function provedByScreen(condition, test) {
 
 // A replayed action shows a state, a text or a number that moved. It cannot show that something
 // stayed, how it looks, or a number that none of the observations has.
-function provedByReplay(condition, { covers, rules, steps }) {
+function provedByReplay(condition, { covers, rules, steps, precise, scaled }) {
   return covers
     .filter(({ text, rule }) => {
       const seen = rules[rule]
       if (!seen || looks(text) || keeps.test(text)) return false
-      const known =
-        [seen.value, seen.shown, seen.by, seen.to, seen.key, ...steps.map((s) => s.label)]
-          .join(' ')
-          .match(/\d+/g) || []
-      if ((text.match(/\d+/g) || []).some((n) => !known.includes(n))) return false
+      const shown = [seen.value, seen.shown, seen.by, seen.to, seen.key, ...steps.map((s) => s.label)]
+      // The page and the condition may each write 5천원 or 5,000원. Checks made by 1.27.0 kept
+      // the 5 alone.
+      const plain = precise && !scaled && seen.by !== undefined
+      const reads = [spelled, ...(plain ? [String] : [])]
+      const proved = (read) => {
+        const known = shown.flatMap((x) => numbersIn(read(x ?? '')))
+        return numbersIn(read(text)).every((n) => known.includes(n))
+      }
+      if (!reads.some(proved)) return false
       const named = seen.kind === 'text' && canonical(condition).includes(canonical(seen.value))
       return !named || canonical(text).includes(canonical(seen.value))
     })

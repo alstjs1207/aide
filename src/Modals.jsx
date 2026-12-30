@@ -50,6 +50,7 @@ function Feature() {
   )
   const [search, find] = useState(''),
     [link, linkTo] = useState('')
+  const planMax = Math.max(maxText.plan, start?.plan?.length || 0)
   const bind = (k) => ({ value: v[k] || '', onChange: (e) => set({ ...v, [k]: e.target.value }) })
   const matches = [...new Set([...v.files, ...Object.keys(p.scan.files)])].filter((k) =>
     k.toLowerCase().includes(search.trim().toLowerCase()),
@@ -121,7 +122,17 @@ function Feature() {
           <div className="pair">
             <label>
               연결 화면
-              <select {...bind('screen')}>
+              <select
+                value={v.unplaced ? '' : v.screen}
+                onChange={(e) =>
+                  set({
+                    ...v,
+                    screen: e.target.value || start.screen,
+                    unplaced: !e.target.value || undefined,
+                  })
+                }
+              >
+                {start?.unplaced && <option value="">화면 미지정</option>}
                 {p.screens.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.title}
@@ -171,10 +182,10 @@ function Feature() {
             <textarea
               {...bind('plan')}
               rows={2}
-              maxLength={maxText.plan}
+              maxLength={planMax}
               placeholder="결정한 내용이나 열린 질문"
             />
-            <Limit value={v.plan} max={maxText.plan} />
+            <Limit value={v.plan} max={planMax} />
           </label>
           <label>
             확인 방법

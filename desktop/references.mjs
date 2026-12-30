@@ -26,6 +26,9 @@ export function scriptTree(file, source) {
     ],
   }).program
 }
+// a.b and f(), with or without the question mark of a?.b and f?.().
+export const isMember = (n) => /MemberExpression$/.test(n?.type)
+export const isCall = (n) => /^(?:Optional)?CallExpression$/.test(n?.type)
 export function walk(root, visit) {
   const stack = [root]
   while (stack.length) {
@@ -142,7 +145,7 @@ export function aliasesFrom(file, text) {
   }
   return found
 }
-const candidates = (aliases, from, to) =>
+export const candidates = (aliases, from, to) =>
   [
     ...aliases
       .filter(

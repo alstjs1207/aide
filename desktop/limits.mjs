@@ -7,6 +7,8 @@ export const maxText = {
   check: 1000,
   goal: 600,
   plan: 4000,
+  // Decisions recorded one after another make a plan longer than one entry of a form.
+  planLog: 32000,
   planned: 400,
   actual: 600,
   note: 800,
@@ -74,6 +76,15 @@ export const pageLimits = {
   side: 5000,
   bytes: 16000000,
 }
+// Dates, times and how long ago something was. Another day shows another one of these.
+const weekday = String.raw`(?:\.?\s?\([일월화수목금토](?:요일)?\)|\s[일월화수목금토]요일)?`
+pageLimits.moment = [
+  String.raw`\d{2,4}\s?[-./년]\s?\d{1,2}\s?[-./월]\s?\d{1,2}(?!\d)일?` + weekday,
+  String.raw`\d{1,2}월\s?\d{1,2}일` + weekday,
+  String.raw`\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s\d{1,2}(?:,?\s\d{4})?\b`,
+  String.raw`\d{1,2}월|\d{4}년|\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?|\d{1,2}시(?!간)(?:\s?\d{1,2}분)?`,
+  String.raw`\d+\s?(?:초|분|시간|일|주|개월|달|년)\s?전|\d+\s?\w+ ago\b`,
+].join('|')
 export const inPage = (fn) => '((pageLimits)=>' + String(fn) + ')(' + JSON.stringify(pageLimits) + ')'
 
 export const patterns = {

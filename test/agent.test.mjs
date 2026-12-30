@@ -64,6 +64,7 @@ async function setup(t) {
   p.features.push(f)
   p.focus = f.id
   repo.p = p
+  const folders = new Map()
   const call = async (op, args = {}, signal = new AbortController().signal) => {
     // Whatever the operation, only an applied proposal and its undo may change the project, and
     // only the files they name.
@@ -77,8 +78,19 @@ async function setup(t) {
       const texts = (list, key) => Object.fromEntries(list.map((c) => [c.file, c[key]]))
       if (op === 'apply' || r.chatAction === 'applied')
         expected = written(before, texts(proposal, 'after'))
-      if (op === 'revert' || r.chatAction === 'reverted')
+      if (op === 'apply' || r.chatAction === 'applied')
+        folders.set(repo.changes.open(p.id).applied[0].id, before)
+      if (op === 'revert' || r.chatAction === 'reverted') {
         expected = written(before, texts(entry.changes, 'before'))
+        // A folder that came with the change leaves with it, once nothing else is in it.
+        for (const name of Object.keys(expected).sort().reverse())
+          if (
+            name.endsWith('/') &&
+            !(name in folders.get(entry.id)) &&
+            !Object.keys(expected).some((other) => other !== name && other.startsWith(name))
+          )
+            delete expected[name]
+      }
       return r
     } finally {
       if (op !== 'imageApply') assert.deepEqual(tree(root), expected)
@@ -1106,4 +1118,51 @@ test('threads · isolate pending edits and keep draft regions out of shared reco
   assert.equal(p.threads.length, 1)
   assert.notEqual(p.activeThread, original)
   assert.deepEqual(f.messages, [])
+})
+
+test('Q5-R7 · a stop after the files are written says so, and undo still restores the condition', async (t) => {
+  const { call, f, repo, p } = await setup(t)
+  await call('proof', { note: '직접 확인', pass: true })
+  const beside = feature({
+    title: '목록',
+    condition: '목록을 본다',
+    screen: p.selected,
+    files: ['index.html'],
+    status: 'check',
+  })
+  p.features.push(beside)
+  await call('select', { screen: p.selected, focus: beside.id })
+  await call('proof', { note: '목록 확인', pass: true })
+  await call('select', { screen: p.selected, focus: f.id })
+  const pick = () => p.features.map((v) => structuredClone([v.status, v.files, v.proof]))
+  const before = pick()
+  assert.deepEqual(
+    before.map(([status]) => status),
+    ['verified', 'verified'],
+  )
+  cli.set({ answer: { reply: '변경할게요', edits } })
+  const r = await call('ai', { mode: 'edit', text: '변경', feature: f.id, version: f.version })
+  const control = new AbortController()
+  const { refresh } = repo
+  repo.refresh = async () => {
+    control.abort()
+    throw Error('요청을 중지했어요.')
+  }
+  const applied = await call('apply', { diffKey: r.diffKey }, control.signal)
+  repo.refresh = refresh
+  assert.match(f.messages.at(-1).text, /코드는 저장했지만/)
+  assert.ok(p.features.every((v) => v.status !== 'verified'))
+  assert.equal(applied.fileChanges, undefined)
+  await call('revert', { id: repo.view().applied.id })
+  assert.deepEqual(pick(), before)
+})
+test('Q5-R7 · a condition excluded before the undo keeps no link to a file that is gone', async (t) => {
+  const { call, f, repo } = await setup(t)
+  cli.set({ answer: { reply: '변경할게요', edits } })
+  const r = await call('ai', { mode: 'edit', text: '변경', feature: f.id, version: f.version })
+  await call('apply', { diffKey: r.diffKey })
+  await call('remove')
+  await call('revert', { id: repo.view().applied.id })
+  await call('restore', { id: f.id })
+  assert.deepEqual(f.files, ['index.html'])
 })

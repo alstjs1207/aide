@@ -82,7 +82,7 @@ test('Q5-01 · numbers and names of a plan reach the comparison, the card and th
     ['- 한 번에 1~200건을 표시한다', '한 번에 1~200건을 표시한다'],
     ['**1~1440분** 사이만 받는다', '1~1440분 사이만 받는다'],
     ['`MAP_KEY`와 API_BASE_URL을 읽는다', 'MAP_KEY와 API_BASE_URL을 읽는다'],
-    ['_강조_와 ~~취소~~ 1~48개', '강조와 취소 1~48개'],
+    ['_강조_와 ~~취소~~ 1~48개', '강조와 1~48개'],
     ['3*4 배열, __init__ 파일', '3*4 배열, __init__ 파일'],
   ])
     assert.equal(plain(text), wanted)
@@ -622,4 +622,56 @@ test('P2 · a change to a file in another encoding shows in the comparison of a 
   const before = tree(root)
   fs.writeFileSync(file('euc.txt'), Buffer.from([0xb0, 0xa2]))
   assert.notDeepEqual(tree(root), after(before, {}))
+})
+
+test('Q5-R6 · a long decision is kept whole, and one that does not fit is refused', async (t) => {
+  const { call, p } = await manager(t, { 'index.html': '<h1>홈</h1>' })
+  await call('add', { ...values(), screen: p.selected })
+  const [f] = p.features
+  const long = '가'.repeat(5000) + '끝'
+  await call('record', { text: long })
+  assert.equal(f.plan, long)
+  // A form that was opened for the title alone sends the plan as it was.
+  await call('update', { ...f, title: '이름만 바꿈' })
+  assert.equal(f.plan, long)
+  await assert.rejects(call('update', { ...f, plan: long + '더' }), /저장하지 않았어요/)
+  await assert.rejects(call('record', { text: '가'.repeat(maxText.message + 1) }), /저장하지 않았어요/)
+  assert.equal(f.plan, long)
+})
+test('Q5-R6 · a condition without a screen stays there until one is chosen', async (t) => {
+  const { call, p } = await manager(t, { 'index.html': '<h1>홈</h1>', 'done.html': '<h1>완료</h1>' })
+  await call('add', { ...values(), screen: p.selected })
+  const [f] = p.features
+  f.unplaced = true
+  await call('update', { ...f, condition: '문장만 고친다' })
+  assert.equal(f.unplaced, true)
+  await call('update', { ...f, unplaced: undefined, screen: p.screens[1].id })
+  assert.equal(f.unplaced, undefined)
+})
+test('Q5-R6 · pages someone added or renamed come back with their conditions and links', async (t) => {
+  const { call, calls, make, p, root } = await manager(t, {
+    'index.html': '<title>홈</title>',
+    'done.html': '<title>완료</title>',
+  })
+  const app = p.root || root
+  await call('screen', { url: '/orders/pay', title: '결제 화면' })
+  const pay = p.screens.at(-1)
+  await call('screen', { url: '/done.html', title: '끝 화면' })
+  await call('add', { ...values(), title: '결제 조건', screen: pay.id })
+  await call('add', { ...values(), title: '홈 조건', screen: p.screens[0].id })
+  await call('select', { screen: pay.id, focus: null })
+  await call('link', { id: p.features[1].id, box: [0.1, 0.1, 0.2, 0.2] })
+  const shape = (p) => ({
+    screens: p.screens.map((s) => [s.url, s.title]),
+    features: p.features.map((f) => [
+      f.title,
+      p.screens.find((s) => s.id === f.screen).url,
+      f.links.map((l) => p.screens.find((s) => s.id === l.screen).url),
+    ]),
+  })
+  const other = make('data-2')
+  await calls(other)('boot')
+  await calls(other)('connect', { root: app })
+  assert.deepEqual(shape(other.p), shape(p))
+  assert.ok(shape(p).screens.some(([url]) => url === '/orders/pay'))
 })

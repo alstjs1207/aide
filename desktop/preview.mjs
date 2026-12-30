@@ -49,7 +49,33 @@ const inspect =
       ]
       return { nav: groups.indexOf(group), order: siblings.indexOf(el) }
     }
-    const nodes = visibleTargets(bounds).map(({ el, ...target }) => ({
+    const found = visibleTargets(bounds)
+    // The button of a check can be further down. The view the page opens with and the one around
+    // the button both count, before the action and after it, or scrolling alone would look like a
+    // result. The page itself stays where it is.
+    let wide
+    if (globalThis.aideViews) {
+      const move = (places) => {
+        for (const [at, left, top] of places) at.scrollTo({ left, top, behavior: 'instant' })
+      }
+      const here = globalThis.aideViews[0].map(([at]) => [at, at.scrollLeft, at.scrollTop])
+      const known = new Set(found.map((n) => n.el))
+      wide = [...found]
+      for (const places of globalThis.aideViews) {
+        move(places)
+        for (const n of visibleTargets(bounds))
+          if (!known.has(n.el)) {
+            known.add(n.el)
+            wide.push(n)
+          }
+      }
+      move(here)
+      wide.sort((a, b) => (a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1))
+      wide = wide.map(({ row, ...n }) => n)
+      for (const list of Map.groupBy(wide, (n) => n.key).values())
+        if (list.length > 1) list.forEach((n, row) => (n.row = row))
+    }
+    const read = ({ el, ...target }) => ({
       ...target,
       ...navigation(el),
       ...(el.closest('dialog[open],[role=dialog][aria-modal=true]') ? { inDialog: true } : {}),
@@ -75,7 +101,8 @@ const inspect =
       ...(el.matches('[aria-pressed=true],[aria-pressed=false]')
         ? { pressed: el.getAttribute('aria-pressed') === 'true' }
         : {}),
-    }))
+    })
+    const nodes = found.map(read)
     const main = [...document.querySelectorAll('main,[role=main]')].find(
       (el) => el.checkVisibility() && bounds(el)[2] > innerWidth / 2,
     )
@@ -105,6 +132,7 @@ const inspect =
       w: innerWidth,
       h: innerHeight,
       nodes,
+      ...(wide && { wide: wide.map(read) }),
       readOnly:
         !!document.querySelector('body > [inert]:only-child') ||
         !!document.querySelector('#root[inert], [data-aide-preview="read-only"]'),
@@ -173,13 +201,18 @@ export class Preview {
         } catch {
           const u = new URL(req.url)
           const misses = this.missing.get(u.hostname)
+          let name = u.pathname
+          try {
+            name = decodeURIComponent(name)
+          } catch {}
+          // A name that is not written down still counts: the page may show it once it is there.
           if (
-            misses &&
-            misses.size < 12 &&
-            /^\/[\w./-]{1,100}$/.test(u.pathname) &&
-            !/(?:secret|token|private|\.env|credential)/i.test(u.pathname)
+            misses?.size < 60 &&
+            /^\/[\p{L}\p{M}\w ./()-]{1,100}$/u.test(name) &&
+            !/(?:secret|token|private|\.env|credential)/i.test(name)
           )
-            misses.add(u.pathname)
+            misses.add(name.normalize('NFC'))
+          else if (misses) misses.unlisted = true
           return new Response('Not found', { status: 404 })
         }
       })
@@ -282,12 +315,23 @@ export class Preview {
         try {
           if (signal?.aborted) throw Error('요청을 중지했어요.')
           let before
-          if (verify && steps.length) {
+          const last = steps.at(-1)
+          if (last && (verify || last.type === 'click')) {
             await run(recipeCode(steps.slice(0, -1)))
-            before = await run(inspect)
+            if (verify) before = await run(inspect)
+            // The step itself says why its button cannot be found.
+            const scrolled =
+              last.type === 'click' && (await run(recipeCode([last], { find: true })).catch(() => {}))
+            if (scrolled) {
+              const start = await run(inspect)
+              before = { ...(before || start), wide: start.wide }
+            }
           }
           const controls = await run(
-            recipeCode(verify ? steps.slice(-1) : steps, { controls: true, requireContent: true }),
+            recipeCode(last && (verify || last.type === 'click') ? [last] : steps, {
+              controls: true,
+              requireContent: true,
+            }),
           )
           const probe = this.probes.get(wc.probeKey)
           if (reply) await wait(320)
@@ -304,11 +348,16 @@ export class Preview {
             before,
             controls,
             unavailable: [...(this.missing.get(wc.probeKey) || [])],
+            ...(this.missing.get(wc.probeKey)?.unlisted && { unlisted: true }),
             at: Date.now(),
           }
         } catch (error) {
-          // The page is gone once this reaches the caller, and with it what it could not open.
-          throw Object.assign(error, { unavailable: [...(this.missing.get(wc.probeKey) || [])] })
+          // The page is gone once this reaches the caller, and with it what it could tell.
+          const seen = await run(inspect).catch(() => null)
+          throw Object.assign(error, {
+            unavailable: [...(this.missing.get(wc.probeKey) || [])],
+            readOnly: !!seen?.readOnly,
+          })
         } finally {
           signal?.removeEventListener('abort', abort)
         }

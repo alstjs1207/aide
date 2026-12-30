@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { hasResult } from './progress.mjs'
 import { maxSource } from './limits.mjs'
 import { hash, readText, proofIsCurrent, scopeOf } from './analyze.mjs'
@@ -101,6 +104,19 @@ function sliced(p, file, entries) {
   if (!skip.size) return
   return { skip: [...skip], digest: bodyHash(tree, skip) }
 }
+const contents = new Map()
+function contentOf(p, file) {
+  try {
+    const full = path.join(p.root, file)
+    const { mtimeMs, size } = fs.statSync(full)
+    const key = [full, mtimeMs, size].join(':')
+    if (!contents.has(key)) {
+      if (contents.size > 500) contents.delete(contents.keys().next().value)
+      contents.set(key, createHash('sha256').update(fs.readFileSync(full)).digest('hex').slice(0, 16))
+    }
+    return contents.get(key)
+  } catch {}
+}
 export function impactScope(p, s, loaded = [], coverage = []) {
   const scripts = new Map()
   for (const entry of coverage) {
@@ -116,18 +132,24 @@ export function impactScope(p, s, loaded = [], coverage = []) {
     edges.get(from).push(to)
   }
   for (const file of used) for (const to of edges.get(file) || []) used.add(to)
+  // The preview also serves files the scan leaves out, such as one that is too large to read.
+  const outside = [...loaded]
+    .filter((file) => file && !Object.hasOwn(p.scan.files, file))
+    .map((file) => ({ file, hash: contentOf(p, file), outside: true }))
+    .filter((dep) => dep.hash)
   return [...used]
     .filter((file) => Object.hasOwn(p.scan.files, file))
     .map((file) => {
       const part = scripts.has(file) ? sliced(p, file, scripts.get(file)) : null
       return { file, hash: p.scan.files[file].hash, ...(part || {}) }
     })
+    .concat(outside)
 }
 export function affected(p, dependencies) {
   if (!dependencies?.length) return ['분석 범위']
   const changed = []
   for (const dep of dependencies) {
-    if (p.scan.files[dep.file]?.hash === dep.hash) continue
+    if ((dep.outside ? contentOf(p, dep.file) : p.scan.files[dep.file]?.hash) === dep.hash) continue
     const tree = dep.skip && structure(p, dep.file)
     if (tree && bodyHash(tree, new Set(dep.skip)) === dep.digest) continue
     changed.push(dep.file)
@@ -146,8 +168,9 @@ const allFiles = (p) =>
   )
 // What a replay stood on: the size of the page, every file it loaded, also one whose address the
 // code puts together, and what it asked for in vain. Without a list of files any change counts.
-export function runOf(p, s, { dependencies, unavailable = [] }) {
+export function runOf(p, s, { dependencies, unavailable = [], unlisted }) {
   const listed =
+    !unlisted &&
     dependencies?.length &&
     !dependencies.some(({ file }) => {
       try {
@@ -160,17 +183,23 @@ export function runOf(p, s, { dependencies, unavailable = [] }) {
     screen: s.id,
     w: s.w,
     h: s.h,
-    ...(listed ? { files: dependencies, missing: unavailable } : { all: allFiles(p) }),
+    ...(listed
+      ? { files: dependencies, missing: unavailable }
+      : { all: allFiles(p), files: (dependencies || []).filter((d) => d.outside) }),
   }
 }
+const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile()
 export function runStands(p, run) {
   const s = p.screens.find((x) => x.id === run.screen)
   if (!s || s.w !== run.w || s.h !== run.h) return false
-  if (run.all) return run.all === allFiles(p)
+  if (run.all && run.all !== allFiles(p)) return false
+  if (run.all) return !run.files?.length || !affected(p, run.files).length
   if (affected(p, run.files).length) return false
   // A file that was not there may be what the page shows now.
   return !run.missing.some((name) =>
-    [name.slice(1), 'public' + name].some((file) => Object.hasOwn(p.scan.files, file)),
+    [name.slice(1), 'public' + name]
+      .flatMap((file) => [file, path.join(file, 'index.html')])
+      .some((file) => file && isFile(path.join(p.root, file))),
   )
 }
 // Coverage is optional. A missing or unrecognised range falls back to file scope.
@@ -194,7 +223,7 @@ export async function endCoverage(wc, probe, p, s, enabled, entries = []) {
         if (file) entries.push({ file, functions: script.functions })
       }
     } catch {}
-  return impactScope(p, s, probe?.sources.values(), entries)
+  return impactScope(p, s, [...(probe?.sources.values() || [])], entries)
 }
 
 // Reuse automatic checks only if the previous evidence was current and

@@ -11,21 +11,52 @@ export function viewportBox(el) {
 export function visibleTargets(bounds) {
   const listed =
     'button,a[href],input:not([type=password]),textarea,select,[role=button],[role=tab],[role=menuitem],[role=img],[role=progressbar],[role=status],li,label,h1,h2,h3,dialog[open],img,canvas,video,strong[id],output,header,nav,section,form,article,p,[data-feature],#retry-slot'
-  const short = (text) => text.trim().replace(/\s+/g, ' ').slice(0, pageLimits.label)
+  const flat = (text) => text.trim().replace(/\s+/g, ' ')
+  const short = (text) => flat(text).slice(0, pageLimits.label)
+  // A fingerprint of a text longer than a label: its words, then the whole of it.
+  const print = (text) => {
+    let h = 5381
+    for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0
+    return h.toString(36)
+  }
+  const whole = (text) => {
+    if (flat(text).length <= pageLimits.label) return {}
+    const kept = flat(text).replace(new RegExp(pageLimits.moment, 'g'), '@')
+    return { more: print(kept.replace(/\d+/g, '#')) + '.' + print(kept) }
+  }
+  const controls =
+    'button,a[href],input,textarea,select,[role=button],[role=tab],[role=menuitem],[role=img],img,canvas,video'
   // An accessible name can say something else than the text people see. Keep that text beside
   // the name. A region that holds other targets is only named by it, not described.
   const seen = (el, label) => {
-    if (!el.hasAttribute('aria-label') || el.querySelector(listed)) return {}
-    const text = short(el.innerText || '')
+    if (!el.hasAttribute('aria-label')) return {}
+    const status = el.matches('[role=status]')
+    if (!status && el.matches('nav,section,form,article,header,dialog')) return {}
+    const inside = [...el.querySelectorAll(controls)]
+    if (inside.length && !status) return {}
+    // The button that closes a message is not a part of the message.
+    const text = short(
+      inside.reduce((all, x) => (x.innerText ? all.replace(x.innerText, ' ') : all), el.innerText || ''),
+    )
     const words = (v) =>
       v
         .toLowerCase()
         .replace(/(\d),(?=\d{3})/g, '$1')
         .match(/\d+|\p{L}+/gu) || []
     const named = words(label)
+    // "불가능" holds the letters of "가능" and says the opposite, so words are compared whole.
+    const ending =
+      /^(?:을|를|이|가|은|는|의|에|로|으로|도|만|와|과|하기|기|됨|버튼|입니다|이에요|예요|s|es)$/
+    const alike = (a, b) => a === b || (a.startsWith(b) && ending.test(a.slice(b.length)))
     const said = (word) =>
-      /\d/.test(word) ? named.includes(word) : named.some((other) => other.includes(word))
-    return words(text).every(said) ? {} : { text }
+      /\d/.test(word)
+        ? named.includes(word)
+        : named.some((other) => alike(word, other) || alike(other, word))
+    const denies = (list) =>
+      list.some((word) => /^(?:안|못|않.*|없.*|아니.*|아님|not|no|never|without|cannot)$/.test(word))
+    // A badge that shows only the 3 of "3 unread" says nothing else.
+    const bare = !/\p{L}/u.test(text)
+    return words(text).every(said) && (bare || denies(named) === denies(words(text))) ? {} : { text }
   }
   const rows = new Map()
   const found = [...document.querySelectorAll(listed)]
@@ -33,8 +64,10 @@ export function visibleTargets(bounds) {
       // The parent control owns a decorative icon, including drawn thumbnails.
       if (el.localName === 'canvas' && el.closest('button,a,[role=button]')) return false
       const [x, y, w, h] = bounds(el)
+      // A count of 1 is narrower than one of 2.
+      const least = el.id && el.innerText?.trim() ? 2 : 8
       return (
-        w > 8 &&
+        w > least &&
         h > 8 &&
         y + h > 0 &&
         y < innerHeight &&
@@ -56,7 +89,8 @@ export function visibleTargets(bounds) {
       const key = (el.id ? '#' + el.id : el.localName).slice(0, pageLimits.key)
       const row = rows.get(key) || 0
       rows.set(key, row + 1)
-      return { box: bounds(el), el, label, ...seen(el, label), tag: el.localName, key, row }
+      const long = whole(el.getAttribute('aria-label') || el.alt || el.innerText || '')
+      return { box: bounds(el), el, label, ...long, ...seen(el, label), tag: el.localName, key, row }
     })
   // The list is drawn from large to small, so the place among elements with the same key is
   // written down here, while they are still in the order of the page.

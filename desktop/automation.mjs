@@ -8,7 +8,18 @@ import { affected, runOf, runStands } from './impact.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import { analyze, id, feature, record, proof, hash, applyScan, importsFor, scopeOf } from './analyze.mjs'
+import {
+  analyze,
+  id,
+  feature,
+  record,
+  proof,
+  hash,
+  applyScan,
+  importsFor,
+  readText,
+  scopeOf,
+} from './analyze.mjs'
 import { pin, sourceRange, observedControl } from './evidence.mjs'
 import { leftByTest, leftNote, opens } from './covers.mjs'
 import { keptRequest, keptValues, missingSwitches } from './kept.mjs'
@@ -23,6 +34,9 @@ import { coverage } from './partition.mjs'
 import { publicOrigin, probeList } from './public-check.mjs'
 import { inventory, checklistPlans, sourceFiles } from './discovery.mjs'
 import { followUpFor, projectActions } from './actions.mjs'
+import { resolveReference } from './references.mjs'
+import { declaredRoutes, drawsScreen } from './routes.mjs'
+import { unusedFiles } from './unused.mjs'
 import { comparePlan } from './compare.mjs'
 import { account, label } from './providers.mjs'
 import { infer } from './agent.mjs'
@@ -37,6 +51,7 @@ import {
   observations,
   describe,
   judge,
+  widely,
 } from './explore.mjs'
 import { isBlocked } from './runtime.mjs'
 
@@ -338,12 +353,72 @@ function screenFor(p, address, sources) {
   const named = pages.filter((s) => s.url === address)
   if (named.length === 1) return named[0]
   if (pages.length < 2) return
-  for (const { file } of sources) {
-    const owners = pages.filter((s) => s.file === file)
-    const users = owners.length ? owners : pages.filter((s) => reaches(p.scan, s.file, file))
-    if (users.length === 1) return users[0]
+  // The file that only lists the addresses draws none of them in particular.
+  // The page that starts the app loads all of it. Only its routes say what belongs where.
+  const lists = new Set(routerFiles(p))
+  for (const s of pages)
+    if (/\.html?$/i.test(s.file) && [...routerFiles(p)].some((f) => reaches(p.scan, s.file, f)))
+      lists.add(s.file)
+  const files = [...new Set(sources.map((s) => s.file))]
+  const direct = pages.filter((s) => files.includes(s.file) && !lists.has(s.file))
+  if (direct.length) return direct.length === 1 ? direct[0] : undefined
+  const frames = framesOf(p)
+  let users
+  for (const file of files) {
+    if (lists.has(file) || frames.some((frame) => reaches(p.scan, frame, file))) return
+    const found = pages.filter((s) => reaches(p.scan, s.file, file))
+    if (found.length) users = users ? users.filter((s) => found.includes(s)) : found
+  }
+  if (users?.length === 1 && !lists.has(users[0].file)) return users[0]
+}
+const textFrom = (p, file) => {
+  try {
+    return readText(p.root, file)
+  } catch {
+    return ''
   }
 }
+const once = (make) => {
+  const known = new WeakMap()
+  return (p) => {
+    if (!known.has(p.scan)) known.set(p.scan, make(p))
+    return known.get(p.scan)
+  }
+}
+const routerFiles = once((p) => {
+  const read = (from, spec) => {
+    const file = resolveReference(p.scan.files, from, spec, p.scan.aliases)
+    return file && { file, source: patterns.script.test(file) ? textFrom(p, file) : undefined }
+  }
+  return new Set(
+    p.screens
+      .map((s) => s.file)
+      .filter(
+        (f) => p.scan.files[f] && declaredRoutes(f, textFrom(p, f), read).some((r) => r.module !== f),
+      ),
+  )
+})
+// What shows a component without being a screen or a frame around one.
+const aside =
+  /\.(?:stories|story|cy|config)\.|(?:^|\/)(?:emails?|stories|playground|mocks?|examples?|demos?)\/|(?:^|\/)(?:loading|error|global-error|not-found|(?:opengraph|twitter)-image|icon|apple-icon)\d*\.\w+$/i
+// Layouts and other frames are drawn around several screens without being one.
+const framesOf = once((p) => {
+  const screens = new Set(p.screens.map((s) => s.file))
+  const loaded = new Set((p.scan.edges || []).map(([, to]) => to))
+  const unused = unusedFiles(p)
+  return Object.keys(p.scan.files).filter(
+    (f) =>
+      p.scan.files[f].type === 'code' &&
+      /\.(?:[jt]sx|vue|svelte|astro)$/i.test(f) &&
+      !screens.has(f) &&
+      !unused.has(f) &&
+      (!aside.test(f) || /(?:^|\/)(?:layout|template)\.\w+$/.test(f)) &&
+      (!loaded.has(f) || /(?:^|\/)__root\.\w+$/.test(f)) &&
+      (!patterns.script.test(f) ||
+        /(?:^|\/)(?:layout|template|(?:__)?root|_app)\.\w+$/.test(f) ||
+        drawsScreen(textFrom(p, f))),
+  )
+})
 export function adopt(p, analysis, input, out, provider) {
   const pages = place(p, analysis.views, out.scenes)
   const plans = input.plans || []
@@ -487,7 +562,8 @@ export function adopt(p, analysis, input, out, provider) {
       plan: note,
       status: missing ? 'build' : code ? 'check' : 'unknown',
     })
-    if (!assigned && !missing && !anchor) f.unplaced = true
+    if (!assigned && !anchor && (!missing || p.screens.filter((s) => !s.scene).length > 1))
+      f.unplaced = true
     if (kind && !valid && !missing && !extra) {
       f.reviewKind = kind
       f.reviewTarget = anchor?.key
@@ -525,6 +601,8 @@ export function adopt(p, analysis, input, out, provider) {
         rules,
         // Rules since 1.27 tell rows, amounts and the text people see apart.
         precise: true,
+        // Amounts such as 5만원 are kept in full.
+        scaled: true,
         ...(raw.covers && {
           covers: raw.covers.map((c) => ({ text: c.text, rule: expected.indexOf(Number(c.assert)) })),
         }),
@@ -606,6 +684,8 @@ export const doubts = {
   number: '조건에 없는 수치가 분석할 때와 달라졌어요. 지금 값이 맞는지 확인해 주세요.',
   older:
     '이전 버전에서 만든 검사라 같은 이름의 항목이나 보이는 문구를 구분하지 못해요. 직접 확인하거나 다시 분석해 주세요.',
+  long: '길어서 뒷부분을 함께 기록하지 못한 문구예요. 직접 확인하거나 다시 분석해 주세요.',
+  row: '검사를 만들 때 본 항목이 지금 화면에 없어요. 직접 확인해 주세요.',
   readOnly: '읽기 전용 화면이라 조작 결과를 확인할 수 없어요. 직접 확인해 주세요.',
 }
 function resultNote(f, meta, error) {
@@ -614,14 +694,16 @@ function resultNote(f, meta, error) {
   const expected = t.rules.map(describe).join(' · ')
   if (!meta) return { pass: false, note: path + ' → 실행 실패 · ' + error + ' / 기대 ' + expected }
   const condition = [f.title, f.condition].join('\n')
-  const answers = t.rules.map((r) => judge(r, meta.before, meta, { condition, precise: !!t.precise }))
+  const answers = t.rules.map((r) =>
+    judge(r, widely(meta.before), widely(meta), { condition, precise: !!t.precise, scaled: !!t.scaled }),
+  )
   const failed = t.rules.filter((_, i) => answers[i] === 'fail')
   const open = answers.find((v) => v !== 'pass' && v !== 'fail')
   const readOnly = isReadOnly(meta)
   const values = t.rules
     .filter((r) => r.kind === 'increase' || r.kind === 'decrease')
     .map((r) => {
-      const value = (m) => m?.nodes.find((n) => n.key === r.key)?.label ?? '없음'
+      const value = (m) => widely(m)?.nodes.find((n) => n.key === r.key)?.label ?? '없음'
       return r.key + ' ' + value(meta.before) + ' → ' + value(meta)
     })
     .join(', ')
@@ -708,6 +790,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         j.error = clean(err.message, 140)
         // A button nobody can press is a result. An overlay waiting for an API is not.
         j.blocked = isBlocked(err) && !err.unavailable?.length
+        j.readOnly = isReadOnly(err)
       }
     },
     signal,
@@ -807,7 +890,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
       t.dependencies = j.meta?.dependencies
       const page = p.screens.find((s) => s.id === f.screen)
       if (t.target && page?.pic) f.box = measure(page.pic, t.target)
-      const verdict = resultNote(f, j.meta, j.error)
+      const verdict = j.readOnly ? { doubt: doubts.readOnly } : resultNote(f, j.meta, j.error)
       if (verdict.doubt) {
         waiting++
         f.pendingReason = verdict.doubt

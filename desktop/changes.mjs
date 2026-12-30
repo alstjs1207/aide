@@ -75,11 +75,19 @@ const alike = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function restoreState(f, { status, issues, effort, links: before, after }, exists) {
   Object.assign(f, { status, issues: issues || [], effort })
   delete f.suggestion
+  const linked = f.files
   f.files = f.files.filter(exists)
   // Undo records written before 1.27 hold neither the evidence nor the linked files.
   if (!before || !after) return false
   const kept = (after.files || []).concat(before.files)
-  f.files = [...new Set([...before.files, ...f.files.filter((file) => !kept.includes(file))])]
+  // A file taken off the condition after the change stays off.
+  const dropped = (after.files || []).filter((file) => !linked.includes(file))
+  f.files = [
+    ...new Set([
+      ...before.files.filter((file) => !dropped.includes(file)),
+      ...f.files.filter((file) => !kept.includes(file)),
+    ]),
+  ]
   let whole = f.files.length === before.files.length
   for (const key of links.slice(1)) {
     if (!alike(f[key], after[key])) {
@@ -90,6 +98,16 @@ export function restoreState(f, { status, issues, effort, links: before, after }
     else f[key] = structuredClone(before[key])
   }
   return whole
+}
+
+// The folders a change makes, the deepest first.
+function newFolders(root, changes) {
+  const made = new Set()
+  for (const { file, before } of changes)
+    if (before === null)
+      for (let at = path.posix.dirname(file); at !== '.' && at !== '/'; at = path.posix.dirname(at))
+        if (!fs.existsSync(path.join(root, at))) made.add(at)
+  return [...made].sort((a, b) => b.length - a.length)
 }
 
 export class ChangeBook {
@@ -125,10 +143,11 @@ export class ChangeBook {
   // The conditions the last applied change implemented.
   recent(key) {
     const { states = [], added = [] } = this.open(key).applied[0] || {}
-    return [...states.map((s) => s.feature), ...added.map((a) => a.id)]
+    return [...states.filter((s) => !s.beside).map((s) => s.feature), ...added.map((a) => a.id)]
   }
   // Called before the project files change. A failed apply removes its entry again.
-  remember(key, f, changes, revisions = [], others = []) {
+  // `beside` are other conditions proved with the same files, `root` is where the files are.
+  remember(key, f, changes, revisions = [], others = [], beside = [], root) {
     const data = this.open(key)
     const entry = {
       id: id(),
@@ -137,7 +156,13 @@ export class ChangeBook {
       title: f.title,
       changes: changes.map(({ file, before, after }) => ({ file, before, after })),
       revisions,
-      states: [f, ...others].map(stateOf),
+      states: [
+        ...[f, ...others].map(stateOf),
+        ...beside
+          .filter((v) => v !== f && !others.includes(v))
+          .map((v) => ({ ...stateOf(v), beside: true })),
+      ],
+      ...(root && { folders: newFolders(root, changes) }),
     }
     data.applied = [entry, ...data.applied].slice(0, keep)
     this.write(key)
@@ -152,7 +177,7 @@ export class ChangeBook {
   // what the user does with them later.
   settle(p, entry) {
     for (const state of entry.states) {
-      const f = p.features.find((x) => x.id === state.feature)
+      const f = [...p.features, ...(p.archived || [])].find((x) => x.id === state.feature)
       if (f) state.after = linksOf(f)
     }
     this.write(p.id)
@@ -191,6 +216,11 @@ export class ChangeBook {
       for (const c of written) put(c, c.after)
       throw error
     }
+    // Folders the change made go with it, unless something else is in them by now.
+    for (const folder of entry.folders || [])
+      try {
+        fs.rmdirSync(path.join(p.root, folder))
+      } catch {}
     this.forget(p.id, entry)
     return entry
   }

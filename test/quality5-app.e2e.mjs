@@ -278,3 +278,53 @@ desktop(
     assert.equal((await now(ctx)).status, 'stale', 'a width it was never checked at')
   },
 )
+// A page that starts with content, so its button is reached by scrolling.
+const far = (gap, result, script) =>
+  page(
+    '<p id="points">0포인트</p><div style="height:' +
+      gap +
+      'px">안내</div><button id="go">적립하기</button>' +
+      result +
+      '<div style="height:900px"></div><script>' +
+      add +
+      script +
+      '}</script>',
+    'button{position:static!important}',
+  )
+desktop(
+  'quality5 · a button below the fold is judged by both views, never by scrolling',
+  async (ctx) => {
+    const done = 'document.querySelector("#here").innerHTML="<h2 id=done>적립 완료</h2>"'
+    const condition = '적립하기를 누르면 적립 완료가 표시된다.'
+    await setup(ctx, far(900, '<div id="here"></div>', done), {
+      condition,
+      covers: [{ text: condition, assert: '1' }],
+    })
+    // The result was there all along and only scrolling shows it.
+    const dead = await verdict(ctx, far(900, '<h2 id="done">적립 완료</h2>', ''))
+    assert.notEqual(dead.status, 'verified')
+    // A notice on top of the page pushes everything down.
+    const top =
+      'document.querySelector("#points").insertAdjacentHTML("beforebegin","<h2 id=done>적립 완료</h2>")'
+    assert.equal((await verdict(ctx, far(900, '', top))).status, 'verified')
+  },
+)
+desktop('quality5 · two results of one action are each proved by their own number', async (ctx) => {
+  const cart = (count, sum) =>
+    page(
+      '<button>적립하기</button><p>수량 <output id="count">1</output></p><p>합계 <output id="sum">6,000원</output></p><script>' +
+        add +
+        `document.querySelector("#count").textContent="${count}";document.querySelector("#sum").textContent="${sum}"}</script>`,
+    )
+  const condition = '적립하기를 누르면 수량이 1 늘고 합계가 12,000원이 된다.'
+  await setup(ctx, cart(2, '12,000원'), {
+    condition,
+    expect: [1, 2],
+    covers: [
+      { text: '합계가 12,000원이 된다', assert: '1' },
+      { text: '적립하기를 누르면 수량이 1 늘고', assert: '2' },
+    ],
+  })
+  assert.notEqual((await verdict(ctx, cart(2, '9,000원'))).status, 'verified')
+  assert.notEqual((await verdict(ctx, cart(3, '12,000원'))).status, 'verified')
+})

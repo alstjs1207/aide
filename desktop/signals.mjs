@@ -3,7 +3,7 @@ import { hash, readText } from './analyze.mjs'
 import { secret, sourceFiles } from './discovery.mjs'
 import { canonical } from './planned.mjs'
 import { records, scripts } from './policies.mjs'
-import { scriptTree, walk } from './references.mjs'
+import { isCall, scriptTree, walk } from './references.mjs'
 
 // What happens when the user leaves the page and how long or how many something is are easy to
 // pass over: no button starts the first, and a sentence without its number reads as complete.
@@ -27,7 +27,6 @@ const wordsOf = (name) => {
 }
 const functions = /^(?:ArrowFunctionExpression|FunctionExpression|FunctionDeclaration|ObjectMethod)$/
 const textOf = (n) => (n?.type === 'StringLiteral' ? n.value : undefined)
-const isCall = (n) => /^(?:Optional)?CallExpression$/.test(n.type)
 const nameOf = (n) => n?.name ?? (n?.computed ? undefined : n?.property?.name) ?? n?.value
 
 // Every name a handler calls or sets, following one level of functions of the same file.

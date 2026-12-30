@@ -35,6 +35,42 @@ export async function playSteps(steps, options = {}, observe) {
       }),
     )
   }
+  // Scrolls to an element as far as a person can. What a box cuts off with overflow: hidden stays
+  // cut off, although scrollIntoView moves it. The answer puts everything back.
+  const bring = (el) => {
+    const places = []
+    for (let at = el.parentElement; at; at = at.parentElement)
+      places.push([at, at.scrollLeft, at.scrollTop])
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+    const fixed = (at, axis) => {
+      const own = getComputedStyle(at)[axis]
+      // The page takes over what its body says.
+      const page = at === document.documentElement && own === 'visible' && document.body
+      return (page ? getComputedStyle(page)[axis] : own) === 'hidden'
+    }
+    for (const [at, left, top] of places)
+      at.scrollTo({
+        left: fixed(at, 'overflowX') ? left : at.scrollLeft,
+        top: fixed(at, 'overflowY') ? top : at.scrollTop,
+        behavior: 'instant',
+      })
+    const there = places.map(([at]) => [at, at.scrollLeft, at.scrollTop])
+    return {
+      places,
+      there,
+      back: () => {
+        for (const [at, left, top] of places) at.scrollTo({ left, top, behavior: 'instant' })
+      },
+    }
+  }
+  // Whether scrolling makes it pressable. The page is left as it was.
+  const reachable = (el) => {
+    if (pressable(el)) return true
+    const { back } = bring(el)
+    const found = visible(el) && pressable(el)
+    back()
+    return found
+  }
   const label = (el) =>
     (el.getAttribute('aria-label') || el.innerText || el.id || el.localName)
       .trim()
@@ -98,14 +134,17 @@ export async function playSteps(steps, options = {}, observe) {
   }
   // Some pages attach their handlers only after decoding images. Wait for
   // visible busy indicators in both the independent probe and the canvas.
+  // One that never goes away, such as when a server is out of reach, is waited for only once.
+  const stuck = (globalThis.aideStuck ||= new Map())
   const settle = async () => {
     const loading = () =>
       [
         ...document.querySelectorAll(
           '#loading,[aria-busy=true],[role=status],[id$="-status"],[id$="-loading"]',
         ),
-      ].some(
+      ].filter(
         (el) =>
+          stuck.get(el) !== el.textContent &&
           el.getClientRects().length &&
           el.checkVisibility({ checkVisibilityCSS: true }) &&
           (el.matches('#loading,[aria-busy=true]') ||
@@ -113,7 +152,8 @@ export async function playSteps(steps, options = {}, observe) {
               el.textContent.trim(),
             )),
       )
-    for (let i = 0; i < 30 && loading(); i++) await wait(100)
+    for (let i = 0; i < 30 && loading().length; i++) await wait(100)
+    for (const el of loading()) stuck.set(el, el.textContent)
   }
   if (options.wait) await wait(180)
   await settle()
@@ -132,16 +172,43 @@ export async function playSteps(steps, options = {}, observe) {
         await wait(85)
       }
       if (!el) throw Error(step.label + ' 버튼을 찾지 못했어요.')
+      // The first scroll of a page leaves the view people start from. Results can show in both.
+      const scroll = () => {
+        const { places, there } = bring(el)
+        globalThis.aideViews = [...(globalThis.aideViews || []).slice(0, 1), places, there].slice(0, 3)
+      }
       if (!visible(el)) {
-        el.scrollIntoView({ block: 'center', behavior: 'instant' })
+        scroll()
         await wait(80)
         if (!visible(el) || !allowed(el) || control(el).label !== step.label)
           throw Error(step.label + ' 버튼이 보이지 않아요.')
       }
       // A curtain that is still fading out is not in the way for long.
-      for (let retry = 0; retry < 9 && !pressable(el); retry++) await wait(85)
+      // One below the fold of a panel or behind a fixed bar is reached by scrolling.
+      for (let retry = 0; retry < 12 && !pressable(el); retry++) {
+        if (retry === 2) scroll()
+        await wait(85)
+      }
       if (!pressable(el))
         throw Error(step.label + ' 버튼이 가려져 있거나 입력을 받지 않아 누를 수 없어요.')
+      if (options.find) {
+        // What scrolling alone brings in has to be there before the action.
+        const moving = () =>
+          document.getAnimations().some((a) => {
+            const { endTime } = a.effect?.getComputedTiming() || {}
+            return a.playState === 'running' && endTime < 1500
+          })
+        if (!globalThis.aideViews) return false
+        await wait(290)
+        for (let i = 0; i < 10 && moving(); i++) await wait(120)
+        await settle()
+        // A list that is fetched when it comes into view takes a moment longer.
+        for (let i = 0, was; i < 5 && was !== document.body.innerText; i++) {
+          was = document.body.innerText
+          await wait(400)
+        }
+        return true
+      }
       el.click()
       await wait(290)
       await settle()
@@ -231,7 +298,7 @@ export async function playSteps(steps, options = {}, observe) {
         ...control(el),
         group: el.id || el.classList[0] || label(el),
         // Below the fold nothing can be said before scrolling there.
-        ...(visible(el) && !pressable(el) && { blocked: true }),
+        ...(visible(el) && !reachable(el) && { blocked: true }),
       }))
   if (options.expected) {
     // A throttled frame, transition or lazy module can arrive after the input has been handled.

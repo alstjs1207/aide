@@ -3,7 +3,7 @@ import { hash, id, needsRecheck, readText, record, relocate } from './analyze.mj
 import { choiceBlocked, isOpen, openMismatches } from './mismatch-rules.mjs'
 import { recordImplementation, sourceRange } from './evidence.mjs'
 import { canonical, formerCanonical } from './planned.mjs'
-import { numbersIn } from './readings.mjs'
+import { signedIn } from './readings.mjs'
 import { secret } from './discovery.mjs'
 
 // A plan and its code disagree. Neither side becomes a completion condition
@@ -18,20 +18,30 @@ const clean = (value, max) =>
     .slice(0, max)
 // Takes the formatting away and nothing else. A mark between digits or inside a name belongs to
 // what the sentence says: 1~200, 3*4, MAP_KEY. Text in backticks is kept as written.
-const marker = /^\s*(?:[-*+>]|\d+[.)]|#{1,6})\s+/
+// "2026. 1. 15." is a date, not the 2026th line of a list.
+const marker = /^\s*(?:[-*+>]|\d{1,3}[.)](?!\s+\d{1,2}\.(?:\s|$))|#{1,6})\s+/
 const emphasis = [
   /(?<!\*)\*\*(?=\S)(.+?)(?<=\S)\*\*(?!\*)/g,
   // __init__ is a name, not a word in bold.
   /(?<![\p{L}\p{N}_])__(?=\S)(?![a-z_]+__)(.+?)(?<=\S)__(?![\p{N}_a-z])/giu,
-  /~~(?=\S)(.+?)(?<=\S)~~/g,
+  /(?<!\d)~~(?=\S)(.+?)(?<=\S)~~/g,
   /(?<![\p{L}\p{N}*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\p{N}*])/gu,
   /(?<![\p{L}\p{N}_])_(?=[^\s_])(.+?)(?<=[^\s_])_(?![\p{N}_a-z])/giu,
 ]
+const crossed = /(?<!\d)~~(?=\S)(?:(?!~~).)+~~/g
 export const plain = (line) => {
   const kept = []
   let text = line
     .replace(marker, '')
     .replace(/(`+)(.+?)\1/g, (_, ticks, code) => '\u0000' + (kept.push(code.trim()) - 1) + '\u0001')
+  // A line that is struck out as a whole is no longer planned, unless it is ticked off as done.
+  const struck = text.replace(crossed, '')
+  if (struck !== text && !/[\p{L}\p{N}]/u.test(struck)) return ''
+  // The same goes for a part of a line. Of a line that is done only a number is taken out.
+  const left = text.replace(crossed, (part) =>
+    /^\s*\[[xX]\]/.test(text) && !/\d/.test(part) ? part : ' ',
+  )
+  if (/[\p{L}\p{N}]/u.test(left.replace(/^\s*\[[ xX]\]/, ''))) text = left
   for (const mark of emphasis) text = text.replace(mark, '$1')
   // Half of a pair is left when a quote starts or ends inside it.
   text = text.replace(/(?<!\d)(?:\*\*|~~)|(?:\*\*|~~)(?!\d)|`/g, '')
@@ -40,7 +50,8 @@ export const plain = (line) => {
     .replace(/\s+/g, ' ')
     .trim()
 }
-export const sentences = (body) => body.split(/(?<=[.!?。])\s+/)
+export const sentences = (body) =>
+  body.split(/(?<=[!?。]|(?<!\d)\.)\s+|(?<=\d\.)(?<!\d\.\s?\d{1,2}\.)\s+(?!\d)/)
 
 // The model must cite text it was shown. Keep the whole sentence, so a later
 // analysis quoting another part of it still refers to the same decision.
@@ -95,10 +106,10 @@ export function sourcesFor(p, ranges, evidence) {
 // The condition a decision creates has to ask for what the plan says. A number the plan does
 // not have comes from the model, so the sentence of the plan is used in its place.
 function conditionFrom(doc, raw) {
-  const said = numbersIn([doc.planned, doc.given, doc.section].filter(Boolean).join('\n'))
+  const said = signedIn([doc.planned, doc.given, doc.section].filter(Boolean).join('\n'))
   const condition = clean(raw.condition, maxText.condition)
   const check = clean(raw.check, maxText.check)
-  if (numbersIn(condition).every((n) => said.includes(n))) return { condition, check }
+  if (signedIn(condition).every((n) => said.includes(n))) return { condition, check }
   const planned = clean(
     doc.planned.replace(/^\s*\||\|\s*$/g, '').replaceAll('|', '·'),
     maxText.condition,
@@ -271,7 +282,7 @@ function restoreSentences(p) {
       const { now, former } = sentencesOf(p, file)
       const doc = now.get(row.key) || former.get(row.key)
       if (!doc) continue
-      if (row === m && numbersIn(doc.planned).join() !== numbersIn(row.planned).join()) damaged.add(m)
+      if (row === m && signedIn(doc.planned).join() !== signedIn(row.planned).join()) damaged.add(m)
       row.planned = doc.planned
       row.key = keyFor(doc)
     }

@@ -596,6 +596,26 @@ export class Projects {
       links: [{ kind: 'condition', id: f.id }],
     })
   }
+  // Links the other conditions of an applied change to its files and checks all of them.
+  async checkApplied({ f, changes, checks, requested, earlier, signal }) {
+    if (!checks) return
+    const { p } = this
+    checks.push(...requested.added)
+    for (const c of checks) {
+      const v = p.features.find((x) => x.id === c.id)
+      if (!v || v === f || (!c.resolved && v.chatGroup !== f.chatGroup)) continue
+      v.files = [...new Set([...v.files, ...changes.map((c) => c.file)])]
+      if (unfinished(v)) advance(v, 'check')
+      record(p, v, c.resolved ? '함께 구현한 변경안 적용' : '같은 기획의 변경안 적용', {
+        files: changes.map((c) => c.file),
+      })
+    }
+    // The check results below list every condition of this change.
+    delete f.messages.at(-1).links
+    f.messages.at(-1).text = '검토한 변경안을 적용했어요.'
+    this.persist()
+    await runChecks(this, checks, signal, f.messages, true, requested.list, earlier)
+  }
   async ai(p, f, a, signal) {
     const provider = this.connections.provider
     const name = label(provider)
@@ -1094,10 +1114,15 @@ export class Projects {
           }),
           old = f.condition,
           before = [f.title, f.condition, f.check, f.plan, f.screen].join('\n')
+        // A plan that grew past the form by recorded decisions is kept whole.
+        obj.plan = String(a.plan ?? '').trim()
+        if (obj.plan.length > Math.max(maxText.plan, (f.plan || '').length))
+          throw Error('기획이 너무 길어 저장하지 않았어요. 내용을 줄여 주세요.')
         if (['verified', 'stale'].includes(f.status) && obj.status === 'check') obj.status = 'stale'
         f.links = f.links?.filter((x) => x.screen !== obj.screen) || []
         if (f.status !== obj.status || String(f.issues) !== String(obj.issues)) completed(f)
-        delete f.unplaced
+        // It stays without a screen until one is chosen for it.
+        if (a.unplaced !== true || obj.screen !== f.screen) delete f.unplaced
         Object.assign(f, obj)
         holdTest(f, old)
         // Moving a condition to another place does not change what its code has to do.
@@ -1206,12 +1231,19 @@ export class Projects {
         break
       }
       case 'record':
-        if (!trim(a.text)) throw Error('기록할 내용을 입력하세요.')
+        {
+          const said = String(a.text ?? '').trim()
+          if (!said) throw Error('기록할 내용을 입력하세요.')
+          const plan = [f.plan, said].filter(Boolean).join('\n')
+          // Nothing is stored in part: what does not fit stays in the box.
+          if (said.length > maxText.message || plan.length > maxText.planLog)
+            throw Error('기록이 너무 길어 저장하지 않았어요. 내용을 나누거나 줄여 주세요.')
+          f.plan = plan
+        }
         this.proposals.delete(f.id)
-        f.plan = [f.plan, trim(a.text)].filter(Boolean).join('\n')
         needsRecheck(f, { passOnly: true })
         if (f.status === 'plan' && !(p.demo && f === p.features[1])) advance(f, 'build')
-        activity(p, f, '기획에 결정을 저장했어요.', trim(a.text))
+        activity(p, f, '기획에 결정을 저장했어요.', trim(a.text, maxText.message))
         break
       case 'remove':
         if (builtInExample(p, f)) throw Error('기본 예제 조건은 제외할 수 없어요.')
@@ -1405,6 +1437,8 @@ export class Projects {
           changes,
           revisions,
           p.features.filter((v) => v !== f && checks?.some((c) => c.id === v.id)),
+          p.features.filter((v) => v.proof && v.files.some((k) => changes.some((c) => c.file === k))),
+          p.root,
         )
         try {
           applyChanges(p.root, changes)
@@ -1421,25 +1455,31 @@ export class Projects {
         const requested = applyRequested(p, this.requested.get(changes), changes, keep)
         const earlier = { changes, settled, pictures: this.drawings.get(changes) }
         this.changes.added(p.id, backup, requested.added)
-        await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용', signal)
-        if (checks) {
-          checks.push(...requested.added)
-          for (const c of checks) {
-            const v = p.features.find((x) => x.id === c.id)
-            if (!v || v === f || (!c.resolved && v.chatGroup !== f.chatGroup)) continue
-            v.files = [...new Set([...v.files, ...changes.map((c) => c.file)])]
-            if (unfinished(v)) advance(v, 'check')
-            record(this.p, v, c.resolved ? '함께 구현한 변경안 적용' : '같은 기획의 변경안 적용', {
-              files: changes.map((c) => c.file),
-            })
+        // The files are written by now. Whatever ends the check, the conditions and the undo have
+        // to say so.
+        try {
+          await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용', signal)
+          await this.checkApplied({ f, changes, checks, requested, earlier, signal })
+        } catch (error) {
+          try {
+            applyScan(p, await analyze(p.root))
+          } catch {
+            /* The conditions of this change are open already. */
           }
-          // The check results below list every condition of this change.
-          delete f.messages.at(-1).links
-          f.messages.at(-1).text = '검토한 변경안을 적용했어요.'
-          this.persist()
-          await runChecks(this, checks, signal, f.messages, true, requested.list, earlier)
+          for (const v of p.features)
+            if (v.status === 'verified' && v.files.some((k) => changes.some((c) => c.file === k)))
+              needsRecheck(v)
+          f.messages.push({
+            who: 'guide',
+            text:
+              '코드는 저장했지만 검사를 끝내지 못했어요. ' +
+              (signal?.aborted ? '요청을 중지했어요. ' : error.message + ' ') +
+              '다시 검증하거나 적용 전으로 되돌릴 수 있어요.',
+            links: [{ kind: 'condition', id: f.id }],
+          })
+        } finally {
+          this.changes.settle(p, backup)
         }
-        this.changes.settle(p, backup)
         break
       }
       case 'revert': {
@@ -1452,7 +1492,7 @@ export class Projects {
           entry.changes.find((c) => c.file === file)?.before !== null &&
           Object.hasOwn(p.scan.files, file)
         for (const state of entry.states) {
-          const f = p.features.find((x) => x.id === state.feature)
+          const f = [...p.features, ...(p.archived || [])].find((x) => x.id === state.feature)
           // The scan below ends whatever does not fit the restored files.
           if (f && !restoreState(f, state, exists)) needsRecheck(f)
         }

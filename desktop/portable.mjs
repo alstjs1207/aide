@@ -95,6 +95,17 @@ function restoreLinks(p, s, list) {
       f.links.push({ screen: s.id, box: selectionBox(v.box) ? v.box : null })
   }
 }
+// Pages someone added or renamed. The scan of another Mac does not know them.
+function restorePages(p, pages) {
+  for (const v of pages.slice(0, 200)) {
+    const title = text(v?.title, maxText.pageTitle)
+    if (!title || typeof v.url !== 'string') continue
+    const known = p.screens.find((s) => !s.scene && s.url === v.url)
+    if (known) known.title = title
+    else if (/^\/(?!\/)[^\\?#]{0,349}$/.test(v.url))
+      p.screens.push({ id: id(), title, url: v.url, kind: 'web', file: '', w: 1280, h: 760 })
+  }
+}
 function snapshot(p) {
   const screens = new Map(p.screens.map((s) => [s.id, s.url]))
   const features = [],
@@ -162,7 +173,10 @@ function snapshot(p) {
     .filter((s) => !listed(s))
     .flatMap((s) => {
       const linked = linkedTo(p, s)
-      return linked ? [{ url: s.url, linked }] : []
+      // A page the scan does not find, or finds under another name, exists only in this record.
+      const found = p.scan?.screens?.find((x) => x.url === s.url)
+      const named = found?.title === s.title ? undefined : s.title
+      return linked || named ? [{ url: s.url, title: named, linked }] : []
     })
   return {
     planning: {
@@ -235,7 +249,7 @@ const digestOf = (v) => (/^[a-f0-9]{20}$/.test(v) ? v : undefined)
 // The saved screens come back first, so every condition is where it was. Their pictures belong
 // to the Mac they were taken on; a local run fills them in when it reaches the same screen.
 function restoreScenes(p, scenes, features) {
-  for (const v of scenes.slice(0, 60)) {
+  for (const v of scenes.slice(0, 400)) {
     if (!text(v?.title, maxText.pageTitle) || !Array.isArray(v.features)) continue
     const base = v.url === undefined ? p.screens[0] : p.screens.find((s) => !s.scene && s.url === v.url)
     if (!base) continue
@@ -408,11 +422,13 @@ export function restorePortable(p) {
       list.push({ id: e.id, label: text(e.label, maxText.line), at: e.at, version: e.version })
       history.set(e.feature, list)
     }
+    if (Array.isArray(data.planning.linkedPages)) restorePages(p, data.planning.linkedPages)
     const left = Array.isArray(data.planning.excluded) ? data.planning.excluded : []
     const features = [...data.features, ...left].map((v) => {
       check(uuid.test(v.id) && !seen.has(v.id) && text(v.title) && text(v.condition))
       seen.add(v.id)
-      const s = p.screens.find((s) => s.url === v.url) || p.screens[0]
+      const placed = p.screens.find((s) => s.url === v.url)
+      const s = placed || p.screens[0]
       const status = states.slice(0, 7).includes(v.status) ? v.status : 'stale'
       const f = feature({
         title: text(v.title, maxText.title),
@@ -421,7 +437,7 @@ export function restorePortable(p) {
         files: v.files.filter((k) => safeName(k, true) && Object.hasOwn(p.scan.files, k)),
         status,
         screen: s.id,
-        plan: text(plans.get(v.id)?.plan, 32000),
+        plan: text(plans.get(v.id)?.plan, maxText.planLog),
         box: selectionBox(v.box) ? v.box : null,
       })
       f.id = v.id
@@ -429,7 +445,7 @@ export function restorePortable(p) {
       if (validWeights(v.weights)) f.effort = { weights: v.weights.slice() }
       if (typeof v.reviewKind === 'string' && Object.hasOwn(purposes, v.reviewKind))
         f.reviewKind = v.reviewKind
-      if (v.unplaced === true) f.unplaced = true
+      if (v.unplaced === true || (v.url !== undefined && !placed)) f.unplaced = true
       if (uuid.test(v.chatGroup)) f.chatGroup = v.chatGroup
       // Records written before 1.27 hold the events of one moment newest first.
       f.history = (history.get(v.id) || [])

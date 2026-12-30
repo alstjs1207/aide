@@ -2,7 +2,7 @@
 
 - [x] [품질 평가 5회차 개선](.aide/verification/quality-5-fixes.md)에서 P1 10건과 P2·P3, 문구를 고치고 반례별로 다시 확인했다. 배포는 하지 않았다.
 - [x] [5회차 개선 후 실제 AI 측정](.aide/verification/quality-5-measure.md)을 Claude Code로 1회 했다. 기준 기능 20개 중 16개를 완전히 찾았다. AI도 함께 바뀌어 개선만의 효과는 아니다.
-- [x] [측정에서 찾은 문제를 고치고 검수를 반복한다](.aide/verification/quality-5-rounds.md). 화면 주소, 되묻기, 쓰이지 않는 코드, 화면 배치, 중복.
+- [x] [측정에서 찾은 문제를 고치고 검수를 반복한다](.aide/verification/quality-5-rounds.md). 검수 5회 모두 결함이 나와 0건에는 이르지 못했고, 재현된 결함은 고쳤으며 남은 한계는 기록에 적었다.
 - [ ] 새 블라인드 그룹에서 세 번씩 측정하고 독립적으로 다시 채점한다. API만 있는 실제 프로젝트와 실제 사용자 확인도 남아 있다.
 
 - [x] [프로젝트 연결 해제와 자동 설정 알림](.aide/verification/project-disconnect-1.26.2.md)에서 원본과 기록을 보존하는 연결 해제를 추가하고 노란 진행 알림을 자동 설정 제목과 같은 중심선에 맞췄다.

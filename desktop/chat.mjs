@@ -16,7 +16,8 @@ import {
   doubts,
   isReadOnly,
 } from './automation.mjs'
-import { compareText } from './readings.mjs'
+import { widely } from './explore.mjs'
+import { compareText, movedAgainst, movedAsSaid, movement } from './readings.mjs'
 import { isBlocked } from './runtime.mjs'
 import { bundlePicture, inspectEarlier, inspectTests } from './checks.mjs'
 import { runOf } from './impact.mjs'
@@ -342,11 +343,13 @@ export async function runChecks(
       meta = await service.preview.probe(p, base, steps, signal, true)
     } catch (error) {
       // What nobody can press does not work, unless an API this Mac cannot reach is in the way.
+      if (isReadOnly(error)) return { undecided: doubts.readOnly }
       if (!isBlocked(error) || error.unavailable?.length) throw error
       return { f, pass: false, note: error.message, check: c, steps, example: null }
     }
     if (isReadOnly(meta)) return { undecided: doubts.readOnly }
     const same = (n) => n.key === t.key && n.label === t.label
+    const [first, seen] = [widely(meta.before), widely(meta)]
     // An accessible name that says something else than the text on the screen proves nothing.
     const hidden = (n) =>
       n.text !== undefined && compareText(t.label, n.text, f.title + '\n' + f.condition) !== 'same'
@@ -357,8 +360,8 @@ export async function runChecks(
       for (const k of gaps) blocked.add(k)
       return
     }
-    if (hits(meta) > 1 || (t.steps.length && (!meta.before || hits(meta.before)))) return
-    let target = meta.nodes.find(same)
+    if (hits(seen) > 1 || (t.steps.length && (!first || hits(first)))) return
+    let target = meta.nodes.find(same) || seen.nodes.find(same)
     let detail = ''
     if (!target && t.kind === 'visible') {
       // The same words with another number, read the way the automated check reads them.
@@ -368,11 +371,34 @@ export async function runChecks(
             n.key === t.key ? compareText(t.label, n.label, f.title + '\n' + f.condition) : 'other'
           return answer === 'other' ? [] : [{ n, answer }]
         })
-      const found = near(meta)
-      if (found.length === 1 && !near(meta.before).length) {
+      const found = near(seen)
+      const old = near(first)
+      // The text was there before the action with another number, so what counts is how it moved.
+      if (found.length === 1 && old.length) {
+        const now = found[0].n
+        const change = old.length === 1 && movement(old[0].n.label, now.label)
+        if (old.length === 1 && old[0].n.label !== now.label) {
+          const answer = change
+            ? movedAsSaid(t.key, change, f.title + '\n' + f.condition, now.label)
+            : 'number'
+          if (answer === 'number') return { undecided: doubts.number }
+          if (answer === 'same') target = now
+          detail = ' · 관찰 「' + old[0].n.label + '」 → 「' + now.label + '」'
+        }
+      }
+      if (found.length === 1 && !old.length) {
         if (found[0].answer === 'number') return { undecided: doubts.number }
         target = found[0].n
         detail = ' · 관찰 「' + target.label + '」'
+      }
+    }
+    // The right number does not stand for a rise when it was reached by going down.
+    if (target && t.kind === 'visible' && !detail) {
+      const from = (first?.nodes || []).filter((n) => n.key === t.key && movement(n.label, target.label))
+      const change = from.length === 1 && movement(from[0].label, target.label)
+      if (change && movedAgainst(change, f.title + '\n' + f.condition, target.label)) {
+        detail = ' · 관찰 「' + from[0].label + '」 → 「' + target.label + '」'
+        target = undefined
       }
     }
     if (target && hidden(target))
@@ -384,12 +410,19 @@ export async function runChecks(
           target.text +
           '’라고 보여요. 직접 확인해 주세요.',
       }
+    // Only the start of a long text is its label. The rest has to be what the analysis saw.
+    const recorded = page.pic?.nodes?.find(same)?.more
+    if (target?.more && target.more !== recorded)
+      return {
+        undecided:
+          '‘' + target.label + '’로 시작하는 긴 문구라 뒷부분을 확인하지 못했어요. 직접 확인해 주세요.',
+      }
     let pass = !!target
     const last = t.steps.at(-1)
     const match = (m, step) => m?.nodes?.find((n) => n.key === step.key && n.label === step.label)
     if (t.kind === 'toggle') {
       const initial = match(page.pic, t)
-      const middle = match(meta.before, last)
+      const middle = match(first, last)
       if (
         typeof initial?.pressed !== 'boolean' ||
         typeof middle?.pressed !== 'boolean' ||
@@ -397,7 +430,7 @@ export async function runChecks(
       )
         return
       pass =
-        initial.pressed !== middle.pressed && middle.pressed !== target.pressed && !match(meta, last)
+        initial.pressed !== middle.pressed && middle.pressed !== target.pressed && !match(seen, last)
       detail =
         ' · 눌림 상태 ' + [initial, middle, target].map((n) => (n.pressed ? '켬' : '끔')).join(' → ')
     }
@@ -406,12 +439,12 @@ export async function runChecks(
       if (
         !page.auto ||
         entry?.type !== 'click' ||
-        !match(meta.before, last) ||
-        match(meta.before, entry) ||
+        !match(first, last) ||
+        match(first, entry) ||
         !match(base.pic, t)
       )
         return
-      pass = target?.tag === 'h1' && !!match(meta, entry) && !match(meta, last)
+      pass = target?.tag === 'h1' && !!match(seen, entry) && !match(seen, last)
       detail = ' · ' + entry.label + ' 및 첫 화면 복귀'
     }
     if (pass && /왼쪽 상단|좌측 상단|좌상단/.test(f.condition))
