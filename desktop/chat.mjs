@@ -25,7 +25,7 @@ import { prepare } from './agent.mjs'
 import { collectRevisions } from './revisions.mjs'
 import { collectRequested } from './requested.mjs'
 import { leftNote, leftOver, provedByScreen, provedByUnits } from './covers.mjs'
-import { fitBox, inside, layoutFor, occupiedFor, visual } from './layout.mjs'
+import { fitBox, inside, layoutFor, nearFor, occupiedFor, sized, visual } from './layout.mjs'
 import { prototypeFor } from './prototype.mjs'
 
 const clean = (v, n = 800) => v?.trim().slice(0, n) || ''
@@ -38,7 +38,15 @@ const approval =
   /^(?:(?:이|해당|지금|그대로|검토한)\s*)?(?:(?:변경안|변경\s*사항|코드|수정안)(?:을|를)?\s*)?적용(?:하고\s*(?:실행\s*)?(?:검증|확인|테스트)(?:까지|도)?)?(?:해\s*(?:줘|주세요|줘요)?|하자|해주세요)?[.!]*$/u
 export const approves = (text) => approval.test(text.trim())
 
-function draftFor(p, s, prev, out, query) {
+// The place next to the element the answer or the user pointed at, or else the estimate.
+function placeFor(p, s, q, out, query, picked) {
+  const place = layoutFor(q, s, out.action === 'move' ? [] : occupiedFor(p, s), query)
+  if (place.layout?.anchor || !place.layout) return place
+  const found = nearFor(s, { ...out.layout, ...place.layout }, out.anchor, picked)
+  if (found) return { box: found.box, layout: { ...place.layout, near: found.near } }
+  return sized(out.layout) ? place : { ...place, guessed: true }
+}
+function draftFor(p, s, prev, out, query, picked) {
   const title = clean(out.title, 80) || prev?.title || clean(out.layout.label, 55) || clean(query, 55)
   const plan = clean(out.plan, 2000) || prev?.plan || ''
   const next = out.criteria
@@ -50,11 +58,13 @@ function draftFor(p, s, prev, out, query) {
       check: clean(c.check, maxText.check),
     }))
   const criteria = next.length ? next : prev?.criteria || []
-  const place = layoutFor(
-    { title, plan, layout: out.layout, status: 'build', condition: criteria[0]?.condition || title },
+  const place = placeFor(
+    p,
     s,
-    out.action === 'move' ? [] : occupiedFor(p, s),
+    { title, plan, layout: out.layout, status: 'build', condition: criteria[0]?.condition || title },
+    out,
     query,
+    picked,
   )
   if (out.collection && (!prev || ['propose', 'move'].includes(out.action))) {
     const selected = collectionsFor(p)[out.collection - 1]
@@ -69,7 +79,7 @@ function draftFor(p, s, prev, out, query) {
       width / s.pic.w,
       height / s.pic.h,
     ])
-    const { anchor, ...layout } = prev?.layout || place.layout
+    const { anchor, near, ...layout } = prev?.layout || place.layout
     return {
       ...(prev || { id: id(), title, plan, criteria }),
       box,
@@ -77,8 +87,10 @@ function draftFor(p, s, prev, out, query) {
     }
   }
   if (prev && out.action === 'move') {
-    const { anchor, collection, ...layout } = prev.layout
-    return { ...prev, box: place.box, layout }
+    const { anchor, collection, near, ...layout } = prev.layout
+    const { guessed, ...rest } = prev
+    if (place.layout.near) layout.near = place.layout.near
+    return { ...rest, box: place.box, layout, ...(place.guessed && { guessed: true }) }
   }
   if (prev && out.action !== 'propose')
     return {
@@ -105,7 +117,8 @@ function register(p, s, draft, add) {
       ...c,
       screen: s.id,
       plan: draft.plan,
-      box: rows.length ? null : draft.box,
+      // A place nobody named is not drawn as if the work belonged there.
+      box: rows.length || draft.guessed ? null : draft.box,
       status: 'build',
     })
     f.chatGroup = draft.id
@@ -699,7 +712,7 @@ export async function runChecks(
   }
 }
 
-export async function converse(service, p, f, s, out, query, selection, name, signal, add) {
+export async function converse(service, p, f, s, out, query, selection, name, signal, add, picked = []) {
   // Some model versions choose plan (draft) for an explicit request to save existing rules.
   const saveRequest =
     /기획(?:서|안)?에(?:도|다가)?\s*(?:(?:정보|내용|설명|규칙|수치|이걸|이거)(?:을|를)?\s*)?(?:넣어|반영해|추가해|기록해|저장해|남겨)\s*(?:줘|주세요|줘요)[.!]*$/u.test(
@@ -835,7 +848,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
         pictures: own(out.pictures),
       }
     }
-    const d = (s.chatDraft = draftFor(p, s, s.chatDraft, out, query))
+    const d = (s.chatDraft = draftFor(p, s, s.chatDraft, out, query, picked))
     if (action === 'propose') {
       d.criteria = []
       d.plan = ''
@@ -868,8 +881,11 @@ export async function converse(service, p, f, s, out, query, selection, name, si
   if (!created && action === 'plan') {
     p.focus = null
     s.messages = [...(s.messages || []), ...messages.slice(-2)]
-    s.chatDraft = draftFor(p, s, null, out, query)
-    if (inside(f.box)) s.chatDraft.box = f.box
+    s.chatDraft = draftFor(p, s, null, out, query, picked)
+    if (inside(f.box) && !s.chatDraft.layout.near) {
+      s.chatDraft.box = f.box
+      delete s.chatDraft.guessed
+    }
     return result
   }
   if (!created && ['design', 'move'].includes(action)) {
@@ -878,11 +894,13 @@ export async function converse(service, p, f, s, out, query, selection, name, si
       return result
     }
     service.proposals.delete(f.id)
-    const preset = draftFor(p, s, null, out, query)
+    const preset = draftFor(p, s, null, out, query, picked)
     if (!f.layout) f.layout = preset.layout
     if (!f.box || action === 'move') f.box = preset.box
     if (action === 'move') {
       delete f.layout.anchor
+      delete f.layout.near
+      if (preset.layout.near) f.layout.near = preset.layout.near
       if (preset.layout.collection) f.layout.collection = preset.layout.collection
       else delete f.layout.collection
     }
@@ -891,6 +909,18 @@ export async function converse(service, p, f, s, out, query, selection, name, si
   }
   if (action === 'implement') {
     service.closeProposal(f.id)
+    // A condition without a place takes the one this request points at.
+    if (!created && !f.box && visual(f)) {
+      const place = placeFor(
+        p,
+        s,
+        { ...f, layout: f.layout || { ...out.layout, label: out.layout.label || f.title } },
+        out,
+        query,
+        picked,
+      )
+      if (place.layout?.near) Object.assign(f, place)
+    }
     if (out.edits.length)
       try {
         const changes = prepare(p.root, out.edits)

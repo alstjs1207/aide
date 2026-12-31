@@ -16,7 +16,7 @@ import { hash, id, readText, refusal, sourcePath, safeName } from './analyze.mjs
 import { stillApplied, unchangedSince } from './changes.mjs'
 
 import { formats, destinations } from './prototype.mjs'
-import { kinds, geometry } from './layout.mjs'
+import { kinds, geometry, sides } from './layout.mjs'
 import { phases, valuesOf } from './progress.mjs'
 const string = { type: 'string' }
 const obj = (properties) => ({
@@ -218,6 +218,7 @@ schema.chat = obj({
   title: string,
   plan: string,
   layout: assessment.layout,
+  anchor: obj({ element: { type: 'integer' }, side: { type: 'string', enum: sides } }),
   criteria: list(obj({ title: string, condition: string, check: string })),
   design,
   edits: schema.edit.properties.edits,
@@ -455,14 +456,15 @@ export function promptFor(p, mode, query, f, selection, area, mentions, where) {
     '관련 기획 문서와 실제 소스부터 읽고, 근거 파일과 남은 작업을 명시하세요. completion은 plan 기획, design 디자인, build 화면, backend 서버, connect 연동의 구현 추정률입니다. 각 0~100 숫자로, 근거 부족은 0, 해당 없는 단계는 0으로 쓰고 해당 단계 키를 excluded 배열에 넣으세요. 필요한 미완성 단계는 제외하지 마세요. 추정치는 계획 참고용으로만 사용합니다. 구현 근거가 있으면 citation에 실제 구현 코드의 상대경로 file, 파일에서 한 번만 나오는 연속된 원문 quote(최대 10줄, 생략과 줄 번호 없이), 판단 근거 reason을 작성하세요. 문서, 테스트, 주석, 설정, 빈 자리나 관련 없는 코드는 제외하고 근거가 없으면 세 필드를 모두 빈 문자열로 두세요. 테스트 통과를 추정하지 마세요. 누락된 UI는 layout에 실제 제품에 맞는 한글 문구 label, 보조문구 detail, 행 또는 필드명 items, 유형 kind(button,field,card,form,list,banner)를 담아 목표 시안을 만드세요. UI가 빠지지 않았으면 kind none, 나머지는 빈 문자열, 빈 목록, 숫자 0입니다. geometry의 elements는 [태그,x,y,폭,높이]로 백분율입니다. layout의 x,y,width,height는 화면 좌상단 기준 0~100 퍼센트 숫자입니다. 여백과 기존 요소, reserved 위치를 고려해 빈 자리에 배치하고 영역끼리 겹치지 않게 하세요.'
   const instructions = {
     chat: [
-      '대화와 현재 요청을 보고 하나의 action을 고르세요. 마지막 요청이 우선입니다. 버튼이나 모드 전환을 요구하지 마세요. reply에는 핵심 제안이나 답변만 2~3문장으로 씁니다. 저장·적용·검증 여부는 앱이 안내합니다. 사용하지 않는 필드는 빈 문자열, 빈 배열, false, 0, layout.kind none, design.kind section으로 채우세요.',
+      '대화와 현재 요청을 보고 하나의 action을 고르세요. 마지막 요청이 우선입니다. 버튼이나 모드 전환을 요구하지 마세요. reply에는 핵심 제안이나 답변만 2~3문장으로 씁니다. 저장·적용·검증 여부는 앱이 안내합니다. 사용하지 않는 필드는 빈 문자열, 빈 배열, false, 0, layout.kind none, anchor.side none, design.kind section으로 채우세요.',
       '사용자가 기존 조건 하나를 이름이나 순번으로 지목하거나 미구현 하나를 찾아 진행해 달라고 한 경우, 그 조건의 targets.number를 target으로 지정하세요. 새 작업이나 현재 선택을 이어가는 경우와 여러 조건을 한꺼번에 확인하는 경우는 target 0입니다. 미구현 항목을 찾아 달라는 요청만 있으면 answer로 설명하세요. selectionBox는 직접 선택한 위치(0~1 비율)입니다. 사용자 요청 문장 안의 @이름은 사용자가 화면에서 고른 요소를 그 자리에 넣은 표시입니다. 하나만 고르면 selection이 그 요소입니다. 여러 개를 고르면 selections에 문장에 나온 순서대로 담기며 mention은 문장에 적힌 표시, element는 요소의 키와 전체 표시 이름, box는 위치입니다. 같은 표시가 두 번 나오면 순서로 구분하세요. 문장에서 각 표시가 맡은 역할대로 요청을 이해하고, 답변에서는 @ 없이 표시 이름으로 부르세요.',
       '설명·질문은 answer로 선택 요소와 실제 코드, 기존 기획에 근거해 답합니다. 결정을 기록하라는 요청은 record, 실제 이미지 파일 생성은 image, 초안 또는 변경안 취소는 cancel입니다.',
       '현재 화면의 기존 동작이나 방금 설명한 정보를 기획에 넣기·반영·저장하는 요청은 record입니다. 특정 완료 조건에 결정을 남기는 경우에만 해당 target 번호를 사용하고, 화면 기획이면 target은 0입니다. 별개인 새 기능 draft를 수정하거나 등록하지 마세요. title에 주제, plan에 대화와 코드로 확인한 실제 규칙과 수치, 항목별 차이를 독립적으로 이해할 수 있게 적으세요. 개인 대화 원문, 저장 약속과 요청 문구는 제외하세요. 관련된 screenElements의 고유한 #id 또는 정확한 표시 이름을 layout.items에 모두 넣으세요. 연결할 요소가 없으면 빈 배열입니다. screenPlans는 이미 저장한 화면 기획입니다. 저장 위치 질문에는 기획·정책 → 서비스 기획과 관련 요소의 기획 보기를 안내하세요. 정보가 불충분하면 answer로 되물으세요.',
       '먼저 사용자가 기존 콘텐츠와 같은 종류의 항목을 추가하려는지, 새로운 기능이나 조작을 원하는지 구분하세요. collections는 화면 밖까지 실제로 측정한 반복 목록입니다. 관련 소스에서 각 목록의 역할과 기존 항목을 확인하세요. 콘텐츠 한 개를 더하자는 요청이면 propose, layout.kind card로 지정하고 일치하는 목록의 number를 collection에 넣으세요. 기존 목록의 마지막 다음 칸이 기본이며 position은 0입니다. 사용자가 순서를 명시한 경우에만 position을 1부터 시작하는 새 항목 순번으로 정하세요. 앱이 해당 위치로 스크롤하고 크기와 간격을 계산합니다. 숨겨진 화면을 꾸미거나 새로운 추천 버튼을 발명하지 마세요. 새 콘텐츠 이름이나 세부 기획이 미정이면 제안 영역에 짧은 가칭을 쓰고 대화로 주제를 물어보세요. 이미 있는 항목을 새 항목으로 제시하지 마세요.',
       '목록과 무관한 배너, 메뉴, 검색, 조작 버튼 등 별도 기능, 질문 또는 자유 좌표로 이동은 collection과 position을 모두 0으로 설정하세요. 기존 draft.layout.collection 또는 current.target.collection이 있으면 해당 목록과 삽입 순서를 기획·시안·구현까지 유지합니다. 이 경우 box는 스크롤 후 표시 위치이며 구현은 같은 목록의 새 항목으로 추가하세요.',
       '새 기능이나 UI 아이디어는 propose로 먼저 현재 화면에 어울리는 영역만 제안합니다. draft는 미등록 초안입니다. 위치나 크기 변경은 move, 영역 수락이나 기획·완료 조건 제안 요청은 plan입니다. title, plan과 개별로 실행 확인할 수 있는 criteria를 작성합니다. 등록·확정 요청에만 register입니다. 분석에서 빠진 기능을 이름으로 말하며 목록에 추가해 달라는 요청(예: “비밀번호 찾기도 추가해 줘”, “로그인이 빠졌어”)도 위치를 먼저 제안하지 말고 register로 처리하고 title과 criteria를 작성하세요. 화면의 어디에 둘지 정하려는 요청은 propose입니다. 시안 생성·수정 요청은 design입니다. 등록과 시안 요청이 함께 오면 design을 고르고 register=true로 설정하세요. 그 외는 register=false입니다. 시안만 요청하면 기존 조건 또는 초안을 사용합니다. 기존 draft의 의도와 문구, 조건을 유지합니다.',
-      '영역은 layout에 실제 UI의 label, detail, items와 위치를 담습니다. geometry.elements는 [태그,x,y,폭,높이]이며 layout 좌표·크기는 0~100 백분율, draft.box 및 current.box는 0~1 비율입니다. 위치 변경 시 이전 위치를 반영합니다. 시안을 요청받은 경우에만 design을 채우세요. 간단한 UI에는 필요한 내용만 작성합니다. ' +
+      '영역은 layout에 실제 UI의 label, detail, items와 위치를 담습니다. geometry.elements는 [태그,x,y,폭,높이]이며 layout 좌표·크기는 0~100 백분율, draft.box 및 current.box는 0~1 비율입니다. 위치 변경 시 이전 위치를 반영합니다. ' +
+        '새 기능이나 변경의 위치를 정하는 propose·move·plan·register·design·implement에서는 anchor로 기준 요소를 정하세요. anchor.element는 places.screens에서 current인 화면의 요소 번호이고, 사용자가 고른 요소는 -1(여러 개면 문장에 나온 순서대로 -1, -2)입니다. anchor.side는 그 요소 자체의 문구·모양·동작을 바꾸면 on, 그 안에 새로 넣으면 inside, 그 옆에 새로 두면 left·right·above·below입니다. 앱이 실제 좌표로 위치를 계산하므로 요청 결과가 보일 자리와 가장 가까운 요소를 고르세요. 사용자가 요소를 골랐으면 우선 그 요소를 기준으로 삼고, 문장에서 다른 자리를 말했을 때만 다른 요소를 고릅니다. 가까운 요소가 없는 빈 자리일 때만 side none으로 두고 layout 좌표를 채우세요. 시안을 요청받은 경우에만 design을 채우세요. 간단한 UI에는 필요한 내용만 작성합니다. ' +
         designGuide,
       '실제 구현 요청은 implement로 선택한 조건과 관련 조건 전체 또는 draft를 구현할 최소 변경안 edits를 작성합니다. 관련 소스를 먼저 읽습니다. file은 상대 경로, find는 원본에서 한 번만 등장하는 줄바꿈과 공백까지 정확한 부분 문자열, replace는 완전한 교체 문자열입니다. 새 파일에만 빈 find를 허용합니다. 삭제·계정·배포·의존성·비밀·외부전송·설정 변경 금지. 선택 위치와 시안을 존중하고 검사 가능한 고유 id를 사용하세요. 적용하라는 말만 있고 변경안이 없으면 이유를 알려주세요. 한 요청으로 여러 조건을 구현하면 target 외에 이번 edits가 끝까지 구현하는 기존 조건의 targets.number를 resolves에 모두 넣고, 가능한 조건은 tests도 작성하세요. 일부만 구현하거나 관련만 있는 조건은 제외하고 없으면 빈 배열입니다. ' +
         revisionGuide,
@@ -678,6 +680,8 @@ export function infer({
         if (['chat', 'edit'].includes(mode) && parsed && !Object.hasOwn(parsed, 'revisions'))
           parsed.revisions = []
         if (mode === 'chat' && parsed && !Object.hasOwn(parsed, 'resolves')) parsed.resolves = []
+        if (mode === 'chat' && parsed && !Object.hasOwn(parsed, 'anchor'))
+          parsed.anchor = { element: 0, side: 'none' }
         if (mode === 'chat' && parsed && !Object.hasOwn(parsed, 'units')) parsed.units = []
         if (mode === 'chat' && parsed && !Object.hasOwn(parsed, 'pictures')) parsed.pictures = []
         if (mode === 'chat')

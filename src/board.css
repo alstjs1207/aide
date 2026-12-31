@@ -421,6 +421,15 @@
   outline-color: var(--new-line);
   box-shadow: 0 0 0 2px #ffffffb8;
 }
+.highlight.outcomeMark {
+  background: transparent;
+  outline: 2px solid var(--new-line);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffffb8;
+}
+.outcomeState {
+  color: var(--new-ink);
+}
 .suggestion {
   position: absolute;
   text-align: center;

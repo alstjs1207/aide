@@ -102,6 +102,20 @@ export function advance(f, next) {
   }
   f.status = next
 }
+// The code of the screen has been written, so its mock-up is over. What is left on the server or
+// in the connection stays open, and nothing here counts as checked.
+export function screenMade(f) {
+  const made = phases.slice(0, 3)
+  f.issues = (f.issues || []).filter((k) => !made.includes(k))
+  if (validValues(f.effort?.values))
+    f.effort = { ...f.effort, values: f.effort.values.map((v, i) => (i < 3 ? full : v)) }
+  if (!unbuilt(f)) return
+  const values = f.effort?.values
+  const left = validValues(values)
+    ? phases.find((_, i) => values[i] < full && weightsOf(f)[i] > 0)
+    : undefined
+  f.status = left || f.issues.shift() || 'check'
+}
 export function reviewed(f, estimate) {
   const next = { ...f, status: 'check' }
   saveEffort(next, {

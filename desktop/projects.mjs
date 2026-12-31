@@ -48,6 +48,7 @@ import { addMismatch, mergeMismatches, resolveMismatch, syncMismatches } from '.
 import { planLines } from './compare.mjs'
 import { demoProject, decide, installRetry, demoCheck } from './demo.mjs'
 import { approves, converse, runChecks } from './chat.mjs'
+import { boxesOf, differences, outcomeOf } from './outcome.mjs'
 import { documentList, readPlaces, withoutMarks } from './places.mjs'
 import { applyChanges, prepare, infer } from './agent.mjs'
 import {
@@ -78,6 +79,7 @@ import {
   weightsOf,
   score,
   screenLeft,
+  screenMade,
   unfinished,
 } from './progress.mjs'
 import {
@@ -95,6 +97,7 @@ import {
   occupiedFor,
   inside,
   reconcileControl,
+  replaceGuesses,
   visual,
   renderedBox,
 } from './layout.mjs'
@@ -240,6 +243,7 @@ export class Projects {
     this.revisions = new WeakMap()
     this.requested = new WeakMap()
     this.drawings = new WeakMap()
+    this.outcomes = new WeakMap()
     this.renderRevisions = new WeakMap()
   }
   file(key) {
@@ -265,10 +269,48 @@ export class Projects {
       // Two records of one folder have to be told apart, so each comes with when it was left.
       disconnected: this.all.disconnected || [],
       report: reportFor(this.p),
-      example: verifiedExample(this.p),
+      example: this.shownScene(),
+      made: this.madeView(),
       applied: this.changes.latest(this.p.id),
       ...this.review(this.p.focus),
     }
+  }
+  // The screen a change was applied to, for as long as the code is what the change left.
+  madeScene() {
+    const f = this.p.features.find((x) => x.id === this.p.focus)
+    const scan = this.p.scan
+    if (!f?.made || f.screen !== this.p.selected || f.made.screen !== f.screen) return null
+    if (!this.renderRevisions.has(scan)) this.renderRevisions.set(scan, projectRevision(this.p))
+    return f.made.revision === this.renderRevisions.get(scan) ? f.made : null
+  }
+  madeView() {
+    const made = this.madeScene()
+    return made && { screen: made.screen, boxes: made.boxes, pressed: made.pressed }
+  }
+  // The scene to show in place of the page: a proven one, or the state the new part shows in.
+  shownScene() {
+    const proven = verifiedExample(this.p)
+    const made = !proven && this.madeScene()
+    const page = made && this.p.screens.find((s) => s.id === made.screen)
+    if (!made?.pic || !page?.pic || page.error || page.outdated) return proven
+    return { ...page, pic: made.pic, steps: made.steps, example: this.p.focus, made: true }
+  }
+  // The page with a proposal on it, made once for a proposal and the files around it.
+  outcome(key, diffKey) {
+    const { p } = this
+    const f = p.features.find((x) => x.id === key)
+    const changes = this.proposals.get(key)
+    if (!f || !changes || (diffKey !== undefined && this.review(key).diffKey !== diffKey)) return null
+    const known = this.outcomes.get(changes)
+    if (known?.scan === p.scan && known.screen === f.screen) return known.made
+    const made = outcomeOf(p, f, changes, {
+      preview: this.preview,
+      checks: [...(this.chatChecks.get(changes) || []), ...(this.requested.get(changes) || [])],
+    })
+    // A failure is told to whoever asks. Without a reader it must not end the app.
+    made.catch(() => {})
+    this.outcomes.set(changes, { scan: p.scan, screen: f.screen, made })
+    return made
   }
   // The wording a proposal was made for, kept from the first time it is seen.
   conditionOf(key, changes) {
@@ -474,6 +516,7 @@ export class Projects {
             !p.codeOnly &&
             (p.automation.revision !== projectRevision(p) || p.features.some((f) => f.recheck))) ||
           p.screens.some((s) => s.outdated && !s.error))
+      replaceGuesses(p)
       for (const f of p.features) {
         if (f.planSources && f.layout && visual(f) && !f.prototype)
           f.prototype = prototypeFor({
@@ -585,6 +628,7 @@ export class Projects {
     } finally {
       this.progress = progress
     }
+    if (this.chatChecks.has(changes)) screenMade(f)
     const control = reconcileControl(f, s, before)
     let evidence = knownBefore ? observedControl(p, f, s, control) : undefined
     if (
@@ -651,6 +695,7 @@ export class Projects {
       if (!v || v === f || (!c.resolved && v.chatGroup !== f.chatGroup)) continue
       v.files = [...new Set([...v.files, ...changes.map((c) => c.file)])]
       if (unfinished(v)) advance(v, 'check')
+      screenMade(v)
       record(p, v, c.resolved ? '함께 구현한 변경안 적용' : '같은 기획의 변경안 적용', {
         files: changes.map((c) => c.file),
       })
@@ -660,6 +705,39 @@ export class Projects {
     f.messages.at(-1).text = '검토한 변경안을 적용했어요.'
     this.persist()
     await runChecks(this, checks, signal, f.messages, true, requested.list, earlier)
+  }
+  // Moves the planned area to what the change made. The place is part of what a result was
+  // recorded for, so it moves before the checks and never under evidence that still counts.
+  placeApplied(f, before) {
+    const page = this.p.screens.find((s) => s.id === f.screen)
+    if (!before?.nodes || !page?.pic || page.error || page.outdated || renderedBox(f, page.pic)) return
+    if (f.implementation && !f.implementation.expired) return
+    const [box] = boxesOf(differences(before.nodes, page.pic.nodes), page.pic)
+    if (box) f.box = box
+  }
+  // Shows the screen the change made, with what is new on it.
+  async settleScene(f, before, changes, checks, signal) {
+    const { p } = this
+    const page = p.screens.find((s) => s.id === f.screen)
+    if (!page?.pic || page.error || page.outdated || !p.features.includes(f)) return
+    const seen = boxesOf(differences(before?.nodes, page.pic.nodes), page.pic)
+    // Something that opens only after a press is shown in that state. The files are already
+    // written, so the page before the change is the one that is made again from memory.
+    const outcome =
+      !seen.length && before?.nodes && this.preview?.probe
+        ? await outcomeOf(p, f, changes, { preview: this.preview, checks, applied: true, signal }).catch(
+            () => null,
+          )
+        : null
+    if (signal?.aborted) return
+    const opened = outcome?.pressed.length && outcome.boxes.length ? outcome : null
+    const boxes = opened ? opened.boxes : before?.nodes ? seen : []
+    f.made = {
+      screen: page.id,
+      revision: projectRevision(p),
+      boxes,
+      ...(opened && { pic: opened.pic, steps: opened.steps, pressed: opened.pressed }),
+    }
   }
   async ai(p, f, a, signal) {
     const provider = this.connections.provider
@@ -737,8 +815,21 @@ export class Projects {
       Object.assign(out, { reply: text, places })
       for (const key of ['title', 'plan', 'reason']) if (out[key]) out[key] = withoutMarks(out[key])
     }
+    const picks = (many ? boxes : selectionBox(a.area) ? [a.area] : []).map((box) => ({ box }))
     if (mode === 'chat')
-      return converse(this, p, f, row(p.screens, p.selected), out, query, selection, name, signal, add)
+      return converse(
+        this,
+        p,
+        f,
+        row(p.screens, p.selected),
+        out,
+        query,
+        selection,
+        name,
+        signal,
+        add,
+        picks,
+      )
     if (mode === 'prototype') {
       const updated = designData(out.design)
       if (!updated) throw Error('수정된 시안의 내용을 확인할 수 없어요.')
@@ -1451,6 +1542,8 @@ export class Projects {
           this.persist()
           throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
         }
+        const view = p.screens.find((s) => s.id === f.screen)
+        const shown = view?.outdated || view?.error ? null : view?.pic
         this.progress('검토한 코드를 저장하고 있어요')
         const settled = new Set(p.features.filter((v) => v.status === 'verified').map((v) => v.id))
         const backup = this.changes.remember(
@@ -1481,7 +1574,9 @@ export class Projects {
         // to say so.
         try {
           await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용', signal)
+          this.placeApplied(f, shown)
           await this.checkApplied({ f, changes, checks, requested, earlier, signal })
+          await this.settleScene(f, shown, changes, checks, signal)
         } catch (error) {
           try {
             applyScan(p, await analyze(p.root))

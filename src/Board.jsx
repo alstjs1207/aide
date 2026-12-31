@@ -28,7 +28,7 @@ import { Prototype, canPreview, destinationSelection } from './Prototype'
 import { Sketch } from './Layout'
 import { WorkArea } from './Work'
 import { Surface } from './Surface'
-import { fitBox, visual, renderedBox, navPosition } from '../desktop/layout.mjs'
+import { fitBox, visual, renderedBox, navPosition, changesInPlace } from '../desktop/layout.mjs'
 // Nothing here runs by itself later, so it does not say that it waits.
 const missing = (p, page) =>
   p.demo && page.kind !== 'html' ? '이 경로의 예제 화면이 없어요.' : '현재 화면을 불러오지 않았어요.'
@@ -265,8 +265,15 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     busy,
     drafts,
     draftKey,
+    outcome,
+    made,
   } = useDesk()
-  if (active && example?.id === page.id && tab !== 'image') page = example
+  // With a proposal open the goal is the page its code makes, not an area drawn over the old one.
+  const pending =
+    active && kind === 'goal' && tab !== 'image' && f?.screen === page.id && outcome ? outcome : null
+  const scene = pending?.scene
+  if (scene) page = { ...page, pic: scene.pic, steps: scene.steps, draft: pending.key, outdated: false }
+  else if (active && example?.id === page.id && tab !== 'image') page = example
   const proposed =
     active &&
     tab === 'image' &&
@@ -282,6 +289,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
   const goal = kind === 'goal'
   const preview =
     active &&
+    !scene &&
     goal &&
     tab !== 'image' &&
     selection?.prototype &&
@@ -293,9 +301,12 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
   const selectedLayout = selection?.collectionId && feats.find((q) => q.id === selection.collectionId)
   const keepDraft = selection?.collectionId && selection.collectionId === page.chatDraft?.id
   const draft =
-    active && goal && (!f || keepDraft) && !selectedLayout && tab !== 'image' ? page.chatDraft : null
+    active && goal && !scene && (!f || keepDraft) && !selectedLayout && tab !== 'image'
+      ? page.chatDraft
+      : null
   const item =
     active &&
+    !scene &&
     goal &&
     pic &&
     tab !== 'image' &&
@@ -304,7 +315,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
   const measured = collection && geometry?.item === JSON.stringify(collection) && geometry.collection
   const placed = measured && (collection.manual ? item.box : measured)
   const slots =
-    goal && pic && !collection
+    goal && pic && !collection && !scene
       ? feats.flatMap((q) => {
           if (!visual(q) || !q.layout?.anchor || renderedBox(q, pic)) return []
           const slot = navPosition(pic, '', q.layout.label, q.layout.anchor)
@@ -374,7 +385,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     // ones picked before it.
     const add = (e.shiftKey || e.metaKey || e.ctrlKey) && !(target && collection) && tab !== 'image'
     inspectArea(
-      { ...area, featureId: feature?.id || match?.id, frameKind: kind },
+      { ...area, featureId: scene ? f.id : feature?.id || match?.id, frameKind: kind },
       add ? 'chat' : undefined,
     )
   }
@@ -430,20 +441,48 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
           key: 'p' + n,
         }))
       : []
-  const conditions = goal
-    ? feats.flatMap((q) => {
-        if (!q.box || (preview && !q.layout?.anchor)) return []
-        if (collection ? q.id !== item.id || !placed : q.layout?.collection) return []
-        const blank = !pic || (visual(q) && !renderedBox(q, pic))
-        const slot = blank && q.layout?.anchor
-        const box = collection
-          ? placed
-          : slot
-            ? geometry?.boxes[slots.findIndex((s) => s.id === q.id)]
-            : movedBox(q)
-        return box ? { rank: 1, box, q, blank, slot, key: q.id } : []
-      })
-    : []
+  const conditions =
+    goal && !scene
+      ? feats.flatMap((q) => {
+          if (!q.box || (preview && !q.layout?.anchor)) return []
+          if (collection ? q.id !== item.id || !placed : q.layout?.collection) return []
+          const blank = !pic || (visual(q) && !changesInPlace(q) && !renderedBox(q, pic))
+          const slot = blank && q.layout?.anchor
+          const box = collection
+            ? placed
+            : slot
+              ? geometry?.boxes[slots.findIndex((s) => s.id === q.id)]
+              : movedBox(q)
+          return box ? { rank: 1, box, q, blank, slot, key: q.id } : []
+        })
+      : []
+  // Where the change shows: in the page a proposal makes, or in the one it was applied to.
+  const changedAt = scene
+    ? scene.boxes
+    : made &&
+        active &&
+        made.screen === page.id &&
+        !page.outdated &&
+        tab !== 'image' &&
+        !!page.made === !!made.pressed
+      ? made.boxes
+      : []
+  const pressed = scene?.pressed || (page.made && made?.pressed) || []
+  const opened = pressed.length ? ' · ‘' + pressed.join(' → ') + '’ 누른 상태' : ''
+  const status = scene
+    ? {
+        text: '변경안 적용 화면' + (scene.boxes.length ? opened : ' · 달라진 요소를 찾지 못함'),
+        title:
+          '아직 저장하지 않은 변경안의 코드를 실행한 화면이에요.' +
+          (scene.boxes.length
+            ? ''
+            : ' 다른 조작을 해야 보이거나 색처럼 요소로 구분되지 않는 변경일 수 있어요.'),
+      }
+    : pending?.error
+      ? { text: '변경안 화면을 그리지 못함', title: pending.error }
+      : pending
+        ? { text: '변경안 화면 그리는 중' }
+        : null
   const layers = [
     ...stacked([...areas, ...parts, ...conditions.filter((v) => !v.blank)]),
     ...conditions.filter((v) => v.blank),
@@ -468,7 +507,13 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
           <PanelTop size={13} />
           <Name>{named}</Name>
         </button>
-        {kind === 'current' ? (
+        {status ? (
+          <small className="outcomeState" role="status" title={status.title}>
+            {status.text}
+          </small>
+        ) : page.made ? (
+          <small>{'구현한 화면' + opened}</small>
+        ) : kind === 'current' ? (
           <small>{page.example ? '검증한 장면' : '현재 화면'}</small>
         ) : active && useCompare ? (
           <small>목표 시안</small>
@@ -481,7 +526,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
       <div
         className={'picture ' + (!pic ? 'nopicture' : '')}
         ref={holder}
-        title={pic ? '코드 실행 · ' + stamp(pic.at) : undefined}
+        title={pic ? (scene ? '변경안 실행 · ' : '코드 실행 · ') + stamp(pic.at) : undefined}
       >
         {pic ? (
           <Surface page={page} slots={slots} collection={collection} onGeometry={setGeometry} />
@@ -543,9 +588,14 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
             </button>
           )
         })}
-        {active && pic && !collection && !preview && !draft && tab !== 'image' && tool === 'pointer' && (
-          <ReviewMarkers page={page} />
-        )}
+        {active &&
+          !scene &&
+          pic &&
+          !collection &&
+          !preview &&
+          !draft &&
+          tab !== 'image' &&
+          tool === 'pointer' && <ReviewMarkers page={page} />}
         {draft &&
           (!collection || placed) &&
           (draft.prototype && selection?.prototype === draft.id ? (
@@ -560,6 +610,8 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
             key={current.id}
           />
         )}
+        {!selected &&
+          changedAt.map((box, n) => <div className="highlight outcomeMark" style={pos(box)} key={n} />)}
         {selected && (
           <div
             key={selection.located}
@@ -621,11 +673,18 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
         )}
       </div>
       {selected && tool === 'pointer' && <AreaMenu {...{ left, top, w, h, W, H }} />}
-      {!selected && active && goal && !preview && current?.box && current.status === 'plan' && pic && (
-        <div className="suggestion" style={{ top: current.box[1] * h - 20 }}>
-          목표 시안
-        </div>
-      )}
+      {!selected &&
+        active &&
+        goal &&
+        !scene &&
+        !preview &&
+        current?.box &&
+        current.status === 'plan' &&
+        pic && (
+          <div className="suggestion" style={{ top: current.box[1] * h - 20 }}>
+            목표 시안
+          </div>
+        )}
     </div>
   )
 }

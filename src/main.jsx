@@ -406,6 +406,8 @@ function App() {
   const [studio, setStudio] = useState(null)
   // The place a link in an answer opened last. Each view takes the one meant for it once.
   const [spot, setSpot] = useState(null)
+  // The page with the open proposal on it, drawn from its code.
+  const [outcome, setOutcome] = useState(null)
   const active = connections.provider
   const auth = {
     ...connections.accounts[active],
@@ -430,6 +432,20 @@ function App() {
     [p?.id, p?.origin, !!p?.originDown, !!p?.offline, data.renderRevision],
   )
   useLayoutEffect(() => () => canvasCache.clear(), [canvasCache])
+  const proposed = data.fileChanges && data.diffKey
+  useEffect(() => {
+    if (!proposed) return setOutcome(null)
+    let current = true
+    setOutcome({ key: proposed, feature: p.focus })
+    api
+      .request('outcome', { project: p.id, feature: p.focus, diffKey: proposed })
+      .then(({ scene, error }) => {
+        if (current) setOutcome({ key: proposed, feature: p.focus, scene, error })
+      })
+    return () => {
+      current = false
+    }
+  }, [p?.id, p?.focus, proposed, data.renderRevision])
   function notify(message) {
     clearTimeout(timer.current)
     toast(message)
@@ -1044,6 +1060,7 @@ function App() {
     notify,
     refresh,
     connect,
+    outcome: outcome?.key === proposed && outcome?.feature === p.focus ? outcome : null,
     selection,
     setSelection,
     tool,

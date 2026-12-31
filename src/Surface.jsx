@@ -91,6 +91,7 @@ async function renderScene(p, page, placement, item, cache, signal) {
     project: p.id,
     screen: page.id,
     example: page.example,
+    draft: page.draft,
     slots: JSON.parse(placement),
     collection: JSON.parse(item),
   }

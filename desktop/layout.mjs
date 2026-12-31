@@ -100,6 +100,66 @@ export function navPosition(pic, text, label, anchor) {
   }
   return matches.length === 1 ? matches[0] : undefined
 }
+// Where the work goes, from the real rectangle of an element on the page instead of an estimate.
+export const sides = ['none', 'on', 'inside', 'left', 'right', 'above', 'below']
+export const sized = (v) =>
+  [v?.x, v?.y, v?.width, v?.height].every(Number.isFinite) && v.width >= 9 && v.height >= 4
+export function besides(box, side, layout, pic) {
+  if (side === 'on') return box
+  const [x, y, w, h] = box
+  const button = layout.kind === 'button'
+  const compact = button || layout.kind === 'field'
+  const gapX = 8 / pic.w,
+    gapY = 8 / pic.h
+  // A label of this many letters at the size buttons usually have.
+  const text = (String(layout.label || '').length * 13 + 36) / pic.w
+  const wide = sized(layout) ? layout.width / 100 : compact ? (button ? text : 0.24) : 0.28
+  const tall = sized(layout) ? layout.height / 100 : compact ? 38 / pic.h : 0.18
+  const inside = side === 'inside'
+  const width = Math.min(button ? text : wide, inside ? w : 0.97)
+  const height = Math.min(compact && !inside && h < 72 / pic.h ? h : tall, inside ? h : 0.94)
+  const spots = {
+    inside: [x + w - width, y + h - height],
+    left: [x - gapX - width, y + (compact ? (h - height) / 2 : 0)],
+    right: [x + w + gapX, y + (compact ? (h - height) / 2 : 0)],
+    above: [x, y - gapY - height],
+    below: [x, y + h + gapY],
+  }
+  const fits = ([a, b]) => a >= 0 && b >= 0 && a + width <= 1 && b + height <= 1
+  const opposite = { left: 'right', right: 'left', above: 'below', below: 'above' }[side]
+  const [a, b] = [spots[side], spots[opposite], spots.below, spots.above].find((v) => v && fits(v)) || [
+    clip(spots[side][0], 0, 1 - width),
+    clip(spots[side][1], 0, 1 - height),
+  ]
+  return [a, b, width, height].map((n) => Math.round(n * 10000) / 10000)
+}
+// `anchor.element` is a number of the page's elements. -1, -2 … are the ones the user picked.
+// What was picked stands for the place when the answer names neither an element nor a position.
+export function nearFor(page, layout, anchor, picked = []) {
+  const pic = page?.pic
+  if (!pic?.nodes?.length) return
+  const { element = 0, side = 'none' } = anchor || {}
+  const node = element > 0 ? pic.nodes[element - 1] : undefined
+  const chosen = element < 0 ? picked[-1 - element] : undefined
+  const named = side !== 'none' && (node || chosen)
+  const at = named || (!sized(layout) && picked[0])
+  if (!at) return
+  const source = at === node ? at.box.map((v, i) => v / (i % 2 ? pic.h : pic.w)) : at.box
+  if (!selectionBox(source)) return
+  const how = named ? side : 'on'
+  const hit =
+    node && at === node
+      ? node
+      : pic.nodes.find((n) =>
+          n.box.every((v, i) => Math.abs(v / (i % 2 ? pic.h : pic.w) - source[i]) < 0.0015),
+        )
+  return {
+    box: besides(source, how, layout, pic),
+    near: { side: how, ...(hit && { key: hit.key, label: hit.label, tag: hit.tag }) },
+  }
+}
+// A change of something that is on the page already is outlined there. Nothing is drawn over it.
+export const changesInPlace = (q) => q.layout?.near?.side === 'on'
 export function visibleControl(pic, layout) {
   const matches = pic?.nodes?.filter(
     (n) =>
@@ -233,4 +293,36 @@ export function reconcileControl(f, page, before) {
   if (f.status === 'build') f.status = f.issues.shift() || 'check'
   // Keep both the actual work estimate and the proof record unchanged.
   return box
+}
+
+// Until 1.28 a condition made in the chat without a position was drawn on a fixed area of the page.
+// The element its request pointed at is the real place. Without one there is no place to draw.
+export function replaceGuesses(p) {
+  const fixed = [
+    [0.14, 0.65, 0.72, 0.21],
+    [0.08, 0.65, 0.84, 0.21],
+    [0.14, 0.65, 0.72, 0.09],
+    [0.08, 0.65, 0.84, 0.09],
+  ].map(String)
+  for (const f of p.features) {
+    if (!f.chatGroup || !f.layout || !visual(f) || !fixed.includes(String(f.box))) continue
+    // Moving the place would end a result or a reviewed place in the code that still counts.
+    if (f.layout.anchor || f.layout.near || f.layout.collection || f.proof || f.implementation) continue
+    const pic = p.screens.find((s) => s.id === f.screen)?.pic
+    if (!pic?.nodes?.length) continue
+    const picked = f.messages?.findLast((m) => m.who === 'user' && m.selection)?.selection
+    const nodes = pic.nodes.filter((n) => [n.key, n.label].filter(Boolean).join(' ') === picked)
+    // Neighbours of one name, such as a button and its icon, are one place: the larger is meant.
+    const spread = (i, size) =>
+      Math.max(...nodes.map((n) => n.box[i] + n.box[i + 2])) - Math.min(...nodes.map((n) => n.box[i])) <=
+      size
+    if (!nodes.length || (nodes.length > 1 && !(spread(0, pic.w * 0.2) && spread(1, pic.h * 0.1)))) {
+      f.box = null
+      continue
+    }
+    nodes.sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])
+    const [{ key, label, tag, box }] = nodes
+    f.box = box.map((v, i) => v / (i % 2 ? pic.h : pic.w))
+    f.layout.near = { side: 'on', key, label, tag }
+  }
 }

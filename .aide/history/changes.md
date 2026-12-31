@@ -40,3 +40,4 @@
 - **1.27.0 · 1.27.1** — 품질 평가 5회차에서 찾은 문제와 실제 AI 측정, 반복 검수에서 재현한 결함을 고쳤다. [개선](../verification/quality-5-fixes.md) · [검수 반복](../verification/quality-5-rounds.md)
 - **1.28.0** — 프로젝트를 연결하면 기능을 찾는 대로 캔버스를 열고 동작은 뒤에서 확인한다. 제안을 골라 확정하는 화면은 없앴다. [검증](../verification/first-canvas.md) 화면을 실행하지 않고도 코드 요소에 기획과 정책을 연결한다. [검증](../verification/code-elements.md)
 - **1.28.1** — 기능이 이미 있는 프로젝트를 다시 분석해도 화면을 열어 보고 화면 흐름을 채운다. [검증](../verification/first-canvas.md)
+- **1.29.0** — 캔버스에서 고른 요소를 작업 위치로 쓴다. 변경안의 코드를 실행한 화면을 적용 전에 보여 주고, 적용하면 임시 영역 대신 구현한 화면을 그린다. [검증](../verification/outcome-canvas.md)

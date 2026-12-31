@@ -191,7 +191,7 @@ export class Preview {
               return Response.json(probe.reply.data)
             }
           }
-          const { type, data, source } = await asset(root, u)
+          const { type, data, source } = await asset(root, u, probe?.draft)
           if (probe && source && probe.sources.size < 2000) probe.sources.set(u.href, source)
           return assetResponse(req, data, {
             'Content-Type': type,
@@ -254,7 +254,12 @@ export class Preview {
       if (!p.origin) {
         wc.probeKey = id()
         this.missing.set(wc.probeKey, new Set())
-        this.probes.set(wc.probeKey, { requests: new Set(), sources: new Map(), reply: p.reply })
+        this.probes.set(wc.probeKey, {
+          requests: new Set(),
+          sources: new Map(),
+          reply: p.reply,
+          draft: p.draft,
+        })
         url = url.replace('sf-local://project/', 'sf-local://' + wc.probeKey + '/')
       }
       wc.on('will-redirect', (e) => e.preventDefault())

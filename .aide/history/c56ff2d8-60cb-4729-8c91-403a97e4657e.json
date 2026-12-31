@@ -1,9 +1,9 @@
 {
   "refs": {
-    "planning": "65b4f503eb38e521afa2",
-    "features": "dc02ebf7cabafa4d7207",
+    "planning": "e148901d7e6cd9b26ec9",
+    "features": "bf6cfd9094edfd162175",
     "prototypes": "37517e5f3dc66819f61f",
-    "decisions": "584cb89ac8f1dc25a580",
+    "decisions": "5a892dfb0e0aee569a8e",
     "verification": "4810ae888097e08eed52"
   },
   "events": [
@@ -461,6 +461,314 @@
       "at": 1798261572853,
       "label": "연결한 파일이나 조건이 변경되어 다시 확인이 필요해요.",
       "version": 4
+    },
+    {
+      "feature": "49364572-c42f-4754-bd16-0eb8bf0a3bab",
+      "id": "5299976c-b033-434d-8e7a-a0cba2d82e38",
+      "at": 1798717480616,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "8941b7b8-9b25-4d25-ae31-503aa5868d64",
+      "id": "e9668de9-5ee6-45ec-b841-3ce5e17b3da7",
+      "at": 1798717480616,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "b1755532-45ba-459a-a434-f8452cbb0801",
+      "id": "2b69d865-49a7-45da-a35f-362acd28044b",
+      "at": 1798717480616,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "f4140c00-8887-4c7d-801e-ed110327278b",
+      "id": "0aaf33ff-ea08-4849-828b-eb1c62a4e1a3",
+      "at": 1798717480617,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "136447b2-f4d6-447e-a5fb-6df5dfc65785",
+      "id": "c01cb2f4-d709-4331-84f4-d0c4baa3e211",
+      "at": 1798717480617,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "ae3104da-4f5b-4e60-86a9-470c654132a1",
+      "id": "275c4cb9-b222-486a-b712-f337bfccc107",
+      "at": 1798717480617,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "4ce176e9-793c-4e49-ad5d-44260e00a505",
+      "id": "a9f283a4-b9eb-4c09-bb54-fa679381c4eb",
+      "at": 1798717480618,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "526c275d-0391-4741-8587-4272ab1a8f17",
+      "id": "a5cad6c6-5eb9-48be-95b6-284ed069a5a3",
+      "at": 1798717480618,
+      "label": "구현 코드 연결",
+      "version": 4
+    },
+    {
+      "feature": "4a9acb8e-bb27-4f1f-9e5b-07471c55a81f",
+      "id": "9c73c054-5708-486b-ad5d-e4993d7bc9ec",
+      "at": 1798717480618,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "ffae18e5-2bee-4d3d-9fab-338d78cd3929",
+      "id": "f9e1ffd6-272d-4ceb-903c-1c5b00b89d36",
+      "at": 1798717480618,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "32063e4c-a6d6-464d-942f-3ac899cbc5be",
+      "id": "f1808af5-9d6c-4a68-a850-21ac9f12f900",
+      "at": 1798717480619,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "a8088594-756a-4e92-a1a0-7da645368f15",
+      "id": "ee2b427c-1929-4c3c-8368-85e810a4a960",
+      "at": 1798717480619,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "09dba47c-7cc6-4ded-b41e-861a26d82644",
+      "id": "4ee1c2ac-e9b9-494c-9ae5-33320c46c5d1",
+      "at": 1798717480619,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "02a109dd-cb8c-41e6-8c8e-7eb28c1dc5f4",
+      "id": "013abb90-01b0-411e-938e-a4795e2ba74e",
+      "at": 1798717480619,
+      "label": "구현 코드 연결",
+      "version": 5
+    },
+    {
+      "feature": "bcf5d521-cd15-44f5-9b1e-4346d2159871",
+      "id": "aa0f5510-d295-493c-a12e-93c0dbe36c74",
+      "at": 1798717480620,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "a761ae31-9647-473f-9324-c93e0b75fd1e",
+      "id": "b84196d3-2e77-4e83-a33a-20b2c28ee45a",
+      "at": 1798717480620,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "a761ae31-9647-473f-9324-c93e0b75fd1e",
+      "id": "215f168c-7253-476f-88a6-a8929add3556",
+      "at": 1798717480620,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "b37a1221-fafa-4c77-b84e-975e2df093b7",
+      "id": "e784985b-68df-4d0c-af10-bd2f76186de8",
+      "at": 1798717480620,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "b37a1221-fafa-4c77-b84e-975e2df093b7",
+      "id": "e085534d-0e94-4910-8e2a-e648f106ac10",
+      "at": 1798717480620,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "1b6992a5-4c43-4490-9202-49bfdb90254c",
+      "id": "3ba0856b-3275-43b7-af09-a54ef850f6c8",
+      "at": 1798717480620,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "1b6992a5-4c43-4490-9202-49bfdb90254c",
+      "id": "b4853bc6-0e8b-47fd-83d5-82b0f995d6a6",
+      "at": 1798717480620,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "de1db9ad-3bf6-475e-a58b-0aa0488ca598",
+      "id": "0968660f-278b-4490-b2c5-c4ce08b07671",
+      "at": 1798717480620,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "de1db9ad-3bf6-475e-a58b-0aa0488ca598",
+      "id": "22ad3aaa-dbbe-42d0-9df1-1ed661fd5240",
+      "at": 1798717480621,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "fb6f1128-e8cb-4b8f-9c63-e1f4e19e29b5",
+      "id": "44565ec5-a193-4314-985e-45deb201ee03",
+      "at": 1798717480621,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "fb6f1128-e8cb-4b8f-9c63-e1f4e19e29b5",
+      "id": "91e52251-b114-4993-a0e5-078760ea89f1",
+      "at": 1798717480621,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "f844191f-872e-4bd9-8a53-3e7e0c23e6b1",
+      "id": "62a59297-c251-49ac-bcbe-a8090282809c",
+      "at": 1798717480621,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "f844191f-872e-4bd9-8a53-3e7e0c23e6b1",
+      "id": "970b758c-424e-4b48-a0f8-c797b2fc381f",
+      "at": 1798717480621,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "7ad0a34e-e8a9-438d-9150-9113c11929c4",
+      "id": "9d950e16-430a-4f7b-b58a-3bdc8213dfcb",
+      "at": 1798717869589,
+      "label": "구현 코드 연결",
+      "version": 4
+    },
+    {
+      "feature": "bcf5d521-cd15-44f5-9b1e-4346d2159871",
+      "id": "68669e2d-f3f5-4a4e-ab5e-1bcaaf919259",
+      "at": 1798717869590,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "f2996a44-b76f-47e9-839b-e35562045547",
+      "id": "c1b91330-d730-4752-87a2-c01a756c5ecf",
+      "at": 1798717869590,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "f2996a44-b76f-47e9-839b-e35562045547",
+      "id": "66ddb954-b13c-4be7-bc8e-f32f043901d6",
+      "at": 1798717869591,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "1f224626-cbc5-458a-b589-23c39219d4cf",
+      "id": "0638753f-92e0-4f73-bf14-c34a5a5eb925",
+      "at": 1798717869591,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "1f224626-cbc5-458a-b589-23c39219d4cf",
+      "id": "d3dc7d2d-1b62-4789-8b4b-4aea8449ba63",
+      "at": 1798717869592,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "23682235-3a06-46e7-b9b0-937d583df101",
+      "id": "fc82d735-006e-4d0c-ae3e-6169435e03b3",
+      "at": 1798737966004,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "23682235-3a06-46e7-b9b0-937d583df101",
+      "id": "b0366e44-417d-4176-99b7-e11f530b4412",
+      "at": 1798737966004,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "77d81325-a0f3-4e69-913d-1efdaa592ea4",
+      "id": "d7de7b2f-e75c-44b6-91ac-da5cee243a72",
+      "at": 1798737966004,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "77d81325-a0f3-4e69-913d-1efdaa592ea4",
+      "id": "66737be4-afe7-4b8b-b381-d1aec8ba92f3",
+      "at": 1798737966004,
+      "label": "구현 코드 연결",
+      "version": 2
+    },
+    {
+      "feature": "0d0c17d0-0713-4165-ab47-fdf2a1dce980",
+      "id": "158a0c72-378e-4bbe-9564-2355df7fd1bb",
+      "at": 1798738668279,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "85771e8f-2fbc-4c9a-ac98-97d8d3321107",
+      "id": "9649384f-bb5e-45b4-b886-77b51ebe6a1e",
+      "at": 1798738668279,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "47d827c2-f924-487e-ad3c-d4a23985813a",
+      "id": "0fc4ce5c-d6f2-445a-898e-0fa09ce3f402",
+      "at": 1798738668279,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "cdfa88e4-fa3f-45d2-a0e2-d0c5181b5382",
+      "id": "f78c56a1-e2dc-4d27-9a25-07cf3bf186eb",
+      "at": 1798738668279,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "b31abbb9-9258-4e16-a24b-c38d88ae6dac",
+      "id": "24b7fc17-de1b-4290-b2bb-22c67a9fac3c",
+      "at": 1798738668279,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "5bef98fb-8111-4aa4-afa5-2f0d2c300174",
+      "id": "9b1f97b9-24b7-457f-a036-54f1220cd26d",
+      "at": 1798744536762,
+      "label": "이번 목표에 추가됨",
+      "version": 1
+    },
+    {
+      "feature": "3967b735-05a2-4700-bfd0-046f9c22440f",
+      "id": "d9f73e23-7226-4b46-aa94-c623e7ea9125",
+      "at": 1798744536763,
+      "label": "이번 목표에 추가됨",
+      "version": 1
     }
   ]
 }

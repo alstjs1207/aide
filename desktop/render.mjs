@@ -84,15 +84,22 @@ function localFile(root, name, directory) {
     }
   }
 }
-export async function asset(root, u) {
+// `draft` lays the files of a proposal over the project. See outcome.mjs.
+export async function asset(root, u, draft) {
   const pathname = decodeURIComponent(u.pathname)
   const directory = pathname.endsWith('/') ? pathname : ''
   const name = pathname.slice(1) + (directory ? 'index.html' : '')
-  const built = builtFile(root, name)
+  const built = draft?.output ? draft.output.get(name) : builtFile(root, name)
   if (built) return built
   const type = mime[path.extname(name).toLowerCase().slice(1)]
   if (!type) throw Error()
+  const proposed = (source) =>
+    draft?.files.has(source) && { type, data: Buffer.from(draft.files.get(source)), source }
+  const added = proposed(name) || proposed('public/' + name)
+  if (added) return added
   const file = localFile(root, name, directory)
+  const changed = proposed(path.relative(root, file).split(path.sep).join('/'))
+  if (changed) return changed
   if (fs.statSync(file).size > byteLimit(type)) throw Error()
   return { type, data: await fs.promises.readFile(file), source: path.relative(root, file) }
 }
@@ -272,7 +279,7 @@ const csp =
   "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'"
 export class Surfaces {
   entries = new Map()
-  issue(p, s, slots, collection) {
+  issue(p, s, slots, collection, draft) {
     if (!p || p.offline || !s?.pic) throw Error('실행 화면을 확인하세요.')
     if (s.scene && !Array.isArray(s.steps)) throw Error('이전 장면은 실행에서 다시 저장해 주세요.')
     if (collection && !validSlot(collection)) throw Error('목록 위치를 확인하세요.')
@@ -284,6 +291,7 @@ export class Surfaces {
       project: p.id,
       root: p.root,
       origin: p.origin,
+      draft,
       path: u.pathname,
       screen: {
         collection: collection && {
@@ -314,7 +322,9 @@ export class Surfaces {
         entry = this.entries.get(u.hostname)
       if (!entry || !['GET', 'HEAD'].includes(req.method) || u.port || u.username || u.password)
         throw Error()
-      const { type, data } = entry.origin ? await served(entry.origin, u) : await asset(entry.root, u)
+      const { type, data } = entry.origin
+        ? await served(entry.origin, u)
+        : await asset(entry.root, u, entry.draft)
       const html = /^text\/html\b/i.test(type)
       if (html && u.pathname !== entry.path) throw Error()
       return assetResponse(req, html ? instrument(data.toString(), entry.screen) : data, {

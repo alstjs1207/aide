@@ -60,19 +60,42 @@ function aliasPlugin(root, scan) {
     },
   }
 }
+// A file the proposal adds is not on disk, so the compiler cannot find it by itself.
+function overlayPlugin(root, overlay) {
+  const endings = ['', '.js', '.jsx', '.ts', '.tsx', '.mjs', '.vue', '.css', '.json']
+  return {
+    name: 'proposed-files',
+    setup(api) {
+      if (!overlay.size) return
+      api.onResolve({ filter: /^\.{1,2}\// }, ({ path: name, resolveDir }) => {
+        const full = path.resolve(resolveDir, name.replace(/[?].*$/, ''))
+        const rel = path.relative(root, full).split(path.sep).join('/')
+        const found = [
+          ...endings.map((x) => rel + x),
+          ...endings.slice(1).map((x) => rel + '/index' + x),
+        ]
+          .filter((file) => overlay.has(file))
+          .find((file) => !fs.existsSync(path.join(root, file)))
+        if (found && !fs.existsSync(full)) return { path: path.join(root, found) }
+      })
+    },
+  }
+}
 // Use Aide's own compiler, never npm scripts, plugins, env files or a project-provided binary.
-export async function buildModule(root, scan) {
-  const markup = readText(root, 'index.html')
+// `overlay` holds the text of files a proposal would change. They win over the ones on disk.
+export async function buildModule(root, scan, overlay = new Map()) {
+  const markup = overlay.get('index.html') ?? readText(root, 'index.html')
   const entry = entryFor(markup)
   if (!entry) throw Error('모듈 진입점을 확인할 수 없어요.')
   const source = entry.src.replace(/^(?:\.\/|\/)/, '').split('?')[0]
-  const file = sourcePath(root, source)
+  const file = overlay.has(source) ? path.join(root, source) : sourcePath(root, source)
   if (!/\.[jt]sx?$|\.mjs$/.test(file)) throw Error('지원하지 않는 모듈입니다.')
   const { build } = require('esbuild')
   let budget = 48_000_000
   // Every file passes here. Package managers may link packages, but only inside this project.
   function load(full) {
     const rel = path.relative(root, full).split(path.sep).join('/')
+    if (overlay.has(rel) && safeName(rel, true)) return Buffer.from(overlay.get(rel))
     const dep = rel.startsWith('node_modules/')
     if (
       !(dep ? packageFile.test(rel) : safeName(rel, true)) ||
@@ -118,6 +141,7 @@ export async function buildModule(root, scan) {
       '.ico': 'dataurl',
     },
     plugins: [
+      overlayPlugin(root, overlay),
       aliasPlugin(root, scan),
       vuePlugin(root, (full) => load(full)),
       {

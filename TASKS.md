@@ -1,5 +1,7 @@
 # Aide 개발 예정
 
+- [x] 캔버스에서 고른 요소를 작업 위치로 쓰고, [변경안과 구현한 화면을 캔버스에 그리게](.aide/features/outcome-canvas.md) 했다. [검증 범위와 한계](.aide/verification/outcome-canvas.md)를 기록했고 1.29.0으로 main에 올렸다. 배포는 하지 않았다.
+- [ ] 실제 AI가 작업 위치의 요소를 정확히 가리키는지 확인한다.
 - [x] 프로젝트를 연결하면 [기능을 찾는 대로 캔버스를 열고 동작은 뒤에서 확인](.aide/features/first-canvas.md)하게 했다. 제안을 골라 확정하는 화면은 없앴다. [검증 범위와 한계](.aide/verification/first-canvas.md)를 기록했고 배포는 하지 않았다.
 - [x] 기능이 이미 있는 프로젝트를 다시 분석해도 [화면 흐름이 비던 문제](.aide/verification/first-canvas.md)를 고쳤다. 1.28.1 앱을 로컬에서 만들었고 외부 배포는 하지 않았다.
 - [ ] 더한 화면에 기존 기능을 연결하고, 자동 분석을 거친 프로젝트에서도 새 화면을 찾는다.

@@ -1,0 +1,5089 @@
+{
+  "goal": "Sideflow 1.4 · 프로젝트를 연결하고 AI와 작업하며 진척 근거를 확인한다",
+  "mismatches": [
+    {
+      "id": "bfec3fb7-cf33-4d5f-a810-df46ea2f9e7e",
+      "key": "bbf29301db51b0cb90c6",
+      "state": "open",
+      "at": 1798616755977,
+      "title": "메시지당 요소 첨부 개수",
+      "planned": "개수 제한은 없고, 이름 뒤에서 Backspace를 한 번 누르면 그 요소가 통째로 빠집니다.",
+      "doc": {
+        "file": "README.md",
+        "line": 22,
+        "digest": "ecf4329a054642f8031e"
+      },
+      "actual": "한 메시지에서 가리킬 수 있는 요소 수의 상한이 40개로 설정되어 있습니다.",
+      "condition": "40개를 초과해도 요소를 계속 추가할 수 있고 이름 뒤에서 Backspace를 한 번 누르면 해당 요소 전체가 삭제됩니다.",
+      "check": "한 메시지에 요소 41개를 추가하고 마지막 이름 뒤에서 Backspace를 누르면 41개 모두 추가된 후 마지막 요소만 삭제되어야 합니다.",
+      "sources": [
+        {
+          "file": "desktop/limits.mjs",
+          "start": 29,
+          "end": 56,
+          "digest": "66e40c1d9aba09852a74",
+          "print": "f01cfb9904dce1967e7f"
+        }
+      ],
+      "url": "/"
+    },
+    {
+      "id": "d4bdea99-e11b-4abc-b1fe-13a9be14a9f6",
+      "key": "79523273226958165cfa",
+      "state": "open",
+      "at": 1798616755978,
+      "title": "미확인 조건별 확인 방법과 이동",
+      "planned": "미확인 조건: 실행 검사에서 남은 조건마다 확인 방법을 보여 주고, 누르면 그 조건이 열립니다.",
+      "doc": {
+        "file": "README.md",
+        "line": 23,
+        "digest": "ecf4329a054642f8031e"
+      },
+      "actual": "제목이 유일한 조건만 연결하며 확인 방법이 비어 있으면 안내를 표시하지 않습니다.",
+      "condition": "제목이 같거나 확인 방법이 비어 있어도 미확인 조건마다 확인 방법을 보고 해당 조건을 열 수 있습니다.",
+      "check": "같은 제목의 조건 두 개와 확인 방법이 없는 조건을 남긴 뒤 목록을 펼쳐 각 항목의 확인 방법과 이동 대상을 확인합니다.",
+      "sources": [
+        {
+          "file": "src/Inspector.jsx",
+          "start": 318,
+          "end": 345,
+          "digest": "6962d0be2d14b1946f39",
+          "print": "23902896b525272b0f86"
+        }
+      ],
+      "url": "/"
+    },
+    {
+      "id": "ce161b90-fd45-48dd-9d3c-3b5eb6f011e1",
+      "key": "59a17d7bd8c59809eafc",
+      "state": "open",
+      "at": 1798616755978,
+      "title": "검사 불가 경로 안내",
+      "planned": "이 Mac에서 열 수 없는 경로 때문에 검사하지 못했다면 그 경로를 알려 줍니다.",
+      "doc": {
+        "file": "README.md",
+        "line": 23,
+        "digest": "ecf4329a054642f8031e"
+      },
+      "actual": "열 수 없는 경로가 3개 이상이면 처음 2개만 표시하고 나머지는 개수로 안내합니다.",
+      "condition": "검사를 막은 경로를 각각 확인할 수 있습니다.",
+      "check": "서로 다른 경로 3개를 열 수 없는 상태에서 실행 검사 후 세 경로가 모두 표시되는지 확인합니다.",
+      "sources": [
+        {
+          "file": "desktop/chat.mjs",
+          "start": 477,
+          "end": 504,
+          "digest": "1fa61ce70080ff71e132",
+          "print": "9a1d1b0ed80bd177184e"
+        },
+        {
+          "file": "desktop/chat.mjs",
+          "start": 561,
+          "end": 588,
+          "digest": "1fa61ce70080ff71e132",
+          "print": "a3671de9fe6ae6ce955d"
+        }
+      ],
+      "url": "/"
+    },
+    {
+      "id": "642580fd-f5f2-4b42-9d4b-a9a991b1bbc3",
+      "key": "cb4bf8681aab9cbe2156",
+      "state": "open",
+      "at": 1798616755978,
+      "title": "대형 프로젝트 분석 묶음 수",
+      "planned": "소스가 많아 한 번의 AI 요청에 85% 이상 담기지 않으면, 자동 설정이 프로젝트를 화면별로 26개 묶음으로 나눠 분석합니다.",
+      "doc": {
+        "file": "README.md",
+        "line": 30,
+        "digest": "ecf4329a054642f8031e"
+      },
+      "actual": "소스 포함률이 85% 미만이고 파일이 둘 이상이면 소스 11만 자당 한 묶음을 기준으로 2~6개를 산정하고 빈 묶음은 제외합니다.",
+      "condition": "한 요청에 담기는 소스가 85% 미만이면 화면별 26개 묶음으로 분석합니다.",
+      "check": "화면과 소스 파일이 충분한 프로젝트에서 포함률을 84%로 맞춰 자동 설정하면 26개 묶음으로 분석하고 85%에서는 분할하지 않아야 합니다.",
+      "sources": [
+        {
+          "file": "desktop/parts.mjs",
+          "start": 1,
+          "end": 28,
+          "digest": "eaffa3a6a04f51593c22",
+          "print": "858a647584714f3a2b2b"
+        },
+        {
+          "file": "desktop/partition.mjs",
+          "start": 29,
+          "end": 56,
+          "digest": "f833982086c26e3311d8",
+          "print": "cc1afa46693a72f35d3b"
+        },
+        {
+          "file": "desktop/partition.mjs",
+          "start": 1,
+          "end": 28,
+          "digest": "f833982086c26e3311d8",
+          "print": "11fb996bc6f4e1abd0e5"
+        },
+        {
+          "file": "desktop/partition.mjs",
+          "start": 57,
+          "end": 84,
+          "digest": "f833982086c26e3311d8",
+          "print": "d53c274ee1f435b3aab9"
+        }
+      ],
+      "url": "/"
+    },
+    {
+      "id": "3fe3b3ab-22be-49d4-b080-bf67ee888f52",
+      "key": "8c8bdf650c3994cb22a8",
+      "state": "open",
+      "at": 1798616755978,
+      "title": "큰 프로젝트의 메뉴 탐색 범위",
+      "planned": "큰 프로젝트에서는 메뉴 항목을 모두 열어 최대 30개 장면까지 찾습니다.",
+      "doc": {
+        "file": "README.md",
+        "line": 32,
+        "digest": "ecf4329a054642f8031e"
+      },
+      "actual": "메뉴는 한 그룹에서 최대 16개, 화면에서 클릭 후보 18개까지만 선택하며 장면이 29개일 때 3개를 동시에 발견하면 32개까지 수집합니다.",
+      "condition": "모든 메뉴 항목을 탐색 대상으로 삼고 발견한 장면은 최대 30개까지만 수집합니다.",
+      "check": "같은 그룹에 메뉴 17개가 있는 큰 프로젝트에서 마지막 메뉴까지 탐색되는지 확인하고, 장면 29개에서 새 장면 3개를 동시에 발견해도 총 30개 이하인지 확인합니다.",
+      "sources": [
+        {
+          "file": "desktop/explore.mjs",
+          "start": 113,
+          "end": 140,
+          "digest": "66401fc2e58b9916b0ff",
+          "print": "7f83a6cf4d7547595281"
+        },
+        {
+          "file": "desktop/explore.mjs",
+          "start": 29,
+          "end": 56,
+          "digest": "66401fc2e58b9916b0ff",
+          "print": "a0c844adacacd7d2512b"
+        },
+        {
+          "file": "desktop/explore.mjs",
+          "start": 169,
+          "end": 196,
+          "digest": "66401fc2e58b9916b0ff",
+          "print": "cb166bf53cd64d5dd4bf"
+        },
+        {
+          "file": "desktop/explore.mjs",
+          "start": 141,
+          "end": 168,
+          "digest": "66401fc2e58b9916b0ff",
+          "print": "a89c285785ace62fa2c6"
+        }
+      ],
+      "url": "/"
+    },
+    {
+      "id": "f2cd0349-4631-4a82-9d56-fd9ccd477079",
+      "key": "3516a6675ba465a11fad",
+      "state": "open",
+      "at": 1798616755979,
+      "title": "분할 분석 AI 요청 횟수",
+      "planned": "AI 요청이 37회로 늘고 실패한 묶음은 한 번 더 요청하므로 사용량도 커집니다.",
+      "doc": {
+        "file": "README.md",
+        "line": 34,
+        "digest": "ecf4329a054642f8031e"
+      },
+      "actual": "분할 분석은 정상 완료 시 묶음별 요청과 검토를 합쳐 3~7회이며 일반 실패는 한 번 재시도하고 한도 오류는 중단합니다.",
+      "condition": "정상 분할 분석에서 AI 요청이 37회 발생하고 실패한 묶음은 한 번 더 요청합니다.",
+      "check": "대형 프로젝트를 정상 분석해 요청 37회를 확인하고 일반 오류를 한 묶음에 발생시키면 해당 묶음만 한 번 더 요청해야 합니다.",
+      "sources": [
+        {
+          "file": "desktop/partition.mjs",
+          "start": 1,
+          "end": 28,
+          "digest": "f833982086c26e3311d8",
+          "print": "11fb996bc6f4e1abd0e5"
+        },
+        {
+          "file": "desktop/partition.mjs",
+          "start": 57,
+          "end": 84,
+          "digest": "f833982086c26e3311d8",
+          "print": "d53c274ee1f435b3aab9"
+        },
+        {
+          "file": "desktop/parts.mjs",
+          "start": 225,
+          "end": 252,
+          "digest": "eaffa3a6a04f51593c22",
+          "print": "d1c48bd7d3ae38306c30"
+        },
+        {
+          "file": "desktop/parts.mjs",
+          "start": 253,
+          "end": 280,
+          "digest": "eaffa3a6a04f51593c22",
+          "print": "61e9e4481afc0949a4d5"
+        }
+      ],
+      "url": "/"
+    },
+    {
+      "id": "754392d0-588b-4a0a-b940-38e84afd408a",
+      "key": "5575a3c1678b96e6a8f0",
+      "state": "open",
+      "at": 1798616755979,
+      "title": "적용 전후 결과 그림 표시",
+      "planned": "공유 이미지처럼 화면에 그린 결과는 변경안을 적용한 대화에 적용 전후 그림으로 나오며, 그 자리에서 통과로 기록 또는 실패로 기록을 고릅니다.",
+      "doc": {
+        "file": "README.md",
+        "line": 112,
+        "digest": "ecf4329a054642f8031e"
+      },
+      "actual": "적용 전후 그림이 같으면 적용 후 그림만 보여 주고 두 그림이 같다는 안내를 표시합니다.",
+      "condition": "적용 전후 그림이 같아도 두 그림을 각각 표시하고 해당 자리에서 통과 또는 실패를 기록할 수 있습니다.",
+      "check": "그림이 동일하게 유지되는 변경안을 적용한 뒤 대화에서 적용 전후 그림 두 장과 통과·실패 기록 버튼을 확인합니다.",
+      "sources": [
+        {
+          "file": "src/ResultPictures.jsx",
+          "start": 1,
+          "end": 28,
+          "digest": "f69ef4e693b4ab4b3a30",
+          "print": "cdbf71edcaad2332b9ca"
+        },
+        {
+          "file": "src/ResultPictures.jsx",
+          "start": 29,
+          "end": 56,
+          "digest": "f69ef4e693b4ab4b3a30",
+          "print": "42eee2659d565fa540b7"
+        },
+        {
+          "file": "src/ResultPictures.jsx",
+          "start": 57,
+          "end": 84,
+          "digest": "f69ef4e693b4ab4b3a30",
+          "print": "af9abad379b579e3bb73"
+        }
+      ],
+      "url": "/"
+    },
+    {
+      "id": "54779105-e640-41d5-93b4-326ebaa7a424",
+      "key": "2dffbf22242ed1d97b79",
+      "state": "open",
+      "at": 1798616755979,
+      "title": "관찰 행의 재검증 상태",
+      "planned": "기능 맵 → 관찰 기록을 펼치면 화면과 입력, 결과, 시각, 재검증 여부를 확인할 수 있습니다.",
+      "doc": {
+        "file": "README.md",
+        "line": 122,
+        "digest": "ecf4329a054642f8031e"
+      },
+      "actual": "코드 대조 결과가 있는 행은 재검증 여부 대신 일치·불일치·코드만 확인 판정을 표시합니다.",
+      "condition": "코드 대조 여부와 관계없이 각 행에서 화면, 입력, 결과, 시각과 재검증 여부를 확인할 수 있습니다.",
+      "check": "코드와 대조한 동작을 재검증한 뒤 기능 맵의 관찰 기록을 펼쳐 해당 행에 재검증 여부가 표시되는지 확인합니다.",
+      "sources": [
+        {
+          "file": "src/ObservationHistory.jsx",
+          "start": 1,
+          "end": 28,
+          "digest": "7fefd278c08421756467",
+          "print": "6624cadeb520a7d2e18a"
+        },
+        {
+          "file": "src/ObservationHistory.jsx",
+          "start": 141,
+          "end": 168,
+          "digest": "7fefd278c08421756467",
+          "print": "144912bf92b9c2c72dd8"
+        },
+        {
+          "file": "src/ObservationHistory.jsx",
+          "start": 85,
+          "end": 112,
+          "digest": "7fefd278c08421756467",
+          "print": "e95c9b56e1b797a859a7"
+        }
+      ],
+      "url": "/"
+    }
+  ],
+  "comparison": {
+    "at": 1798616358042,
+    "provider": "codex",
+    "documents": [
+      "README.md"
+    ],
+    "total": 609,
+    "items": [
+      {
+        "key": "53e897336c43881d32a5",
+        "file": "README.md",
+        "line": 3,
+        "text": "AI로 웹앱을 만드는 분을 위한 앱이에요.",
+        "section": "Aide 1.22.0",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "904685c0be79a2eb7c26",
+        "file": "README.md",
+        "line": 3,
+        "text": "만든 화면이 기획대로 동작하는지 알기 어려울 때, 기능마다 기획과 코드를 대조하고 실행해 본 결과를 보여 줘요.",
+        "section": "Aide 1.22.0",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 225,
+            "end": 252,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "818cdfc4bd3ae4b4f07f"
+          },
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "7fefd278c08421756467",
+            "print": "17cac5f86c6bd1358156"
+          },
+          {
+            "file": "src/Evidence.jsx",
+            "start": 253,
+            "end": 280,
+            "digest": "dd45d28621e29a89a6b5",
+            "print": "4f5ce6cfb66e8c9dc254"
+          },
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 253,
+            "end": 280,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "af8662b594ae76169b8d"
+          }
+        ]
+      },
+      {
+        "key": "48e8b9737ecd5a3160f9",
+        "file": "README.md",
+        "line": 5,
+        "text": "실제 웹앱을 보며 어떤 부분을 더 만들지 정하고, 연결한 AI와 구현한 뒤, 확인한 결과를 기능마다 남기는 macOS 앱입니다.",
+        "section": "Aide 1.22.0",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Pages.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "2b9a7e8d17da40d2ba04"
+          },
+          {
+            "file": "src/Atlas.jsx",
+            "start": 337,
+            "end": 364,
+            "digest": "370fec35a90375e902b2",
+            "print": "d56b52d49b65118bb359"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 589,
+            "end": 616,
+            "digest": "ba467d9706a25b66132b",
+            "print": "49dded6fb3aafa99d7b0"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 1065,
+            "end": 1092,
+            "digest": "ba467d9706a25b66132b",
+            "print": "b06d04095fb52c5efe39"
+          }
+        ]
+      },
+      {
+        "key": "6fecc73e003307315eb3",
+        "file": "README.md",
+        "line": 5,
+        "text": "Apple Silicon Mac용입니다.",
+        "section": "Aide 1.22.0",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "2fd12763c7d9754e917c",
+        "file": "README.md",
+        "line": 7,
+        "text": "<img src=\"public/aide-icon.png\" alt=\"Aide 젤리 캐릭터 아이콘\" width=\"104\" />",
+        "section": "Aide 1.22.0",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "cc538d45c0ad2ae0e924",
+        "file": "README.md",
+        "line": 9,
+        "text": "[1.22.0 설치용 ZIP](release/Aide-1.22.0-mac-arm64.zip) · [연결 및 검토](#연결-시-ai-기능-분석) · [판단 근거](docs/screens/1.4/evidence.png) · [연결 분석 검증](docs/1.5.1-검증.md) · [1.5 전체 검증](docs/1.5-검증.md)",
+        "section": "Aide 1.22.0",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "3e7170f1156fcf5d6691",
+        "file": "README.md",
+        "line": 15,
+        "text": "실제 프로젝트 두 개를 연결해 처음부터 끝까지 써 보며 찾은 결함과 불편을 고쳤습니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "2d8e70ba3d856843a743",
+        "file": "README.md",
+        "line": 17,
+        "text": "안전: 연결한 폴더의 Git 설정이 명령을 실행하지 못합니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/git.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "d36371d9fc1b1b1021b9",
+            "print": "4a207a3556016b35fcbc"
+          },
+          {
+            "file": "desktop/git.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "d36371d9fc1b1b1021b9",
+            "print": "9f024e9426d466d6d4ee"
+          },
+          {
+            "file": "desktop/git.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "d36371d9fc1b1b1021b9",
+            "print": "e788dcb91c773f1d44f2"
+          }
+        ]
+      },
+      {
+        "key": "a2f30d906887310a2f57",
+        "file": "README.md",
+        "line": 17,
+        "text": "이름이 .app처럼 끝나는 폴더는 프로젝트 연결 페이지에서 눌러도 실행되지 않고 Finder에서 위치만 보여 줍니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "폴더 위치 표시 요청은 있지만 Finder 처리와 실행 차단 구현은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "50865bd13e8bf6b3d208",
+        "file": "README.md",
+        "line": 18,
+        "text": "조용한 변경 감지: 가만히 두어도 45초마다 뜨던 재확인 알림이 없어졌습니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "45초 경과 후 변경을 탐색하지만 변경 판정과 알림 표시 구현은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "b1b3263b4b224568d282",
+        "file": "README.md",
+        "line": 18,
+        "text": "파일이 실제로 바뀌었을 때만 다시 검증합니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/analyze.mjs",
+            "start": 561,
+            "end": 588,
+            "digest": "73ddd716756aa059ef82",
+            "print": "6d027f21f757c3318a67"
+          },
+          {
+            "file": "desktop/analyze.mjs",
+            "start": 589,
+            "end": 616,
+            "digest": "73ddd716756aa059ef82",
+            "print": "7e4259824b936b95de09"
+          },
+          {
+            "file": "desktop/automation.mjs",
+            "start": 617,
+            "end": 644,
+            "digest": "dd39ae3b98970bbdc110",
+            "print": "5db7d528713bf4837e02"
+          },
+          {
+            "file": "desktop/automation.mjs",
+            "start": 813,
+            "end": 840,
+            "digest": "dd39ae3b98970bbdc110",
+            "print": "b45a9bf0b3a06d1804fc"
+          }
+        ]
+      },
+      {
+        "key": "46cd010fe5b078d15581",
+        "file": "README.md",
+        "line": 19,
+        "text": "큰 그래프: 기능 맵과 마일스톤에서 한 줄에 카드가 많으면 다음 줄로 넘겨 글자가 읽히는 크기로 엽니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "줄바꿈 계산은 있지만 기본 그래프의 적용 설정과 최초 배율은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "1d9c6704e1e3a43a37e2",
+        "file": "README.md",
+        "line": 20,
+        "text": "복원한 프로젝트: 다른 Mac의 기록에서 복원하면 기록 당시 통과 수를 보여 줍니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "복원한 개별 결과는 표시하지만 기록 당시 통과 수의 집계는 확인되지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "1ad70b6699f70bd19da9",
+        "file": "README.md",
+        "line": 20,
+        "text": "새로 분석해 다시 검증을 누르면 폴더를 다시 고르지 않고 이 Mac에서 검사합니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "프로젝트 복원은 있지만 폴더 재선택 없이 재분석하는 경로는 확인되지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "b4d09b804272eac4767d",
+        "file": "README.md",
+        "line": 20,
+        "text": "AI를 사용하고 프로젝트 목록에 새 항목이 생깁니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "AI 분석과 프로젝트 목록은 있으나 복원 후 새 항목 생성 과정은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "f10583ef3a760244dae5",
+        "file": "README.md",
+        "line": 21,
+        "text": "대화의 다음 단계: 초안이나 변경안이 나오면 이어서 보낼 요청을 빈 입력창에 흐린 글자로 보여 줍니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "후속 요청 후보는 계산하지만 빈 입력창의 표시 방식과 변경안 분기가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "50d5b06dfaf6ae815332",
+        "file": "README.md",
+        "line": 21,
+        "text": "Tab을 누르면 입력창에 들어가고, Enter를 눌러야 전송됩니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "Enter 전송은 확인되지만 Tab으로 제안을 입력하는 처리가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "08d47b77a9c06663e61d",
+        "file": "README.md",
+        "line": 21,
+        "text": "제안이 둘이면 Tab을 한 번 더 눌러 바꿉니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "두 제안과 전환 안내는 있지만 Tab 키 전환 처리까지 확인되지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "06e185d0c928742e846f",
+        "file": "README.md",
+        "line": 22,
+        "text": "문장 속 요소: 캔버스에서 요소를 대화에 추가하면 쓰고 있는 문장의 커서 자리에 @이름으로 들어갑니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/attachments.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "7be731ab261204950297",
+            "print": "bfa3060514d88e679aaf"
+          },
+          {
+            "file": "src/attachments.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "7be731ab261204950297",
+            "print": "c41658be9f1221ad5508"
+          },
+          {
+            "file": "src/attachments.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "7be731ab261204950297",
+            "print": "ebcf7dbc6a5d432ed280"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 701,
+            "end": 728,
+            "digest": "ba467d9706a25b66132b",
+            "print": "693ae5b58a803532a8d7"
+          }
+        ]
+      },
+      {
+        "key": "2f949b7441552af66f83",
+        "file": "README.md",
+        "line": 22,
+        "text": "Shift나 ⌘를 누른 채 누르면 바로 들어가므로, 글을 쓰다가 요소를 누르고 이어서 쓸 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "요소 클릭 이벤트는 전달되지만 Shift와 ⌘ 조합을 처리하는 함수가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "bbf29301db51b0cb90c6",
+        "file": "README.md",
+        "line": 22,
+        "text": "개수 제한은 없고, 이름 뒤에서 Backspace를 한 번 누르면 그 요소가 통째로 빠집니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "differs",
+        "note": "한 메시지에서 가리킬 수 있는 요소 수의 상한이 40개로 설정되어 있습니다.",
+        "sources": [
+          {
+            "file": "desktop/limits.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "66e40c1d9aba09852a74",
+            "print": "f01cfb9904dce1967e7f"
+          }
+        ]
+      },
+      {
+        "key": "79523273226958165cfa",
+        "file": "README.md",
+        "line": 23,
+        "text": "미확인 조건: 실행 검사에서 남은 조건마다 확인 방법을 보여 주고, 누르면 그 조건이 열립니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "differs",
+        "note": "제목이 유일한 조건만 연결하며 확인 방법이 비어 있으면 안내를 표시하지 않습니다.",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 309,
+            "end": 336,
+            "digest": "ba467d9706a25b66132b",
+            "print": "23902896b525272b0f86"
+          }
+        ]
+      },
+      {
+        "key": "59a17d7bd8c59809eafc",
+        "file": "README.md",
+        "line": 23,
+        "text": "이 Mac에서 열 수 없는 경로 때문에 검사하지 못했다면 그 경로를 알려 줍니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "differs",
+        "note": "열 수 없는 경로가 3개 이상이면 처음 2개만 표시하고 나머지는 개수로 안내합니다.",
+        "sources": [
+          {
+            "file": "desktop/chat.mjs",
+            "start": 477,
+            "end": 504,
+            "digest": "1fa61ce70080ff71e132",
+            "print": "9a1d1b0ed80bd177184e"
+          },
+          {
+            "file": "desktop/chat.mjs",
+            "start": 561,
+            "end": 588,
+            "digest": "1fa61ce70080ff71e132",
+            "print": "a3671de9fe6ae6ce955d"
+          }
+        ]
+      },
+      {
+        "key": "1c4ad6453fb941e2a2ca",
+        "file": "README.md",
+        "line": 24,
+        "text": "단위 테스트로 검증: 화면만으로 확인하기 어려운 조건은 대화에서 단위 테스트를 추가해 검증해 줘라고 요청할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 533,
+            "end": 560,
+            "digest": "ba467d9706a25b66132b",
+            "print": "b5990716b07a932c55da"
+          },
+          {
+            "file": "src/Work.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "f31c630b4966c12568cf",
+            "print": "9121824faa073a669e8c"
+          }
+        ]
+      },
+      {
+        "key": "cc34d42d6b944d2cd094",
+        "file": "README.md",
+        "line": 24,
+        "text": "Aide가 그 테스트를 직접 실행해 통과했을 때만 격리 단위 테스트로 기록하고, 이후 자동 검증에서도 다시 실행합니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "unclear",
+        "note": "단위 테스트 실행 상태와 통과 집계는 있지만 격리 실행과 기록 및 재실행 조건은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "2b940c417b0d3a2ee214",
+        "file": "README.md",
+        "line": 24,
+        "text": "전역 객체나 모의 객체를 쓰는 테스트 파일은 근거로 쓰지 않으며 그 이유를 결과에 알려 줍니다.",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/checks.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "566387a63273da3f5b8b",
+            "print": "2776f8986c51936d6cae"
+          },
+          {
+            "file": "desktop/checks.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "566387a63273da3f5b8b",
+            "print": "01ed979989d3c5393cd6"
+          },
+          {
+            "file": "desktop/chat.mjs",
+            "start": 421,
+            "end": 448,
+            "digest": "1fa61ce70080ff71e132",
+            "print": "50af3dd7f1628a0042b2"
+          },
+          {
+            "file": "desktop/chat.mjs",
+            "start": 225,
+            "end": 252,
+            "digest": "1fa61ce70080ff71e132",
+            "print": "25d9c47f7c8fca02b4ae"
+          }
+        ]
+      },
+      {
+        "key": "2e8e20ae3cec82d43b05",
+        "file": "README.md",
+        "line": 26,
+        "text": "[찾은 문제와 검증 기록](.aide/verification/field-check-1.22.0.md)",
+        "section": "Aide 1.22.0 › 1.22.0 실사용 점검 보완과 문장 속 요소",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "cb4bf8681aab9cbe2156",
+        "file": "README.md",
+        "line": 30,
+        "text": "소스가 많아 한 번의 AI 요청에 85% 이상 담기지 않으면, 자동 설정이 프로젝트를 화면별로 26개 묶음으로 나눠 분석합니다.",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "differs",
+        "note": "소스 포함률이 85% 미만이고 파일이 둘 이상이면 소스 11만 자당 한 묶음을 기준으로 2~6개를 산정하고 빈 묶음은 제외합니다.",
+        "sources": [
+          {
+            "file": "desktop/parts.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "858a647584714f3a2b2b"
+          },
+          {
+            "file": "desktop/partition.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "f833982086c26e3311d8",
+            "print": "cc1afa46693a72f35d3b"
+          },
+          {
+            "file": "desktop/partition.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "f833982086c26e3311d8",
+            "print": "11fb996bc6f4e1abd0e5"
+          },
+          {
+            "file": "desktop/partition.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "f833982086c26e3311d8",
+            "print": "d53c274ee1f435b3aab9"
+          }
+        ]
+      },
+      {
+        "key": "e8cef2472ab65bd7f792",
+        "file": "README.md",
+        "line": 30,
+        "text": "최대 3개를 동시에 요청하고, 합친 결과의 중복과 근거를 한 번 더 검토합니다.",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/parts.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "858a647584714f3a2b2b"
+          },
+          {
+            "file": "desktop/parts.mjs",
+            "start": 225,
+            "end": 252,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "d1c48bd7d3ae38306c30"
+          },
+          {
+            "file": "desktop/parts.mjs",
+            "start": 253,
+            "end": 280,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "61e9e4481afc0949a4d5"
+          },
+          {
+            "file": "desktop/parts.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "1c8da6ae764bf82f1f1a"
+          }
+        ]
+      },
+      {
+        "key": "0eb2af259dbad0d7d17f",
+        "file": "README.md",
+        "line": 30,
+        "text": "작은 프로젝트는 이전처럼 한 번만 요청합니다.",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "unclear",
+        "note": "프로젝트 크기에 따른 자동 분석 요청 횟수를 확인할 수 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "8c8bdf650c3994cb22a8",
+        "file": "README.md",
+        "line": 32,
+        "text": "큰 프로젝트에서는 메뉴 항목을 모두 열어 최대 30개 장면까지 찾습니다.",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "differs",
+        "note": "메뉴는 한 그룹에서 최대 16개, 화면에서 클릭 후보 18개까지만 선택하며 장면이 29개일 때 3개를 동시에 발견하면 32개까지 수집합니다.",
+        "sources": [
+          {
+            "file": "desktop/explore.mjs",
+            "start": 113,
+            "end": 140,
+            "digest": "66401fc2e58b9916b0ff",
+            "print": "7f83a6cf4d7547595281"
+          },
+          {
+            "file": "desktop/explore.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "66401fc2e58b9916b0ff",
+            "print": "a0c844adacacd7d2512b"
+          },
+          {
+            "file": "desktop/explore.mjs",
+            "start": 169,
+            "end": 196,
+            "digest": "66401fc2e58b9916b0ff",
+            "print": "cb166bf53cd64d5dd4bf"
+          },
+          {
+            "file": "desktop/explore.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "66401fc2e58b9916b0ff",
+            "print": "a89c285785ace62fa2c6"
+          }
+        ]
+      },
+      {
+        "key": "eae01be2fb61384b38d4",
+        "file": "README.md",
+        "line": 33,
+        "text": "분석 결과에서 읽은 소스의 비율, 응답을 받지 못한 묶음, 검토에서 정리한 항목과 이유를 볼 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/main.jsx",
+            "start": 309,
+            "end": 336,
+            "digest": "f8318a111f4e77ddaebf",
+            "print": "ae5848ff285d58c68b87"
+          },
+          {
+            "file": "src/Modals.jsx",
+            "start": 925,
+            "end": 952,
+            "digest": "342c270232c5a114ffcb",
+            "print": "4d0ebcc6fd7b247cf666"
+          },
+          {
+            "file": "src/Modals.jsx",
+            "start": 471,
+            "end": 520,
+            "digest": "342c270232c5a114ffcb",
+            "print": "e774f2a614a19692b67a"
+          },
+          {
+            "file": "src/Modals.jsx",
+            "start": 449,
+            "end": 476,
+            "digest": "342c270232c5a114ffcb",
+            "print": "aca870ca86012694888d"
+          }
+        ]
+      },
+      {
+        "key": "3516a6675ba465a11fad",
+        "file": "README.md",
+        "line": 34,
+        "text": "AI 요청이 37회로 늘고 실패한 묶음은 한 번 더 요청하므로 사용량도 커집니다.",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "differs",
+        "note": "분할 분석은 정상 완료 시 묶음별 요청과 검토를 합쳐 3~7회이며 일반 실패는 한 번 재시도하고 한도 오류는 중단합니다.",
+        "sources": [
+          {
+            "file": "desktop/partition.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "f833982086c26e3311d8",
+            "print": "11fb996bc6f4e1abd0e5"
+          },
+          {
+            "file": "desktop/partition.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "f833982086c26e3311d8",
+            "print": "d53c274ee1f435b3aab9"
+          },
+          {
+            "file": "desktop/parts.mjs",
+            "start": 225,
+            "end": 252,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "d1c48bd7d3ae38306c30"
+          },
+          {
+            "file": "desktop/parts.mjs",
+            "start": 253,
+            "end": 280,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "61e9e4481afc0949a4d5"
+          }
+        ]
+      },
+      {
+        "key": "1c9131a208a99ec006f8",
+        "file": "README.md",
+        "line": 34,
+        "text": "설정 → AI 사용량에서 확인하세요.",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Pages.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "ed9be34da1d0c315c86d"
+          },
+          {
+            "file": "src/Pages.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "2b9a7e8d17da40d2ba04"
+          },
+          {
+            "file": "src/Pages.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "1fd99ea51d9643dba9ee"
+          }
+        ]
+      },
+      {
+        "key": "ab965c4053fe9cfb18e0",
+        "file": "README.md",
+        "line": 34,
+        "text": "약 94만 자를 넘는 소스는 일부가 빠질 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/partition.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "f833982086c26e3311d8",
+            "print": "11fb996bc6f4e1abd0e5"
+          },
+          {
+            "file": "desktop/partition.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "f833982086c26e3311d8",
+            "print": "d53c274ee1f435b3aab9"
+          },
+          {
+            "file": "desktop/parts.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "858a647584714f3a2b2b"
+          }
+        ]
+      },
+      {
+        "key": "2e7b286edfef6c7b4ee6",
+        "file": "README.md",
+        "line": 36,
+        "text": "[분할 기준과 비교 결과](.aide/verification/parts-1.21.0.md)",
+        "section": "Aide 1.22.0 › 1.21.0 큰 프로젝트를 화면별로 나눠 분석",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "c117e090d11b6b5d911e",
+        "file": "README.md",
+        "line": 40,
+        "text": "기획과 코드 불일치: 기획 문서와 코드가 다르면 완료 조건으로 만들지 않고 왼쪽 기획과 코드 불일치에 따로 모읍니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 309,
+            "end": 336,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "ab84aa51f8132460dbda"
+          },
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "f473a6bc616e80b0e139"
+          },
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "06ea136b25f0e69e4e45"
+          },
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 281,
+            "end": 308,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "ced02f0cc02c2671328d"
+          }
+        ]
+      },
+      {
+        "key": "b5f7bdf8f5abf2686271",
+        "file": "README.md",
+        "line": 40,
+        "text": "기획이 맞아요를 누르면 고칠 조건으로 등록합니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "7d4ceb9eb6a7096a3470"
+          },
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "f473a6bc616e80b0e139"
+          },
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 337,
+            "end": 364,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "44258fda1fdc3cede373"
+          }
+        ]
+      },
+      {
+        "key": "8f6100eb0cb9cc6cdf4f",
+        "file": "README.md",
+        "line": 41,
+        "text": "대화로 구현하고 되돌리기: 한 요청이 여러 조건을 끝내면 각각 기록하고 검사합니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1346,
+            "end": 1373,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "528c39f5fc23fed882c0"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1318,
+            "end": 1345,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "f8398390e810cc62bd95"
+          },
+          {
+            "file": "desktop/requested.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "9d69881f1e9e760de2a2",
+            "print": "970cfecc4cf4b89b69c3"
+          }
+        ]
+      },
+      {
+        "key": "78c268926d055b917a07",
+        "file": "README.md",
+        "line": 41,
+        "text": "코드와 함께 바뀌는 완료 조건은 적용 전에 보여 줍니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Modals.jsx",
+            "start": 785,
+            "end": 812,
+            "digest": "342c270232c5a114ffcb",
+            "print": "866a9f12a12cecc32863"
+          },
+          {
+            "file": "src/Modals.jsx",
+            "start": 757,
+            "end": 784,
+            "digest": "342c270232c5a114ffcb",
+            "print": "ef955d9cb19cc230f229"
+          },
+          {
+            "file": "src/Modals.jsx",
+            "start": 813,
+            "end": 840,
+            "digest": "342c270232c5a114ffcb",
+            "print": "a48e7aac666d707056b7"
+          }
+        ]
+      },
+      {
+        "key": "a09c22de3944705a94c4",
+        "file": "README.md",
+        "line": 41,
+        "text": "적용한 뒤 “되돌려줘”라고 하거나 적용한 코드 되돌리기를 누르면 코드와 조건이 함께 돌아갑니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 814,
+            "end": 841,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "127208124e591922c07b"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1346,
+            "end": 1373,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "528c39f5fc23fed882c0"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1374,
+            "end": 1401,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "4cf1ce68cfa515b4e2dc"
+          },
+          {
+            "file": "desktop/revisions.mjs",
+            "start": 29,
+            "end": 51,
+            "digest": "aa529c32d2fd003873a5",
+            "print": "54dd6b9b071aa5adecd2"
+          }
+        ]
+      },
+      {
+        "key": "15974f47de8084a2ed1e",
+        "file": "README.md",
+        "line": 41,
+        "text": "검토 중인 변경안은 앱을 다시 열어도 남습니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 254,
+            "end": 281,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "afd60e62079bc71519e0"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 282,
+            "end": 309,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "f20ea1a9455f97f158e7"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 366,
+            "end": 393,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "c312a42367c21f1f5f1a"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 310,
+            "end": 337,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "3beaae8225c6d39dd359"
+          }
+        ]
+      },
+      {
+        "key": "db2f4ad45fd5005610d0",
+        "file": "README.md",
+        "line": 42,
+        "text": "자동 검사 다시 연결: 조건을 수정하면 연결된 검사를 바로 지우지 않습니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 953,
+            "end": 980,
+            "digest": "ba467d9706a25b66132b",
+            "print": "f080bcd65998ec19b696"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 869,
+            "end": 896,
+            "digest": "ba467d9706a25b66132b",
+            "print": "f4818d1281c2ca78ab7e"
+          }
+        ]
+      },
+      {
+        "key": "a42e3e3dba8cbcdb521c",
+        "file": "README.md",
+        "line": 42,
+        "text": "기획 탭에서 확인한 뒤 다시 연결하고 검사를 누르세요.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 953,
+            "end": 980,
+            "digest": "ba467d9706a25b66132b",
+            "print": "f080bcd65998ec19b696"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 869,
+            "end": 896,
+            "digest": "ba467d9706a25b66132b",
+            "print": "f4818d1281c2ca78ab7e"
+          }
+        ]
+      },
+      {
+        "key": "40a671d0cec0ff53724d",
+        "file": "README.md",
+        "line": 43,
+        "text": "AI에 보내는 내용: 분석한 소스의 복사본만 전달합니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "unclear",
+        "note": "전송 범위 안내는 있지만 실제 소스 복사와 접근 제한 처리는 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "46f53dc7a9254d11c545",
+        "file": "README.md",
+        "line": 43,
+        "text": "비밀번호와 키로 보이는 값은 가립니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 169,
+            "end": 196,
+            "digest": "c07e27b6846929093c72",
+            "print": "2c7100c0c9a22baa10ce"
+          },
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "c07e27b6846929093c72",
+            "print": "af6d6dcfd1b719803904"
+          },
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "c07e27b6846929093c72",
+            "print": "d254059f3a1a45357f11"
+          },
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "c07e27b6846929093c72",
+            "print": "3f9adb0ec1ba68fc71ac"
+          }
+        ]
+      },
+      {
+        "key": "a23eca8dd50f4107c147",
+        "file": "README.md",
+        "line": 43,
+        "text": "형태로 판별하므로 모든 비밀값을 찾는다고 보장할 수 없습니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "c07e27b6846929093c72",
+            "print": "2489f574c740411b999d"
+          },
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "c07e27b6846929093c72",
+            "print": "d254059f3a1a45357f11"
+          },
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "c07e27b6846929093c72",
+            "print": "3f9adb0ec1ba68fc71ac"
+          },
+          {
+            "file": "desktop/common-words.mjs",
+            "start": 1,
+            "end": 19,
+            "digest": "f5bf34e424b7b3fc2a94",
+            "print": "62c679156bd57d07ffd6"
+          }
+        ]
+      },
+      {
+        "key": "bf4fbbdb4b00e7d13b34",
+        "file": "README.md",
+        "line": 44,
+        "text": "사용량: 설정 → AI 사용량에서 오늘 보낸 요청과 토큰을 봅니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Pages.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "ed9be34da1d0c315c86d"
+          },
+          {
+            "file": "src/Pages.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "2b9a7e8d17da40d2ba04"
+          },
+          {
+            "file": "src/Pages.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "1fd99ea51d9643dba9ee"
+          }
+        ]
+      },
+      {
+        "key": "8cf1a50a04a3f44912dd",
+        "file": "README.md",
+        "line": 44,
+        "text": "뒤에서 만드는 화면 설계의 하루 한도도 정합니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/main.mjs",
+            "start": 337,
+            "end": 364,
+            "digest": "7bef664c08ad52c6cdfb",
+            "print": "85dce78b2a1bbfbfa8ff"
+          },
+          {
+            "file": "desktop/orchestrator.mjs",
+            "start": 253,
+            "end": 280,
+            "digest": "20bc48d2600be1fbd3fa",
+            "print": "73a5fb203fda53c484d0"
+          },
+          {
+            "file": "desktop/orchestrator.mjs",
+            "start": 225,
+            "end": 252,
+            "digest": "20bc48d2600be1fbd3fa",
+            "print": "1252c51e3ab7768d3f39"
+          }
+        ]
+      },
+      {
+        "key": "d05655bab9fd7f073eac",
+        "file": "README.md",
+        "line": 45,
+        "text": "지원 범위: @/ 별칭과 pnpm을 쓰는 React·Vue 앱을 개발 서버 없이 엽니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "unclear",
+        "note": "React·Vue 자체 빌드와 별칭 처리는 있지만 pnpm 의존성 연결을 실제로 해석하는 과정은 확인되지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "ac5acd0af3141511bb96",
+        "file": "README.md",
+        "line": 45,
+        "text": "SvelteKit과 여러 앱이 든 저장소의 화면 경로, 간단한 Vitest·Jest 테스트도 읽습니다.",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/analyze.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "73ddd716756aa059ef82",
+            "print": "1db2e9307b894270335e"
+          },
+          {
+            "file": "desktop/analyze.mjs",
+            "start": 225,
+            "end": 252,
+            "digest": "73ddd716756aa059ef82",
+            "print": "bb9478acb9295c653000"
+          },
+          {
+            "file": "desktop/checks.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "566387a63273da3f5b8b",
+            "print": "2776f8986c51936d6cae"
+          },
+          {
+            "file": "desktop/checks.mjs",
+            "start": 198,
+            "end": 225,
+            "digest": "566387a63273da3f5b8b",
+            "print": "8d4fa84841bb5b6f1a13"
+          }
+        ]
+      },
+      {
+        "key": "4431338676f219d170da",
+        "file": "README.md",
+        "line": 47,
+        "text": "[변경 이유와 검증 기록](.aide/verification/review-1.20.0.md)",
+        "section": "Aide 1.22.0 › 1.20.0 기획과 코드 대조, 되돌리기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "9d032cc5b1534dcfa795",
+        "file": "README.md",
+        "line": 51,
+        "text": "폴더를 새로 연결하고 기본 자동 설정을 실행하면 화면에서 선택한 항목에 따라 달라지는 값과 조건을 찾습니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/parts.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "eaffa3a6a04f51593c22",
+            "print": "42bcb46cf5f731604745"
+          },
+          {
+            "file": "desktop/policies.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "3a15ea88e7ee949ef57a",
+            "print": "3227a2466659a653aa06"
+          },
+          {
+            "file": "desktop/policies.mjs",
+            "start": 169,
+            "end": 196,
+            "digest": "3a15ea88e7ee949ef57a",
+            "print": "a055f4a002083002813c"
+          },
+          {
+            "file": "desktop/policies.mjs",
+            "start": 309,
+            "end": 336,
+            "digest": "3a15ea88e7ee949ef57a",
+            "print": "300f950cc3609b943129"
+          }
+        ]
+      },
+      {
+        "key": "18793a6c220baa84faed",
+        "file": "README.md",
+        "line": 51,
+        "text": "기획·정책 → 운영 정책 → 코드에서 찾은 정책에서 분석 결과를 펼치거나 캔버스에서 요소를 선택하고 기획 보기를 누르세요.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Planning.jsx",
+            "start": 198,
+            "end": 225,
+            "digest": "4c142942b2dd63992871",
+            "print": "db7d02625272de243c90"
+          },
+          {
+            "file": "src/Planning.jsx",
+            "start": 282,
+            "end": 309,
+            "digest": "4c142942b2dd63992871",
+            "print": "6c13b2300ee2ebe66d93"
+          },
+          {
+            "file": "src/Planning.jsx",
+            "start": 310,
+            "end": 337,
+            "digest": "4c142942b2dd63992871",
+            "print": "4f0507f845b2584fdaac"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "8e4320c0c41af037e340"
+          }
+        ]
+      },
+      {
+        "key": "129a9227f09c8e982168",
+        "file": "README.md",
+        "line": 51,
+        "text": "정책을 뒷받침하는 파일과 행을 함께 표시합니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/PolicySource.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "06e40d1c87de5f5567c9",
+            "print": "9a6483e3273d28bcebca"
+          }
+        ]
+      },
+      {
+        "key": "423ca16e45a64dab2e9d",
+        "file": "README.md",
+        "line": 53,
+        "text": "자동 분석은 완료 조건과 별도로 정책을 기록합니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/policies.mjs",
+            "start": 253,
+            "end": 280,
+            "digest": "3a15ea88e7ee949ef57a",
+            "print": "ad934bf3e56274069ca3"
+          },
+          {
+            "file": "desktop/policies.mjs",
+            "start": 281,
+            "end": 308,
+            "digest": "3a15ea88e7ee949ef57a",
+            "print": "2b90721befc8dde370a0"
+          },
+          {
+            "file": "desktop/policies.mjs",
+            "start": 309,
+            "end": 336,
+            "digest": "3a15ea88e7ee949ef57a",
+            "print": "300f950cc3609b943129"
+          },
+          {
+            "file": "desktop/portable.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "ba0e0c62176d9d7d994e"
+          }
+        ]
+      },
+      {
+        "key": "e134171a0b60679f9106",
+        "file": "README.md",
+        "line": 53,
+        "text": "코드에서 찾은 규칙은 검증률에 포함되지 않습니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/evidence.mjs",
+            "start": 198,
+            "end": 209,
+            "digest": "58a6029162da4ff4a965",
+            "print": "b7bc0faa2e2084cbaf1e"
+          },
+          {
+            "file": "desktop/evidence.mjs",
+            "start": 142,
+            "end": 169,
+            "digest": "58a6029162da4ff4a965",
+            "print": "c718fe45cff395cbcd70"
+          },
+          {
+            "file": "desktop/evidence.mjs",
+            "start": 170,
+            "end": 197,
+            "digest": "58a6029162da4ff4a965",
+            "print": "9811d5f88ea89f44ec81"
+          }
+        ]
+      },
+      {
+        "key": "31db0d42ca1a5d484fa0",
+        "file": "README.md",
+        "line": 53,
+        "text": "근거 파일이 바뀌면 이전 코드 기준으로 표시합니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/PolicySource.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "06e40d1c87de5f5567c9",
+            "print": "9a6483e3273d28bcebca"
+          }
+        ]
+      },
+      {
+        "key": "9a70db295fce18591c79",
+        "file": "README.md",
+        "line": 54,
+        "text": "기존 프로젝트를 열면 저장된 기록이 유지됩니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/portable.mjs",
+            "start": 337,
+            "end": 364,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "9fb5ff1ad691e59c94bc"
+          },
+          {
+            "file": "desktop/portable.mjs",
+            "start": 561,
+            "end": 588,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "b70e796cf9b0a6629213"
+          },
+          {
+            "file": "desktop/portable.mjs",
+            "start": 477,
+            "end": 504,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "c5e2c259a4b8d80eee03"
+          },
+          {
+            "file": "desktop/portable.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "ba0e0c62176d9d7d994e"
+          }
+        ]
+      },
+      {
+        "key": "ff3b1f764595a8f3bea9",
+        "file": "README.md",
+        "line": 54,
+        "text": "처음부터 분석하려면 폴더 추가 → 기존 기록을 보존하고 새로 연결을 사용하세요.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Pages.jsx",
+            "start": 337,
+            "end": 364,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "73f9e684d14044c9602e"
+          },
+          {
+            "file": "src/Pages.jsx",
+            "start": 393,
+            "end": 420,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "cd6b791c732cee72b489"
+          },
+          {
+            "file": "src/Pages.jsx",
+            "start": 477,
+            "end": 504,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "6dd8c781cd907cd9df21"
+          }
+        ]
+      },
+      {
+        "key": "18f639dc01047b264eb0",
+        "file": "README.md",
+        "line": 54,
+        "text": "폴더의 기획 문서는 계속 읽을 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Mismatch.jsx",
+            "start": 225,
+            "end": 252,
+            "digest": "7e4ece144352594a8bd3",
+            "print": "818cdfc4bd3ae4b4f07f"
+          },
+          {
+            "file": "src/Pages.jsx",
+            "start": 505,
+            "end": 532,
+            "digest": "2f4ee5a9072e0a9af292",
+            "print": "5b6f3f7df0abbb5c6475"
+          },
+          {
+            "file": "src/Atlas.jsx",
+            "start": 393,
+            "end": 420,
+            "digest": "370fec35a90375e902b2",
+            "print": "56203a8ca4d7180c1b97"
+          },
+          {
+            "file": "src/Atlas.jsx",
+            "start": 701,
+            "end": 728,
+            "digest": "370fec35a90375e902b2",
+            "print": "c1f3fe840ea736d3df7a"
+          }
+        ]
+      },
+      {
+        "key": "e865d178296746f21cab",
+        "file": "README.md",
+        "line": 55,
+        "text": "지원하는 소스와 화면 중 일부를 분석하므로 동적으로 계산한 값, 외부 서버 설정, 화면에 드러나지 않은 조건이 누락될 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 169,
+            "end": 196,
+            "digest": "c07e27b6846929093c72",
+            "print": "2c7100c0c9a22baa10ce"
+          },
+          {
+            "file": "desktop/discovery.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "c07e27b6846929093c72",
+            "print": "2489f574c740411b999d"
+          },
+          {
+            "file": "desktop/explore.mjs",
+            "start": 113,
+            "end": 140,
+            "digest": "66401fc2e58b9916b0ff",
+            "print": "7f83a6cf4d7547595281"
+          },
+          {
+            "file": "desktop/explore.mjs",
+            "start": 169,
+            "end": 196,
+            "digest": "66401fc2e58b9916b0ff",
+            "print": "cb166bf53cd64d5dd4bf"
+          }
+        ]
+      },
+      {
+        "key": "0829cfca7d3ad34910d7",
+        "file": "README.md",
+        "line": 55,
+        "text": "빠진 규칙은 채팅에서 기획에 추가할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 953,
+            "end": 980,
+            "digest": "ba467d9706a25b66132b",
+            "print": "f080bcd65998ec19b696"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 757,
+            "end": 784,
+            "digest": "ba467d9706a25b66132b",
+            "print": "e967d66484c7b090ad4b"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 701,
+            "end": 728,
+            "digest": "ba467d9706a25b66132b",
+            "print": "693ae5b58a803532a8d7"
+          }
+        ]
+      },
+      {
+        "key": "dc0228dbcbc95989e51d",
+        "file": "README.md",
+        "line": 57,
+        "text": "[분석 범위와 검증 기록](.aide/verification/policies-1.19.0.md)",
+        "section": "Aide 1.22.0 › 1.19.0 코드에서 정책 찾기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "4b21d107d5e10e0c4323",
+        "file": "README.md",
+        "line": 61,
+        "text": "기존 동작의 규칙을 확인한 뒤 대화에서 “이 내용을 기획에 반영해 줘”라고 요청하세요.",
+        "section": "Aide 1.22.0 › 1.18.3 대화에서 저장한 화면 기획",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/agent.mjs",
+            "start": 456,
+            "end": 460,
+            "digest": "895900364f3875d8d35a",
+            "print": "59cdd914ceb8d88b3312"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 192,
+            "end": 219,
+            "digest": "895900364f3875d8d35a",
+            "print": "3c2fb5023cf1d1452a3d"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 484,
+            "end": 511,
+            "digest": "895900364f3875d8d35a",
+            "print": "d62320a2a683db690ad6"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 596,
+            "end": 623,
+            "digest": "895900364f3875d8d35a",
+            "print": "eb4844003b7170c0dd0a"
+          }
+        ]
+      },
+      {
+        "key": "aa70a6f0c2e4003d81cd",
+        "file": "README.md",
+        "line": 61,
+        "text": "저장 후 저장한 기획 보기에서 내용을 바로 펼칠 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.18.3 대화에서 저장한 화면 기획",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 309,
+            "end": 336,
+            "digest": "ba467d9706a25b66132b",
+            "print": "23902896b525272b0f86"
+          }
+        ]
+      },
+      {
+        "key": "c62fe1c010a2a84aa57a",
+        "file": "README.md",
+        "line": 61,
+        "text": "기획·정책 → 서비스 기획에는 화면 이름과 제목이 표시됩니다.",
+        "section": "Aide 1.22.0 › 1.18.3 대화에서 저장한 화면 기획",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Planning.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "4c142942b2dd63992871",
+            "print": "24a96725614c1da30f52"
+          },
+          {
+            "file": "src/Planning.jsx",
+            "start": 198,
+            "end": 225,
+            "digest": "4c142942b2dd63992871",
+            "print": "db7d02625272de243c90"
+          },
+          {
+            "file": "src/Planning.jsx",
+            "start": 226,
+            "end": 253,
+            "digest": "4c142942b2dd63992871",
+            "print": "735b707987f94e3d987e"
+          }
+        ]
+      },
+      {
+        "key": "92e33c31b0c86f94b075",
+        "file": "README.md",
+        "line": 61,
+        "text": "캔버스에서 관련 요소를 선택하고 기획 보기를 누르면 연결한 규칙이 위에 나옵니다.",
+        "section": "Aide 1.22.0 › 1.18.3 대화에서 저장한 화면 기획",
+        "verdict": "unclear",
+        "note": "선택 영역을 기획 상단에 전달하지만 연결 규칙의 정렬과 표시 구현은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "c80d8f61fbd60f313df4",
+        "file": "README.md",
+        "line": 61,
+        "text": "다른 기능의 초안을 취소하거나 대화를 바꿔도 기록이 남습니다.",
+        "section": "Aide 1.22.0 › 1.18.3 대화에서 저장한 화면 기획",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/screen-plans.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "0bf1136e56af6e4552f3",
+            "print": "d80cd73824dbf7443119"
+          },
+          {
+            "file": "desktop/screen-plans.mjs",
+            "start": 85,
+            "end": 94,
+            "digest": "0bf1136e56af6e4552f3",
+            "print": "2d39388cd662924b36d9"
+          },
+          {
+            "file": "desktop/threads.mjs",
+            "start": 57,
+            "end": 76,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "538e5fa5b28d2a094b19"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 254,
+            "end": 281,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "afd60e62079bc71519e0"
+          }
+        ]
+      },
+      {
+        "key": "06553d3f04a6161cbae9",
+        "file": "README.md",
+        "line": 63,
+        "text": "자동 대화에는 현재 화면의 기획과 연결 후보인 요소 이름도 전달합니다.",
+        "section": "Aide 1.22.0 › 1.18.3 대화에서 저장한 화면 기획",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/agent.mjs",
+            "start": 373,
+            "end": 400,
+            "digest": "895900364f3875d8d35a",
+            "print": "d28ca8885d3669742e09"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 484,
+            "end": 511,
+            "digest": "895900364f3875d8d35a",
+            "print": "d62320a2a683db690ad6"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 596,
+            "end": 623,
+            "digest": "895900364f3875d8d35a",
+            "print": "eb4844003b7170c0dd0a"
+          }
+        ]
+      },
+      {
+        "key": "3fd9df2ba36fe29c294e",
+        "file": "README.md",
+        "line": 63,
+        "text": "[문서 연결 방법과 검증 기록](.aide/verification/screen-plans-1.18.3.md)",
+        "section": "Aide 1.22.0 › 1.18.3 대화에서 저장한 화면 기획",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "1c370e45340e97de4a63",
+        "file": "README.md",
+        "line": 67,
+        "text": "캔버스에서 영역을 선택하면 대화에 추가와 기획 보기가 상단 메뉴와 같은 민트색 바탕에 표시됩니다.",
+        "section": "Aide 1.22.0 › 1.18.2 캔버스 선택 메뉴",
+        "verdict": "unclear",
+        "note": "두 메뉴 버튼은 있으나 상단 메뉴와 배경색을 비교할 스타일 코드가 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "d8b988ea4bcbd124f5a7",
+        "file": "README.md",
+        "line": 67,
+        "text": "[밝은 화면과 어두운 화면에서 표시 확인](.aide/verification/mint-menu-1.18.2.md)",
+        "section": "Aide 1.22.0 › 1.18.2 캔버스 선택 메뉴",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "4e522eb4379ef10d897e",
+        "file": "README.md",
+        "line": 71,
+        "text": "AI가 작업하는 동안 상단 도구 모음 아래의 버터옐로 알림에서 진행 상황을 볼 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.18.1 AI 실행 알림",
+        "verdict": "unclear",
+        "note": "진행 상태 표시는 있지만 알림의 위치와 버터옐로 색상은 확인되지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "b240caa4704d68bfb043",
+        "file": "README.md",
+        "line": 71,
+        "text": "작업을 멈추려면 알림의 중지를 누르세요.",
+        "section": "Aide 1.22.0 › 1.18.1 AI 실행 알림",
+        "verdict": "unclear",
+        "note": "작업 중지 신호 처리는 있지만 알림의 중지 버튼과 연결된 부분이 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "7c6d41fcf5745e5e2988",
+        "file": "README.md",
+        "line": 71,
+        "text": "[알림 표시와 중지 확인](.aide/verification/ai-notice-1.18.1.md)",
+        "section": "Aide 1.22.0 › 1.18.1 AI 실행 알림",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "bf0a89242268c198e507",
+        "file": "README.md",
+        "line": 75,
+        "text": "오른쪽 대화 제목 옆 +로 새 대화를 시작합니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "unclear",
+        "note": "새 대화 생성은 구현됐지만 오른쪽 제목 옆의 추가 버튼은 확인되지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "f13f29a248f48eb100b5",
+        "file": "README.md",
+        "line": 75,
+        "text": "첫 질문을 대화 이름으로 사용합니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/threads.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "80915944e0be4f50c4a1"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 254,
+            "end": 281,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "afd60e62079bc71519e0"
+          }
+        ]
+      },
+      {
+        "key": "21a8965c87991e972d03",
+        "file": "README.md",
+        "line": 75,
+        "text": "왼쪽 대화 기록에서 이전 대화를 열고 … 메뉴에서 이름 변경, 고정, 삭제를 할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "unclear",
+        "note": "대화 전환과 이름 변경·고정·삭제는 있으나 왼쪽 기록 목록과 메뉴를 여는 부분은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "8e0d7565a106e212da1c",
+        "file": "README.md",
+        "line": 75,
+        "text": "프로젝트를 누르면 화면과 완료 조건이 다시 보입니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "unclear",
+        "note": "화면과 완료 조건 목록은 있지만 프로젝트를 눌러 목록으로 복귀하는 처리가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "1b7ed943ed59919ba0f7",
+        "file": "README.md",
+        "line": 76,
+        "text": "캔버스에서 다른 요소를 눌러도 같은 대화가 유지됩니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 142,
+            "end": 169,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "2a0208c8521908eb31cf"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 842,
+            "end": 869,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "d34af4fe47777b91ff51"
+          },
+          {
+            "file": "desktop/threads.mjs",
+            "start": 57,
+            "end": 76,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "538e5fa5b28d2a094b19"
+          }
+        ]
+      },
+      {
+        "key": "7b1ade7eecf1f1cc2e1e",
+        "file": "README.md",
+        "line": 76,
+        "text": "선택한 요소의 대화에 추가를 누르면 이름과 위치가 입력창에 첨부됩니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/attachments.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "7be731ab261204950297",
+            "print": "bfa3060514d88e679aaf"
+          },
+          {
+            "file": "src/attachments.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "7be731ab261204950297",
+            "print": "c41658be9f1221ad5508"
+          },
+          {
+            "file": "src/flowModel.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "e5c0658ecaea34cd5751",
+            "print": "ac928deeed0e6604b475"
+          }
+        ]
+      },
+      {
+        "key": "51bcb386e9673ea85670",
+        "file": "README.md",
+        "line": 76,
+        "text": "첨부를 확인하고 메시지를 보내세요.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "unclear",
+        "note": "첨부 정보와 메시지 전송 호출은 있지만 첨부 확인 및 실제 전송 과정은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "b5a860f33aad1aa29dc1",
+        "file": "README.md",
+        "line": 76,
+        "text": "기획 보기를 누르면 위치와 동작, 연결된 완료 조건을 확인할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 897,
+            "end": 924,
+            "digest": "ba467d9706a25b66132b",
+            "print": "d4ddbf7457f6a70f0b37"
+          },
+          {
+            "file": "src/Interaction.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "72abb1c06f1318675616",
+            "print": "50368e343f630062c900"
+          },
+          {
+            "file": "src/Interaction.jsx",
+            "start": 57,
+            "end": 84,
+            "digest": "72abb1c06f1318675616",
+            "print": "54de2853bddbfd2b9551"
+          },
+          {
+            "file": "src/Interaction.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "72abb1c06f1318675616",
+            "print": "20083fa6a591e5779843"
+          }
+        ]
+      },
+      {
+        "key": "5fe016f632ab869383b7",
+        "file": "README.md",
+        "line": 77,
+        "text": "검증에서 자동 검증 결과, 직접 확인할 항목, 판단 근거와 직접 확인 기록을 봅니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "ba467d9706a25b66132b",
+            "print": "a8d28a0a2fcc0c407232"
+          },
+          {
+            "file": "src/Review.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "b8c90909c5fad1013a32"
+          },
+          {
+            "file": "src/Evidence.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "dd45d28621e29a89a6b5",
+            "print": "92aca9c4da1e86ba9770"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 1065,
+            "end": 1092,
+            "digest": "ba467d9706a25b66132b",
+            "print": "b06d04095fb52c5efe39"
+          }
+        ]
+      },
+      {
+        "key": "6ba01919ebc1f4e50c88",
+        "file": "README.md",
+        "line": 77,
+        "text": "버전에서 선택한 조건의 변경 이력을 확인합니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 1037,
+            "end": 1064,
+            "digest": "ba467d9706a25b66132b",
+            "print": "5613df1e28023e23c88d"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 1261,
+            "end": 1281,
+            "digest": "ba467d9706a25b66132b",
+            "print": "803790fb22ae29e34f87"
+          }
+        ]
+      },
+      {
+        "key": "159346ffa6b4881f996f",
+        "file": "README.md",
+        "line": 78,
+        "text": "기존 프로젝트를 처음 열면 저장된 대화를 한 목록으로 이어서 볼 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 338,
+            "end": 365,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "7a1a45bad0227d6d4aea"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 366,
+            "end": 393,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "c312a42367c21f1f5f1a"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 254,
+            "end": 281,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "afd60e62079bc71519e0"
+          },
+          {
+            "file": "desktop/threads.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "80915944e0be4f50c4a1"
+          }
+        ]
+      },
+      {
+        "key": "ad692ae127018e087501",
+        "file": "README.md",
+        "line": 78,
+        "text": "새 대화마다 메시지와 미등록 영역 초안이 구분됩니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/threads.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "a57cbf66071064056c4e"
+          },
+          {
+            "file": "desktop/threads.mjs",
+            "start": 57,
+            "end": 76,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "538e5fa5b28d2a094b19"
+          }
+        ]
+      },
+      {
+        "key": "9902de488e793e589096",
+        "file": "README.md",
+        "line": 78,
+        "text": "등록한 기획과 검증 결과는 같은 프로젝트의 대화에서 공유합니다.",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/threads.mjs",
+            "start": 57,
+            "end": 76,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "538e5fa5b28d2a094b19"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 142,
+            "end": 169,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "2a0208c8521908eb31cf"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1234,
+            "end": 1261,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "c44abf54fc6ef5e7fdfd"
+          },
+          {
+            "file": "desktop/screen-plans.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "0bf1136e56af6e4552f3",
+            "print": "d80cd73824dbf7443119"
+          }
+        ]
+      },
+      {
+        "key": "905c9458e4e81f6efcda",
+        "file": "README.md",
+        "line": 78,
+        "text": "[구현과 검증 기록](.aide/verification/threads-1.18.0.md)",
+        "section": "Aide 1.22.0 › 1.18.0 대화 기록과 캔버스 선택",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "b361dad0c8845e0e504c",
+        "file": "README.md",
+        "line": 82,
+        "text": "대화에서 새 영역을 제안받은 뒤 목표 시안에서 다른 버튼이나 카드를 바로 선택할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.17.5 영역 제안 후 다른 요소 선택하기",
+        "verdict": "unclear",
+        "note": "시안 항목 선택과 영역 위치 계산은 있지만 새 영역 제안 직후의 캔버스 선택 처리는 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "c23ba3ee37a1eba85d2a",
+        "file": "README.md",
+        "line": 82,
+        "text": "새 카드가 들어가 목록이 밀리거나 자동으로 스크롤돼도 화면에 보이는 위치를 클릭하세요.",
+        "section": "Aide 1.22.0 › 1.17.5 영역 제안 후 다른 요소 선택하기",
+        "verdict": "unclear",
+        "note": "이동한 요소의 좌표는 계산하지만 실제 클릭 위치와 연결하는 코드는 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "269ac79bce20504b527e",
+        "file": "README.md",
+        "line": 82,
+        "text": "제안 영역을 다시 누르면 초안 작업을 이어갈 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.17.5 영역 제안 후 다른 요소 선택하기",
+        "verdict": "unclear",
+        "note": "선택한 초안의 요약은 표시하지만 제안 영역을 다시 눌러 작업을 복원하는 처리는 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "835f9ae2c12bb0654a14",
+        "file": "README.md",
+        "line": 82,
+        "text": "[선택 위치 검증](.aide/verification/goal-selection-1.17.5.md)",
+        "section": "Aide 1.22.0 › 1.17.5 영역 제안 후 다른 요소 선택하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "35904d9270460cd353fd",
+        "file": "README.md",
+        "line": 86,
+        "text": "같은 프로젝트에서 다른 화면이나 완료 조건을 선택해도 대화에 이전 질문과 답변이 남습니다.",
+        "section": "Aide 1.22.0 › 1.17.4 캔버스 이동 후에도 대화 이어 보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 142,
+            "end": 169,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "2a0208c8521908eb31cf"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 842,
+            "end": 869,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "d34af4fe47777b91ff51"
+          },
+          {
+            "file": "desktop/threads.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "80915944e0be4f50c4a1"
+          },
+          {
+            "file": "desktop/threads.mjs",
+            "start": 57,
+            "end": 76,
+            "digest": "c88179b9da6e80a1ea4f",
+            "print": "538e5fa5b28d2a094b19"
+          }
+        ]
+      },
+      {
+        "key": "f4777d8db4d5eb3a07fa",
+        "file": "README.md",
+        "line": 86,
+        "text": "이전 버전에서 저장한 대화는 대상별로 묶이고 새 대화는 작성 순서로 이어집니다.",
+        "section": "Aide 1.22.0 › 1.17.4 캔버스 이동 후에도 대화 이어 보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/conversation.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "b7e1428dc9d062475067",
+            "print": "6c4c19c7b9e1a5f27770"
+          },
+          {
+            "file": "desktop/conversation.mjs",
+            "start": 29,
+            "end": 47,
+            "digest": "b7e1428dc9d062475067",
+            "print": "bc34c7190ecebcfeb6af"
+          }
+        ]
+      },
+      {
+        "key": "d346a3192a12adb5b01c",
+        "file": "README.md",
+        "line": 88,
+        "text": "입력 중인 초안과 AI가 참고하는 이전 대화는 선택한 화면이나 조건별로 유지됩니다.",
+        "section": "Aide 1.22.0 › 1.17.4 캔버스 이동 후에도 대화 이어 보기",
+        "verdict": "unclear",
+        "note": "입력 초안 편집은 있지만 화면·조건별 초안 관리와 AI 대화 참조 범위는 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "a113d8c854d3b9c89fd6",
+        "file": "README.md",
+        "line": 88,
+        "text": "[캔버스 이동과 대화 복원 검증](.aide/verification/canvas-chat-1.17.4.md)",
+        "section": "Aide 1.22.0 › 1.17.4 캔버스 이동 후에도 대화 이어 보기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "934c01828c5d644abf65",
+        "file": "README.md",
+        "line": 92,
+        "text": "1.17.3에서는 자동 검증 결과를 첫 메시지 위에 표시했습니다.",
+        "section": "Aide 1.22.0 › 1.17.3 대화에서 자동 검증 결과 보기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "fba97a846e524095e0e5",
+        "file": "README.md",
+        "line": 92,
+        "text": "1.18.0부터는 검증 탭에서 확인합니다.",
+        "section": "Aide 1.22.0 › 1.17.3 대화에서 자동 검증 결과 보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "ba467d9706a25b66132b",
+            "print": "a8d28a0a2fcc0c407232"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 1093,
+            "end": 1120,
+            "digest": "ba467d9706a25b66132b",
+            "print": "5e6990813afbbc751b40"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 1261,
+            "end": 1281,
+            "digest": "ba467d9706a25b66132b",
+            "print": "803790fb22ae29e34f87"
+          }
+        ]
+      },
+      {
+        "key": "701feb3b6b441cf0e0a1",
+        "file": "README.md",
+        "line": 92,
+        "text": "왼쪽의 직접 확인 대기를 누르면 확인할 항목으로 바로 이동합니다.",
+        "section": "Aide 1.22.0 › 1.17.3 대화에서 자동 검증 결과 보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Review.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "b8c90909c5fad1013a32"
+          },
+          {
+            "file": "src/Review.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "7d8f9e5fa33c8e5fa0fd"
+          }
+        ]
+      },
+      {
+        "key": "e3a6264b13a9ab657061",
+        "file": "README.md",
+        "line": 92,
+        "text": "[대화 표시 순서 검증](.aide/verification/chat-results-1.17.3.md)",
+        "section": "Aide 1.22.0 › 1.17.3 대화에서 자동 검증 결과 보기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "f6524bd4de6f61cb4804",
+        "file": "README.md",
+        "line": 96,
+        "text": "같은 프로젝트에서 기능 맵과 캔버스를 오가면 한 번 불러온 화면을 바로 표시합니다.",
+        "section": "Aide 1.22.0 › 1.17.2 메뉴를 옮겨도 같은 화면 바로 보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "7a702d285aec8e6a71c6"
+          },
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "9114f0310f058adfa249"
+          },
+          {
+            "file": "src/Surface.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "2e176c0516d5644d51c5",
+            "print": "582d8120cd901aab1324"
+          },
+          {
+            "file": "src/Surface.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "2e176c0516d5644d51c5",
+            "print": "f0c372816451cf7432cb"
+          }
+        ]
+      },
+      {
+        "key": "2c30fe3efcdd8d286e3c",
+        "file": "README.md",
+        "line": 96,
+        "text": "목록, 나란히, 흐름에서도 같은 이미지를 사용합니다.",
+        "section": "Aide 1.22.0 › 1.17.2 메뉴를 옮겨도 같은 화면 바로 보기",
+        "verdict": "unclear",
+        "note": "목록의 이미지 재사용은 보이지만 나란히와 흐름의 호출부가 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "d83766bfd0e33cceeab0",
+        "file": "README.md",
+        "line": 96,
+        "text": "실제 실행은 별도로 동작합니다.",
+        "section": "Aide 1.22.0 › 1.17.2 메뉴를 옮겨도 같은 화면 바로 보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/preview.mjs",
+            "start": 477,
+            "end": 504,
+            "digest": "fc2d601997a115d6485b",
+            "print": "30604da64bc2ef1097ac"
+          },
+          {
+            "file": "desktop/preview.mjs",
+            "start": 533,
+            "end": 560,
+            "digest": "fc2d601997a115d6485b",
+            "print": "9da31525c4dc180535a9"
+          }
+        ]
+      },
+      {
+        "key": "dfe437f70ed308b84dfb",
+        "file": "README.md",
+        "line": 98,
+        "text": "프로젝트를 전환하거나 앱을 종료하면 캐시가 비워집니다.",
+        "section": "Aide 1.22.0 › 1.17.2 메뉴를 옮겨도 같은 화면 바로 보기",
+        "verdict": "unclear",
+        "note": "캐시 초기화 함수는 있지만 프로젝트 전환과 종료 시 호출 여부가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "fca367a8b93fb2f44404",
+        "file": "README.md",
+        "line": 98,
+        "text": "코드나 시안 배치가 바뀌거나 화면을 갱신하면 새 이미지를 만듭니다.",
+        "section": "Aide 1.22.0 › 1.17.2 메뉴를 옮겨도 같은 화면 바로 보기",
+        "verdict": "unclear",
+        "note": "화면 재촬영은 있지만 시안 배치 변경에 따른 갱신 경로가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "5161b37a1b986fa18b16",
+        "file": "README.md",
+        "line": 98,
+        "text": "모든 메뉴가 합쳐 이미지 최대 32장, 픽셀 데이터 최대 48MiB를 사용합니다.",
+        "section": "Aide 1.22.0 › 1.17.2 메뉴를 옮겨도 같은 화면 바로 보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "7a702d285aec8e6a71c6"
+          },
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "7f069b38a07fa875f5a6"
+          },
+          {
+            "file": "src/Surface.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "2e176c0516d5644d51c5",
+            "print": "f0c372816451cf7432cb"
+          }
+        ]
+      },
+      {
+        "key": "a135b59464dec49ccecd",
+        "file": "README.md",
+        "line": 98,
+        "text": "한도를 넘으면 가장 오래 사용하지 않은 이미지를 지우고 다음에 볼 때 다시 불러옵니다.",
+        "section": "Aide 1.22.0 › 1.17.2 메뉴를 옮겨도 같은 화면 바로 보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "7a702d285aec8e6a71c6"
+          },
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "9114f0310f058adfa249"
+          },
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "7f069b38a07fa875f5a6"
+          },
+          {
+            "file": "src/Surface.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "2e176c0516d5644d51c5",
+            "print": "582d8120cd901aab1324"
+          }
+        ]
+      },
+      {
+        "key": "571012f5501b5ff88763",
+        "file": "README.md",
+        "line": 98,
+        "text": "[메뉴 전환 검증](.aide/verification/project-cache-1.17.2.md)",
+        "section": "Aide 1.22.0 › 1.17.2 메뉴를 옮겨도 같은 화면 바로 보기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "de767e4d1d73e678d676",
+        "file": "README.md",
+        "line": 102,
+        "text": "현재 화면과 목표 시안에서 로딩을 마친 화면은 캔버스 밖으로 옮겼다가 돌아와도 바로 표시됩니다.",
+        "section": "Aide 1.22.0 › 1.17.1 캔버스에서 본 화면 바로 표시하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "9114f0310f058adfa249"
+          },
+          {
+            "file": "src/canvasCache.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "5b2510fcaf6e0df0bbd2",
+            "print": "4dae72615f41e6adb6dc"
+          },
+          {
+            "file": "src/Surface.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "2e176c0516d5644d51c5",
+            "print": "582d8120cd901aab1324"
+          },
+          {
+            "file": "src/Surface.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "2e176c0516d5644d51c5",
+            "print": "f0c372816451cf7432cb"
+          }
+        ]
+      },
+      {
+        "key": "43e6a774fb4e6bf6ec69",
+        "file": "README.md",
+        "line": 102,
+        "text": "요소 선택, 시안 조정과 실제 실행은 그대로 사용할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.17.1 캔버스에서 본 화면 바로 표시하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Board.jsx",
+            "start": 449,
+            "end": 476,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "d79a8feacf7211ecce05"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "8e4320c0c41af037e340"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "e9e7185b4ae4cbf20a22"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 841,
+            "end": 868,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "ae84dcab3d6b61ac338d"
+          }
+        ]
+      },
+      {
+        "key": "a9eaf75b3b39c8707bdc",
+        "file": "README.md",
+        "line": 102,
+        "text": "코드 변경을 감지하거나 실행 화면을 갱신하면 새 이미지를 만듭니다.",
+        "section": "Aide 1.22.0 › 1.17.1 캔버스에서 본 화면 바로 표시하기",
+        "verdict": "unclear",
+        "note": "변경 감지와 화면 촬영은 있지만 캐시 갱신까지 연결되는 경로가 불완전합니다.",
+        "sources": []
+      },
+      {
+        "key": "1bd314ee617ee19131c8",
+        "file": "README.md",
+        "line": 104,
+        "text": "1.17.1에서는 캔버스를 열어 둔 동안에만 캐시를 유지했습니다.",
+        "section": "Aide 1.22.0 › 1.17.1 캔버스에서 본 화면 바로 표시하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "c88c7f233c90700bc82c",
+        "file": "README.md",
+        "line": 104,
+        "text": "[적용 범위와 확인 결과](.aide/verification/canvas-cache-1.17.1.md)",
+        "section": "Aide 1.22.0 › 1.17.1 캔버스에서 본 화면 바로 표시하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "017880fa9ba02e6ab51d",
+        "file": "README.md",
+        "line": 108,
+        "text": "프로젝트를 연결하면 Aide가 실행 화면, 코드, 기존 테스트의 입력과 예상 결과를 대조합니다.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/automation.mjs",
+            "start": 897,
+            "end": 924,
+            "digest": "dd39ae3b98970bbdc110",
+            "print": "989716cc1a0adc850255"
+          },
+          {
+            "file": "desktop/automation.mjs",
+            "start": 925,
+            "end": 952,
+            "digest": "dd39ae3b98970bbdc110",
+            "print": "cb512dd41abe031f93cf"
+          },
+          {
+            "file": "desktop/automation.mjs",
+            "start": 953,
+            "end": 980,
+            "digest": "dd39ae3b98970bbdc110",
+            "print": "32656181ff8352dec7be"
+          },
+          {
+            "file": "desktop/checks.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "566387a63273da3f5b8b",
+            "print": "01ed979989d3c5393cd6"
+          }
+        ]
+      },
+      {
+        "key": "6ae7a6be80bcf04c8203",
+        "file": "README.md",
+        "line": 108,
+        "text": "한 테스트가 여러 규칙을 확인할 수 있고, 한 조건에 여러 테스트가 필요하면 모두 통과해야 합니다.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/condition-rules.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "ef7140f7b7926dc4b02d",
+            "print": "3dd22a9274ac2122e275"
+          },
+          {
+            "file": "desktop/covers.mjs",
+            "start": 113,
+            "end": 140,
+            "digest": "6fa17b3d46376b81e0e8",
+            "print": "df434efc145cfa46521f"
+          },
+          {
+            "file": "desktop/covers.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "6fa17b3d46376b81e0e8",
+            "print": "f1514edf8e38209bf57e"
+          },
+          {
+            "file": "desktop/covers.mjs",
+            "start": 141,
+            "end": 145,
+            "digest": "6fa17b3d46376b81e0e8",
+            "print": "63802d69084951bad8da"
+          }
+        ]
+      },
+      {
+        "key": "9cd82968310204315a49",
+        "file": "README.md",
+        "line": 108,
+        "text": "자동 검증 결과에서 테스트 수와 검증한 완료 조건 수를 구분해 볼 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "ba467d9706a25b66132b",
+            "print": "a8d28a0a2fcc0c407232"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 1093,
+            "end": 1120,
+            "digest": "ba467d9706a25b66132b",
+            "print": "5e6990813afbbc751b40"
+          }
+        ]
+      },
+      {
+        "key": "631431ec25c5ab2e7ca9",
+        "file": "README.md",
+        "line": 110,
+        "text": "왼쪽 직접 확인 대기를 누르면 캔버스와 검증 탭에 남은 항목이 표시됩니다.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Review.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "b8c90909c5fad1013a32"
+          },
+          {
+            "file": "src/Review.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "34e5782f2b23751a470b"
+          },
+          {
+            "file": "src/Review.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "c66c6e4b966476dde3fd"
+          },
+          {
+            "file": "src/Review.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "89698432130141d2414c"
+          }
+        ]
+      },
+      {
+        "key": "eb4980b0848b162eb108",
+        "file": "README.md",
+        "line": 110,
+        "text": "채팅의 자동 모드에서 “로그인 기능 확인하자”처럼 요청하거나 항목을 선택해 대화로 확인을 시작하세요.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 786,
+            "end": 813,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "7a258a04fb3eac9a48dd"
+          },
+          {
+            "file": "desktop/review.mjs",
+            "start": 113,
+            "end": 140,
+            "digest": "564e87e639cc3d50853a",
+            "print": "98273b4cd8ac4d97150d"
+          },
+          {
+            "file": "desktop/review.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "564e87e639cc3d50853a",
+            "print": "5326197f680eeb388b1d"
+          },
+          {
+            "file": "desktop/review-chat.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "11a07f69408174f7aaf1",
+            "print": "b41b769a79e2a0dbb026"
+          }
+        ]
+      },
+      {
+        "key": "5d42a71342fae23f80e0",
+        "file": "README.md",
+        "line": 110,
+        "text": "표시한 버튼과 확인 절차를 보고 실제 서비스나 테스트 기기에서 확인합니다.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Review.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "89698432130141d2414c"
+          },
+          {
+            "file": "src/Review.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "c66c6e4b966476dde3fd"
+          },
+          {
+            "file": "src/Review.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "25d2448599ec9d5b7ad8"
+          },
+          {
+            "file": "src/Review.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "ebc08930ed071f824ed2",
+            "print": "f7f73f15b174c237d576"
+          }
+        ]
+      },
+      {
+        "key": "21bfb20b2f7a0fe8cd1b",
+        "file": "README.md",
+        "line": 110,
+        "text": "로그인 정보는 해당 서비스에만 입력하세요.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "732cc6279e0ed9202bff",
+        "file": "README.md",
+        "line": 112,
+        "text": "모든 조건을 확인한 뒤 “통과” 또는 “실패”라고 답하면 해당 버전의 직접 확인 결과가 기능 맵과 마일스톤에 반영됩니다.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 786,
+            "end": 813,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "7a258a04fb3eac9a48dd"
+          },
+          {
+            "file": "desktop/review.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "564e87e639cc3d50853a",
+            "print": "dbe3600e4df9487ec7d3"
+          },
+          {
+            "file": "desktop/review-chat.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "11a07f69408174f7aaf1",
+            "print": "1aacc4ac7558c2d8b5b7"
+          },
+          {
+            "file": "desktop/review-chat.mjs",
+            "start": 57,
+            "end": 68,
+            "digest": "11a07f69408174f7aaf1",
+            "print": "897b3f344d4d911a6a15"
+          }
+        ]
+      },
+      {
+        "key": "af6e4ab61f52f3f38aa7",
+        "file": "README.md",
+        "line": 112,
+        "text": "“취소”하면 이전 판정을 유지합니다.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 786,
+            "end": 813,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "7a258a04fb3eac9a48dd"
+          },
+          {
+            "file": "desktop/review.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "564e87e639cc3d50853a",
+            "print": "dbe3600e4df9487ec7d3"
+          },
+          {
+            "file": "desktop/review-chat.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "11a07f69408174f7aaf1",
+            "print": "1aacc4ac7558c2d8b5b7"
+          }
+        ]
+      },
+      {
+        "key": "5575a3c1678b96e6a8f0",
+        "file": "README.md",
+        "line": 112,
+        "text": "공유 이미지처럼 화면에 그린 결과는 변경안을 적용한 대화에 적용 전후 그림으로 나오며, 그 자리에서 통과로 기록 또는 실패로 기록을 고릅니다.",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "differs",
+        "note": "적용 전후 그림이 같으면 적용 후 그림만 보여 주고 두 그림이 같다는 안내를 표시합니다.",
+        "sources": [
+          {
+            "file": "src/ResultPictures.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "f69ef4e693b4ab4b3a30",
+            "print": "cdbf71edcaad2332b9ca"
+          },
+          {
+            "file": "src/ResultPictures.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "f69ef4e693b4ab4b3a30",
+            "print": "42eee2659d565fa540b7"
+          },
+          {
+            "file": "src/ResultPictures.jsx",
+            "start": 57,
+            "end": 84,
+            "digest": "f69ef4e693b4ab4b3a30",
+            "print": "af9abad379b579e3bb73"
+          }
+        ]
+      },
+      {
+        "key": "4a1608038d6d218ac923",
+        "file": "README.md",
+        "line": 112,
+        "text": "[구현 범위와 검증](.aide/verification/user-review-1.17.0.md)",
+        "section": "Aide 1.22.0 › 1.17.0 기존 테스트와 대화로 검증하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "3d17b7a9b30f96908982",
+        "file": "README.md",
+        "line": 116,
+        "text": "프로젝트를 자동 연결하면 코드에서 화면 전환, 시간 조건과 수치 변화를 먼저 찾고 로컬 화면에서 안전하게 재현할 수 있는 입력을 대조합니다.",
+        "section": "Aide 1.22.0 › 1.16.0 코드 명세와 실행 비교",
+        "verdict": "unclear",
+        "note": "규칙을 예측한 뒤 입력을 재현하지만 세 종류의 규칙을 추출하는 구현은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "de79a2cbccef76e32d48",
+        "file": "README.md",
+        "line": 116,
+        "text": "기능 맵 → 관찰 기록을 펼치거나 화면 정보에서 동작을 누르면 예상한 동작과 실제 결과, 판정과 코드 위치를 함께 볼 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.16.0 코드 명세와 실행 비교",
+        "verdict": "unclear",
+        "note": "예상 결과와 판정, 코드 위치를 제공하지만 두 화면의 표시 처리는 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "479f64f6b74f68c184fc",
+        "file": "README.md",
+        "line": 116,
+        "text": "자동 검증에서 발견한 복귀 경로도 지도에 표시합니다.",
+        "section": "Aide 1.22.0 › 1.16.0 코드 명세와 실행 비교",
+        "verdict": "unclear",
+        "note": "복귀 연결을 유지하는 그래프 구성은 보이지만 자동 검증 결과에서 경로를 가져오는 구현이 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "7afd5749958cde4fdd37",
+        "file": "README.md",
+        "line": 118,
+        "text": "코드만 확인한 조건과 실행만 관찰한 동작은 별도로 표시합니다.",
+        "section": "Aide 1.22.0 › 1.16.0 코드 명세와 실행 비교",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "7fefd278c08421756467",
+            "print": "2503dec008279518eee4"
+          },
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "7fefd278c08421756467",
+            "print": "17cac5f86c6bd1358156"
+          },
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "7fefd278c08421756467",
+            "print": "144912bf92b9c2c72dd8"
+          },
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 57,
+            "end": 84,
+            "digest": "7fefd278c08421756467",
+            "print": "45f18e21e0df5a2a3d06"
+          }
+        ]
+      },
+      {
+        "key": "f8af98bb123a27b11c7d",
+        "file": "README.md",
+        "line": 118,
+        "text": "개별 동작의 일치 건수와 완료 조건의 검증률은 따로 계산합니다.",
+        "section": "Aide 1.22.0 › 1.16.0 코드 명세와 실행 비교",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "7fefd278c08421756467",
+            "print": "2503dec008279518eee4"
+          },
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "7fefd278c08421756467",
+            "print": "6624cadeb520a7d2e18a"
+          },
+          {
+            "file": "src/graphModel.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "dae730b8fbca01b8ddcc",
+            "print": "60d354672d7df973e87a"
+          },
+          {
+            "file": "src/Atlas.jsx",
+            "start": 281,
+            "end": 308,
+            "digest": "370fec35a90375e902b2",
+            "print": "33abac08d7287cf03dc7"
+          }
+        ]
+      },
+      {
+        "key": "72cb2471d1edfb382b75",
+        "file": "README.md",
+        "line": 118,
+        "text": "[설계와 검증 범위](.aide/verification/code-map-1.16.0.md)",
+        "section": "Aide 1.22.0 › 1.16.0 코드 명세와 실행 비교",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "ccfe1b7306d8628c03ab",
+        "file": "README.md",
+        "line": 122,
+        "text": "캔버스나 기능 맵에서 로컬 HTML 화면의 동작을 관찰하면 프로젝트의 .aide/observations/에 저장합니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/observations.mjs",
+            "start": 225,
+            "end": 252,
+            "digest": "ae8612583eeedaf58370",
+            "print": "c76964c1ac697488528c"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 169,
+            "end": 196,
+            "digest": "ae8612583eeedaf58370",
+            "print": "8e7a52cd74669fa3c35d"
+          },
+          {
+            "file": "desktop/portable.mjs",
+            "start": 561,
+            "end": 588,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "b70e796cf9b0a6629213"
+          },
+          {
+            "file": "desktop/portable.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "a90d3a938e1d96c686f8"
+          }
+        ]
+      },
+      {
+        "key": "2dffbf22242ed1d97b79",
+        "file": "README.md",
+        "line": 122,
+        "text": "기능 맵 → 관찰 기록을 펼치면 화면과 입력, 결과, 시각, 재검증 여부를 확인할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "differs",
+        "note": "코드 대조 결과가 있는 행은 재검증 여부 대신 일치·불일치·코드만 확인 판정을 표시합니다.",
+        "sources": [
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "7fefd278c08421756467",
+            "print": "6624cadeb520a7d2e18a"
+          },
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "7fefd278c08421756467",
+            "print": "144912bf92b9c2c72dd8"
+          },
+          {
+            "file": "src/ObservationHistory.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "7fefd278c08421756467",
+            "print": "e95c9b56e1b797a859a7"
+          }
+        ]
+      },
+      {
+        "key": "9eb897a6ce062bde87da",
+        "file": "README.md",
+        "line": 122,
+        "text": "행을 누르면 해당 동작의 이전 결과와 변경된 파일, 구현 근거가 열립니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "unclear",
+        "note": "이전 결과와 변경 파일, 구현 근거를 제공하지만 행 클릭 처리가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "d053786b5e6dbb7887d6",
+        "file": "README.md",
+        "line": 124,
+        "text": "같은 환경에서 앱을 다시 열면 기록을 복원합니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/observations.mjs",
+            "start": 113,
+            "end": 140,
+            "digest": "ae8612583eeedaf58370",
+            "print": "f773b59f76a3d79456e2"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "ae8612583eeedaf58370",
+            "print": "b3b555ca0d1dd7b7e3ad"
+          },
+          {
+            "file": "desktop/portable.mjs",
+            "start": 561,
+            "end": 588,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "b70e796cf9b0a6629213"
+          }
+        ]
+      },
+      {
+        "key": "a7be83a7afb223907d93",
+        "file": "README.md",
+        "line": 124,
+        "text": "파일이 바뀌면 실행한 함수와 의존 파일을 대조해서 영향받은 동작을 다시 실행합니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "unclear",
+        "note": "의존성에 따른 재실행은 있지만 실행 함수별 영향 판정 구현이 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "023345293257ef8dc49d",
+        "file": "README.md",
+        "line": 124,
+        "text": "공통 초기화나 스타일이 바뀌면 여러 동작을 함께 확인할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "unclear",
+        "note": "여러 동작을 병렬 재검증하지만 공통 초기화와 스타일의 영향 범위 계산은 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "a0d499aeed35cab30c4e",
+        "file": "README.md",
+        "line": 124,
+        "text": "입력 대상을 확정할 수 없으면 이전 결과에 확인 필요를 표시합니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/observations.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "ae8612583eeedaf58370",
+            "print": "f1aa01e1905822063def"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 365,
+            "end": 392,
+            "digest": "ae8612583eeedaf58370",
+            "print": "dac0a989c9b569553c19"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 393,
+            "end": 417,
+            "digest": "ae8612583eeedaf58370",
+            "print": "9b64a022e29086904d20"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 253,
+            "end": 280,
+            "digest": "ae8612583eeedaf58370",
+            "print": "a5f410552aaa4c672d87"
+          }
+        ]
+      },
+      {
+        "key": "fc506ade5232334da4d3",
+        "file": "README.md",
+        "line": 126,
+        "text": "다른 프로필에서 만든 기록은 요약으로 표시합니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/observations.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "ae8612583eeedaf58370",
+            "print": "b3b555ca0d1dd7b7e3ad"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 253,
+            "end": 280,
+            "digest": "ae8612583eeedaf58370",
+            "print": "a5f410552aaa4c672d87"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 57,
+            "end": 84,
+            "digest": "ae8612583eeedaf58370",
+            "print": "df9693594af15bf720cb"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 281,
+            "end": 308,
+            "digest": "ae8612583eeedaf58370",
+            "print": "82358b3ef8f87add81c0"
+          }
+        ]
+      },
+      {
+        "key": "796046475dab237fadfc",
+        "file": "README.md",
+        "line": 126,
+        "text": "해당 동작을 이 환경에서 한 번 관찰하면 이후 자동 재검증이 적용됩니다.",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/observations.mjs",
+            "start": 225,
+            "end": 252,
+            "digest": "ae8612583eeedaf58370",
+            "print": "c76964c1ac697488528c"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "ae8612583eeedaf58370",
+            "print": "b3b555ca0d1dd7b7e3ad"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 337,
+            "end": 364,
+            "digest": "ae8612583eeedaf58370",
+            "print": "d6c69ac0aaad85df0a21"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 365,
+            "end": 392,
+            "digest": "ae8612583eeedaf58370",
+            "print": "dac0a989c9b569553c19"
+          }
+        ]
+      },
+      {
+        "key": "97b418a1d0dac29a85e2",
+        "file": "README.md",
+        "line": 126,
+        "text": "[설계와 검증 범위](.aide/verification/observations-1.15.0.md)",
+        "section": "Aide 1.22.0 › 1.15.0 관찰 기록과 자동 재검증",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "a8fdcee2f79d95dd441a",
+        "file": "README.md",
+        "line": 130,
+        "text": "기능 맵 → 그래프에서 한 번 누르면 해당 화면의 연결과 완료 조건이 보입니다.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "unclear",
+        "note": "화면 정보에 연결과 완료 조건이 나오지만 그래프 카드의 한 번 누르기 처리가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "a1c9ffb4ba8f02069494",
+        "file": "README.md",
+        "line": 130,
+        "text": "동작 요소가 있는 카드를 두 번 누르거나 선택한 뒤 동작 확대를 누르세요.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "unclear",
+        "note": "동작 확대 버튼은 있지만 카드 두 번 누르기 처리가 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "4327ebbbf86edf22e14f",
+        "file": "README.md",
+        "line": 130,
+        "text": "확대 배율이 150%에 도달해도 동작이 열립니다.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/GraphCanvas.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "9dbdd9cb18b1ba9ac25b",
+            "print": "61c0ccc9616694dbb6f3"
+          },
+          {
+            "file": "src/GraphCanvas.jsx",
+            "start": 449,
+            "end": 472,
+            "digest": "9dbdd9cb18b1ba9ac25b",
+            "print": "022b065c2c6ddcd4d28f"
+          }
+        ]
+      },
+      {
+        "key": "fdf870cf46edf57c0d70",
+        "file": "README.md",
+        "line": 130,
+        "text": "포인터로 확대하면 가리킨 화면을 우선합니다.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/GraphCanvas.jsx",
+            "start": 253,
+            "end": 280,
+            "digest": "9dbdd9cb18b1ba9ac25b",
+            "print": "ad99b1ded0142fd1e1d6"
+          },
+          {
+            "file": "src/GraphCanvas.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "9dbdd9cb18b1ba9ac25b",
+            "print": "61c0ccc9616694dbb6f3"
+          }
+        ]
+      },
+      {
+        "key": "3f7382fa3d1dfd917e9a",
+        "file": "README.md",
+        "line": 132,
+        "text": "장면에 표시된 번호와 오른쪽 입력·결과를 따라가세요.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 253,
+            "end": 280,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "70c5d9c5a79bfb35d278"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 281,
+            "end": 308,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "dc8ed27f301f4297e4e8"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 309,
+            "end": 336,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "b33bf7361bd7276d8509"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 337,
+            "end": 364,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "b9e3943354c6e586f15a"
+          }
+        ]
+      },
+      {
+        "key": "477c90297afa1243f33b",
+        "file": "README.md",
+        "line": 132,
+        "text": "번호나 입력을 누르거나 목록에서 요소를 고른 뒤 터치, 길게 누르기, 드래그를 바꿔 볼 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 253,
+            "end": 280,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "70c5d9c5a79bfb35d278"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 225,
+            "end": 252,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "6c3a575ce90e858bbec4"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 337,
+            "end": 364,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "b9e3943354c6e586f15a"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 393,
+            "end": 420,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "9f86d7d320a8568016ff"
+          }
+        ]
+      },
+      {
+        "key": "db92c11e979ee6ee746c",
+        "file": "README.md",
+        "line": 132,
+        "text": "아래에서 시간 조건과 상태 변화를 비교하고 파일과 줄을 눌러 코드를 엽니다.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 393,
+            "end": 420,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "9f86d7d320a8568016ff"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 421,
+            "end": 444,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "475d6cce304e45a1d6eb"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "8831a3ca17dec3201c56"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 57,
+            "end": 84,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "8d00ecaf6381dc4d4205"
+          }
+        ]
+      },
+      {
+        "key": "eb0e9f8abe4a4298c435",
+        "file": "README.md",
+        "line": 132,
+        "text": "캔버스에서 선택으로 기획 대화를 이어가거나 전체 화면 또는 Esc로 돌아갑니다.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 281,
+            "end": 308,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "dc8ed27f301f4297e4e8"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "7e61ec257bdc36c334b6"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "3100f4aa27c92c38ae07"
+          },
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 421,
+            "end": 444,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "475d6cce304e45a1d6eb"
+          }
+        ]
+      },
+      {
+        "key": "c1915a533709c07abc81",
+        "file": "README.md",
+        "line": 134,
+        "text": "최신 결과가 필요할 때 다시 관찰을 누르세요.",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ActionMap.jsx",
+            "start": 365,
+            "end": 392,
+            "digest": "61f6d800abe5d897b1e3",
+            "print": "72fdb2601331da702180"
+          },
+          {
+            "file": "src/useObservation.jsx",
+            "start": 57,
+            "end": 63,
+            "digest": "1cd7fd9bf37526fa505d",
+            "print": "bce87f455e177fa1bf15"
+          },
+          {
+            "file": "src/useObservation.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "1cd7fd9bf37526fa505d",
+            "print": "d9f3d5b8cdbe2f1410a2"
+          },
+          {
+            "file": "src/useObservation.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "1cd7fd9bf37526fa505d",
+            "print": "e3214b41487d29280926"
+          }
+        ]
+      },
+      {
+        "key": "c75b2a03d5b1b07c3f03",
+        "file": "README.md",
+        "line": 134,
+        "text": "[설계와 검증 범위](.aide/verification/action-map-1.14.0.md)",
+        "section": "Aide 1.22.0 › 1.14.0 기능 맵에서 동작 살펴보기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "fa6c18f7f306fdbea608",
+        "file": "README.md",
+        "line": 138,
+        "text": "캔버스 → 현재 화면에서 요소를 선택하세요.",
+        "section": "Aide 1.22.0 › 1.13.0 캔버스에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Board.jsx",
+            "start": 785,
+            "end": 812,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "a9d71f8afa8663325c75"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 813,
+            "end": 840,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "3d71e988d8656e94f2d2"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 449,
+            "end": 476,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "d79a8feacf7211ecce05"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 533,
+            "end": 560,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "bb6fb3118e6d82ea9873"
+          }
+        ]
+      },
+      {
+        "key": "b76a43fd15b32368fc53",
+        "file": "README.md",
+        "line": 138,
+        "text": "선택 메뉴의 기획 보기를 누르면 오른쪽에 터치 영역과 동작 명세, 시간 조건, 상태 변화, 구현 근거가 열립니다.",
+        "section": "Aide 1.22.0 › 1.13.0 캔버스에서 동작 살펴보기",
+        "verdict": "unclear",
+        "note": "동작 정보와 구현 근거는 있지만 기획 보기 메뉴와 오른쪽 패널 구성이 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "4099412c0d0667223acf",
+        "file": "README.md",
+        "line": 138,
+        "text": "길게 누르기와 드래그로 입력을 바꿀 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.13.0 캔버스에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/main.mjs",
+            "start": 253,
+            "end": 280,
+            "digest": "7bef664c08ad52c6cdfb",
+            "print": "a139847979d8a6c8caf7"
+          },
+          {
+            "file": "desktop/main.mjs",
+            "start": 281,
+            "end": 308,
+            "digest": "7bef664c08ad52c6cdfb",
+            "print": "08fc639e6fe28eef066d"
+          },
+          {
+            "file": "desktop/preview.mjs",
+            "start": 309,
+            "end": 336,
+            "digest": "fc2d601997a115d6485b",
+            "print": "9255c15ed7434639825c"
+          },
+          {
+            "file": "desktop/preview.mjs",
+            "start": 337,
+            "end": 364,
+            "digest": "fc2d601997a115d6485b",
+            "print": "d72badfb8fab5ce9f626"
+          }
+        ]
+      },
+      {
+        "key": "6d0188660a888f0c8e67",
+        "file": "README.md",
+        "line": 138,
+        "text": "구현 근거에서 파일명을 누르면 해당 줄 주변의 코드를 확인할 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.13.0 캔버스에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Interaction.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "72abb1c06f1318675616",
+            "print": "9752ce47c1cbb179954f"
+          },
+          {
+            "file": "src/Interaction.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "72abb1c06f1318675616",
+            "print": "968c6d1208a5b416104f"
+          },
+          {
+            "file": "src/Evidence.jsx",
+            "start": 57,
+            "end": 84,
+            "digest": "dd45d28621e29a89a6b5",
+            "print": "86cf1cda254222d122cb"
+          },
+          {
+            "file": "src/Evidence.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "dd45d28621e29a89a6b5",
+            "print": "2b7669616436474a67dd"
+          }
+        ]
+      },
+      {
+        "key": "32b22e7ef74da0d683d7",
+        "file": "README.md",
+        "line": 140,
+        "text": "최신 로컬 HTML 화면에서 안전하게 재현 가능한 입력만 별도 화면으로 시험합니다.",
+        "section": "Aide 1.22.0 › 1.13.0 캔버스에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/main.mjs",
+            "start": 253,
+            "end": 280,
+            "digest": "7bef664c08ad52c6cdfb",
+            "print": "a139847979d8a6c8caf7"
+          },
+          {
+            "file": "desktop/main.mjs",
+            "start": 281,
+            "end": 308,
+            "digest": "7bef664c08ad52c6cdfb",
+            "print": "08fc639e6fe28eef066d"
+          },
+          {
+            "file": "desktop/preview.mjs",
+            "start": 337,
+            "end": 364,
+            "digest": "fc2d601997a115d6485b",
+            "print": "d72badfb8fab5ce9f626"
+          },
+          {
+            "file": "desktop/preview.mjs",
+            "start": 421,
+            "end": 448,
+            "digest": "fc2d601997a115d6485b",
+            "print": "afea2df1266653df40fa"
+          }
+        ]
+      },
+      {
+        "key": "329505c4f422560cc54b",
+        "file": "README.md",
+        "line": 140,
+        "text": "예약한 시간과 관찰한 결과는 구분해서 표시합니다.",
+        "section": "Aide 1.22.0 › 1.13.0 캔버스에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/interaction.mjs",
+            "start": 309,
+            "end": 336,
+            "digest": "a19998b876498be3440e",
+            "print": "87bc4b9e43ce675708db"
+          },
+          {
+            "file": "desktop/interaction.mjs",
+            "start": 337,
+            "end": 364,
+            "digest": "a19998b876498be3440e",
+            "print": "b4aac8b194e29452dc9a"
+          }
+        ]
+      },
+      {
+        "key": "26562563f1a680cc9cf7",
+        "file": "README.md",
+        "line": 140,
+        "text": "이 작업은 완료 조건과 검증률을 변경하지 않습니다.",
+        "section": "Aide 1.22.0 › 1.13.0 캔버스에서 동작 살펴보기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/observations.mjs",
+            "start": 225,
+            "end": 252,
+            "digest": "ae8612583eeedaf58370",
+            "print": "c76964c1ac697488528c"
+          },
+          {
+            "file": "desktop/observations.mjs",
+            "start": 169,
+            "end": 196,
+            "digest": "ae8612583eeedaf58370",
+            "print": "8e7a52cd74669fa3c35d"
+          },
+          {
+            "file": "desktop/portable.mjs",
+            "start": 561,
+            "end": 588,
+            "digest": "a4bacde0ec2f2d7d3fc1",
+            "print": "b70e796cf9b0a6629213"
+          },
+          {
+            "file": "desktop/progress.mjs",
+            "start": 29,
+            "end": 56,
+            "digest": "3b690949795453a02848",
+            "print": "fe0303fe5fade6eaf909"
+          }
+        ]
+      },
+      {
+        "key": "acfbb1413d3ea50b2f78",
+        "file": "README.md",
+        "line": 140,
+        "text": "[검증 기록](.aide/verification/interaction-1.13.0.md)",
+        "section": "Aide 1.22.0 › 1.13.0 캔버스에서 동작 살펴보기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "0702b06b9e6bedf6bfa0",
+        "file": "README.md",
+        "line": 144,
+        "text": "채팅 아래에서 Codex → ⚡ Fast를 누르면 다음 채팅 요청부터 패스트 모드를 사용합니다.",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "unclear",
+        "note": "속도 설정을 전달하지만 다음 채팅 요청에 적용하는 구현이 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "56a8e175d96be4da8c4c",
+        "file": "README.md",
+        "line": 144,
+        "text": "처음에는 꺼져 있으며 켜면 사용량이 늘 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/providers.mjs",
+            "start": 113,
+            "end": 140,
+            "digest": "3d981e467755e9a17e37",
+            "print": "afd96d7cd93317c5890b"
+          },
+          {
+            "file": "desktop/providers.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "3d981e467755e9a17e37",
+            "print": "2c58cc76e5e9ee31360b"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 562,
+            "end": 589,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "addfd5069265f39245c3"
+          }
+        ]
+      },
+      {
+        "key": "e6c5cfd0eba18a1b14b9",
+        "file": "README.md",
+        "line": 144,
+        "text": "같은 버튼을 다시 누르면 해제됩니다.",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "a6c0ff19989126347445",
+            "print": "5cc58a28b45c62bd7e04"
+          },
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "a6c0ff19989126347445",
+            "print": "be50474ed6f9fdc89d26"
+          }
+        ]
+      },
+      {
+        "key": "fa116efcec818304fac2",
+        "file": "README.md",
+        "line": 144,
+        "text": "Claude로 바꾸면 Fast가 숨겨지고, Codex로 돌아오면 이전 설정이 복원됩니다.",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "unclear",
+        "note": "서비스 전환은 처리하지만 Fast 버튼 숨김과 설정 복원은 확인할 수 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "28913c41158c35ecf225",
+        "file": "README.md",
+        "line": 144,
+        "text": "[Codex 속도 설정 안내](https://developers.openai.com/codex/speed/)",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "d9e723582366ea2626dd",
+        "file": "README.md",
+        "line": 146,
+        "text": "같은 화면이나 기능에서 서비스를 바꾸고 다음 메시지를 보내면 Aide가 최근 메시지 8개를 각각 앞 1,600자까지 새 서비스에 보냅니다.",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/agent.mjs",
+            "start": 429,
+            "end": 455,
+            "digest": "895900364f3875d8d35a",
+            "print": "dbc8e3feeb62c70b693b"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 596,
+            "end": 623,
+            "digest": "895900364f3875d8d35a",
+            "print": "eb4844003b7170c0dd0a"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 512,
+            "end": 539,
+            "digest": "895900364f3875d8d35a",
+            "print": "314d08e7e2f0ea4adb71"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 540,
+            "end": 567,
+            "digest": "895900364f3875d8d35a",
+            "print": "f6f05281038e693e49f6"
+          }
+        ]
+      },
+      {
+        "key": "259c3fa19424a8483de3",
+        "file": "README.md",
+        "line": 146,
+        "text": "자동 모드는 화면의 미등록 초안과 완료 조건, 선택한 기능의 기획·시안 등 관련 자료도 전달합니다.",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/agent.mjs",
+            "start": 373,
+            "end": 400,
+            "digest": "895900364f3875d8d35a",
+            "print": "d28ca8885d3669742e09"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 401,
+            "end": 428,
+            "digest": "895900364f3875d8d35a",
+            "print": "f11da89e349ff7f2daf7"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 429,
+            "end": 455,
+            "digest": "895900364f3875d8d35a",
+            "print": "dbc8e3feeb62c70b693b"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 596,
+            "end": 623,
+            "digest": "895900364f3875d8d35a",
+            "print": "eb4844003b7170c0dd0a"
+          }
+        ]
+      },
+      {
+        "key": "8314b78e0b495ac60b16",
+        "file": "README.md",
+        "line": 146,
+        "text": "오래 남겨야 할 결정은 기획에 기록해 두세요.",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1122,
+            "end": 1149,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "a87f80884c8aed5df366"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 254,
+            "end": 281,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "afd60e62079bc71519e0"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1402,
+            "end": 1412,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "3ba6bced0bb6a4b1ba5b"
+          }
+        ]
+      },
+      {
+        "key": "3214123dc71a4a25f2c9",
+        "file": "README.md",
+        "line": 146,
+        "text": "적용 전 변경안은 서비스 전환 시 사라집니다.",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/main.mjs",
+            "start": 393,
+            "end": 420,
+            "digest": "7bef664c08ad52c6cdfb",
+            "print": "7afc5c5e617c4dad338d"
+          },
+          {
+            "file": "desktop/main.mjs",
+            "start": 421,
+            "end": 448,
+            "digest": "7bef664c08ad52c6cdfb",
+            "print": "8ecbea9dfa0a61aaeac2"
+          }
+        ]
+      },
+      {
+        "key": "290100cbe6e7f8761bb2",
+        "file": "README.md",
+        "line": 146,
+        "text": "[검증 기록](.aide/verification/chat-fast-1.12.3.md)",
+        "section": "Aide 1.22.0 › 1.12.3 Codex 패스트 모드와 대화 이어가기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "79089f43330fd6670520",
+        "file": "README.md",
+        "line": 150,
+        "text": "기존 답변과 새 답변의 작성자는 Aide로 표시됩니다.",
+        "section": "Aide 1.22.0 › 1.12.2 대화에서 모델 선택하기",
+        "verdict": "unclear",
+        "note": "대화 이력 호출부만 있어 기존 답변과 새 답변의 작성자 표시를 확인할 수 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "89b0bebe3f4c40a28e04",
+        "file": "README.md",
+        "line": 150,
+        "text": "입력창 아래에서 Codex 또는 Claude를 누르고 옆의 기본 모델을 열어 모델을 고르세요.",
+        "section": "Aide 1.22.0 › 1.12.2 대화에서 모델 선택하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "a6c0ff19989126347445",
+            "print": "be50474ed6f9fdc89d26"
+          },
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 57,
+            "end": 84,
+            "digest": "a6c0ff19989126347445",
+            "print": "0110a294c7c3206f7180"
+          },
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "a6c0ff19989126347445",
+            "print": "387ecf90ab56d9fe39d6"
+          },
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "a6c0ff19989126347445",
+            "print": "124bfb8c975662a2042c"
+          }
+        ]
+      },
+      {
+        "key": "8cff3bfc8371ab86f075",
+        "file": "README.md",
+        "line": 150,
+        "text": "서비스마다 마지막 선택을 기억합니다.",
+        "section": "Aide 1.22.0 › 1.12.2 대화에서 모델 선택하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/providers.mjs",
+            "start": 169,
+            "end": 196,
+            "digest": "3d981e467755e9a17e37",
+            "print": "1cb183424db2d592db0f"
+          },
+          {
+            "file": "desktop/providers.mjs",
+            "start": 197,
+            "end": 224,
+            "digest": "3d981e467755e9a17e37",
+            "print": "8e6e07f616bcc5cf952a"
+          },
+          {
+            "file": "desktop/providers.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "3d981e467755e9a17e37",
+            "print": "2c58cc76e5e9ee31360b"
+          }
+        ]
+      },
+      {
+        "key": "f15bcca04e087ab9cd8c",
+        "file": "README.md",
+        "line": 150,
+        "text": "기본 모델을 선택하면 해당 CLI가 모델을 정합니다.",
+        "section": "Aide 1.22.0 › 1.12.2 대화에서 모델 선택하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/agent.mjs",
+            "start": 484,
+            "end": 511,
+            "digest": "895900364f3875d8d35a",
+            "print": "d62320a2a683db690ad6"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 512,
+            "end": 539,
+            "digest": "895900364f3875d8d35a",
+            "print": "314d08e7e2f0ea4adb71"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 540,
+            "end": 567,
+            "digest": "895900364f3875d8d35a",
+            "print": "f6f05281038e693e49f6"
+          }
+        ]
+      },
+      {
+        "key": "555bcb0f167af6c5a3c7",
+        "file": "README.md",
+        "line": 152,
+        "text": "Codex는 이 Mac의 CLI가 저장한 모델 목록을, Claude는 모델 계열을 보여 줍니다.",
+        "section": "Aide 1.22.0 › 1.12.2 대화에서 모델 선택하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/providers.mjs",
+            "start": 85,
+            "end": 112,
+            "digest": "3d981e467755e9a17e37",
+            "print": "cb516b346d4ef951a3d1"
+          },
+          {
+            "file": "desktop/providers.mjs",
+            "start": 113,
+            "end": 140,
+            "digest": "3d981e467755e9a17e37",
+            "print": "afd96d7cd93317c5890b"
+          },
+          {
+            "file": "desktop/providers.mjs",
+            "start": 141,
+            "end": 168,
+            "digest": "3d981e467755e9a17e37",
+            "print": "2c58cc76e5e9ee31360b"
+          }
+        ]
+      },
+      {
+        "key": "2cc1a034ab37faa10a55",
+        "file": "README.md",
+        "line": 152,
+        "text": "모델 ID 직접 입력으로 특정 버전을 지정할 수도 있습니다.",
+        "section": "Aide 1.22.0 › 1.12.2 대화에서 모델 선택하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "a6c0ff19989126347445",
+            "print": "bccdc2400ca74947ee66"
+          },
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "a6c0ff19989126347445",
+            "print": "387ecf90ab56d9fe39d6"
+          },
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "a6c0ff19989126347445",
+            "print": "124bfb8c975662a2042c"
+          },
+          {
+            "file": "src/ChatModels.jsx",
+            "start": 1,
+            "end": 28,
+            "digest": "a6c0ff19989126347445",
+            "print": "be50474ed6f9fdc89d26"
+          }
+        ]
+      },
+      {
+        "key": "4d329299fa50797c7b11",
+        "file": "README.md",
+        "line": 152,
+        "text": "사용할 수 있는 모델은 계정과 CLI에 따라 다릅니다.",
+        "section": "Aide 1.22.0 › 1.12.2 대화에서 모델 선택하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "712f8fcc6b3b96e082e7",
+        "file": "README.md",
+        "line": 152,
+        "text": "[검증 기록](.aide/verification/chat-models-1.12.2.md)",
+        "section": "Aide 1.22.0 › 1.12.2 대화에서 모델 선택하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "83be82575fcdfccc13e9",
+        "file": "README.md",
+        "line": 156,
+        "text": "대화에서 기존 콘텐츠를 하나 더 추가하자고 하면 Aide가 화면 구조와 소스를 함께 살펴봅니다.",
+        "section": "Aide 1.22.0 › 1.12.1 기존 목록에 새 항목 제안하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/agent.mjs",
+            "start": 456,
+            "end": 460,
+            "digest": "895900364f3875d8d35a",
+            "print": "59cdd914ceb8d88b3312"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 373,
+            "end": 400,
+            "digest": "895900364f3875d8d35a",
+            "print": "d28ca8885d3669742e09"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 401,
+            "end": 428,
+            "digest": "895900364f3875d8d35a",
+            "print": "f11da89e349ff7f2daf7"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 540,
+            "end": 567,
+            "digest": "895900364f3875d8d35a",
+            "print": "f6f05281038e693e49f6"
+          }
+        ]
+      },
+      {
+        "key": "eef5b02a83eb0d31c003",
+        "file": "README.md",
+        "line": 156,
+        "text": "같은 형식의 카드가 반복되는 목록을 찾으면 마지막 카드 다음 칸을 목표 시안에 표시합니다.",
+        "section": "Aide 1.22.0 › 1.12.1 기존 목록에 새 항목 제안하기",
+        "verdict": "unclear",
+        "note": "목록 탐색과 배치 관련 참조는 있지만 마지막 카드 다음 칸을 계산하고 표시하는 구현이 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "0929d7b76ec3f06477d7",
+        "file": "README.md",
+        "line": 156,
+        "text": "예를 들어 카드가 7개인 2열 목록에서는 4번째 줄 오른쪽에 점선 영역을 표시하고 그 위치까지 자동으로 스크롤합니다.",
+        "section": "Aide 1.22.0 › 1.12.1 기존 목록에 새 항목 제안하기",
+        "verdict": "unclear",
+        "note": "목록 탐색은 있지만 2열 7개일 때의 위치 계산과 점선 표시, 자동 스크롤은 확인할 수 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "1b7e1876ab91d76a9894",
+        "file": "README.md",
+        "line": 156,
+        "text": "순서를 바꾸려면 “두 번째 카드로 옮겨 줘”처럼 요청하세요.",
+        "section": "Aide 1.22.0 › 1.12.1 기존 목록에 새 항목 제안하기",
+        "verdict": "unclear",
+        "note": "목록 위치 정보는 있으나 대화에서 두 번째 위치를 해석해 옮기는 처리가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "8fd2fde914556cad0dd6",
+        "file": "README.md",
+        "line": 158,
+        "text": "제안은 목표 시안에만 나타납니다.",
+        "section": "Aide 1.22.0 › 1.12.1 기존 목록에 새 항목 제안하기",
+        "verdict": "unclear",
+        "note": "제안 배치 정보는 있지만 목표 시안에만 표시하는 분기 처리가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "21f1a830ce3f56511c0b",
+        "file": "README.md",
+        "line": 158,
+        "text": "현재 화면에서는 원본을 볼 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.12.1 기존 목록에 새 항목 제안하기",
+        "verdict": "unclear",
+        "note": "원본 화면을 촬영하지만 제안 중 현재 화면의 표시 경로는 확인할 수 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "b7dc454a568501c73f1a",
+        "file": "README.md",
+        "line": 158,
+        "text": "화면에 아직 로드되지 않은 무한 스크롤 항목이나 서로 크기가 크게 다른 목록에서는 위치를 직접 확인하세요.",
+        "section": "Aide 1.22.0 › 1.12.1 기존 목록에 새 항목 제안하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "9b359ecc0f08deb9caf4",
+        "file": "README.md",
+        "line": 158,
+        "text": "[검증 기록](.aide/verification/collections-1.12.1.md)",
+        "section": "Aide 1.22.0 › 1.12.1 기존 목록에 새 항목 제안하기",
+        "verdict": "skip",
+        "note": "",
+        "sources": []
+      },
+      {
+        "key": "8aa6551cc30c8bf76924",
+        "file": "README.md",
+        "line": 162,
+        "text": "프로젝트를 연결하면 대화 입력창의 자동이 기본으로 선택됩니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "unclear",
+        "note": "자동 모드는 있지만 프로젝트 연결 직후의 초기 선택값이 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "9668eb39bbfe62b7d6e2",
+        "file": "README.md",
+        "line": 162,
+        "text": "캔버스에서 요소를 누른 뒤 대화에 추가를 선택하고 “여기 기획이 어떻게 돼?”라고 물어보거나 새 아이디어로 시작하세요.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Board.jsx",
+            "start": 449,
+            "end": 476,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "d79a8feacf7211ecce05"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 197,
+            "end": 224,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "8e4320c0c41af037e340"
+          },
+          {
+            "file": "src/Board.jsx",
+            "start": 169,
+            "end": 196,
+            "digest": "b641e7fc788fb21d2cb7",
+            "print": "3e5b937ab4c80919363a"
+          },
+          {
+            "file": "src/main.jsx",
+            "start": 673,
+            "end": 700,
+            "digest": "f8318a111f4e77ddaebf",
+            "print": "7d2231f4282a1c624a28"
+          }
+        ]
+      },
+      {
+        "key": "a473df99c9043272d3df",
+        "file": "README.md",
+        "line": 162,
+        "text": "질문·구현·기록 등 직접 선택하는 방식도 유지합니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Inspector.jsx",
+            "start": 757,
+            "end": 784,
+            "digest": "ba467d9706a25b66132b",
+            "print": "e967d66484c7b090ad4b"
+          },
+          {
+            "file": "src/Inspector.jsx",
+            "start": 701,
+            "end": 728,
+            "digest": "ba467d9706a25b66132b",
+            "print": "693ae5b58a803532a8d7"
+          }
+        ]
+      },
+      {
+        "key": "9d2df372d739dc65394b",
+        "file": "README.md",
+        "line": 166,
+        "text": "| “홈에 오늘의 추천을 추가하자” | 목표 시안에 위치를 점선으로 제안합니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "unclear",
+        "note": "추가할 요소의 위치 계산은 있지만 대화 요청과 목표 시안의 점선 표시가 연결되지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "84f3270e544609e7eb7f",
+        "file": "README.md",
+        "line": 167,
+        "text": "| “왼쪽 위로 옮겨 줘” | 같은 초안의 위치를 바꿉니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "unclear",
+        "note": "배치 좌표 계산은 있지만 대화로 같은 초안을 찾아 이동하는 처리는 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "a743d128d05727596f81",
+        "file": "README.md",
+        "line": 167,
+        "text": "마우스로 끌거나 오른쪽 아래 손잡이로 크기도 바꿀 수 있습니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "src/Layout.jsx",
+            "start": 141,
+            "end": 168,
+            "digest": "9b664a3b1c8f113d821d",
+            "print": "b204a75598af402d4f9b"
+          },
+          {
+            "file": "src/Layout.jsx",
+            "start": 85,
+            "end": 112,
+            "digest": "9b664a3b1c8f113d821d",
+            "print": "abd1bf30c0ed62d1b26d"
+          },
+          {
+            "file": "src/Layout.jsx",
+            "start": 113,
+            "end": 140,
+            "digest": "9b664a3b1c8f113d821d",
+            "print": "af38c103f66d1825957a"
+          },
+          {
+            "file": "src/Layout.jsx",
+            "start": 29,
+            "end": 56,
+            "digest": "9b664a3b1c8f113d821d",
+            "print": "4c4812bf7aa29feea32d"
+          }
+        ]
+      },
+      {
+        "key": "cdd8fda5b7a379fafd55",
+        "file": "README.md",
+        "line": 168,
+        "text": "눌렀을 때 추천 문구가 보이게 기획해 줘” | 기획과 확인할 조건을 초안으로 정리합니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "unclear",
+        "note": "기획과 조건을 다루지만 대화 요청으로 초안을 만드는 경로가 보이지 않습니다.",
+        "sources": []
+      },
+      {
+        "key": "1bba19821f6fb4b66fea",
+        "file": "README.md",
+        "line": 169,
+        "text": "| “완료 조건을 등록하고 시안을 만들어 줘” | 조건을 프로젝트에 추가하고 목표 시안에서 보여 줍니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "unclear",
+        "note": "완료 조건 추가와 시안 설계는 있지만 대화에서 함께 요청하고 표시하는 처리는 확인할 수 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "e460fd7f103cb7e12f31",
+        "file": "README.md",
+        "line": 169,
+        "text": "시안만 먼저 요청해도 됩니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/agent.mjs",
+            "start": 461,
+            "end": 467,
+            "digest": "895900364f3875d8d35a",
+            "print": "594ce35a1b76e6589cbe"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 220,
+            "end": 247,
+            "digest": "895900364f3875d8d35a",
+            "print": "b9d8a1cd8ec759a0a7a4"
+          },
+          {
+            "file": "desktop/chat.mjs",
+            "start": 757,
+            "end": 784,
+            "digest": "1fa61ce70080ff71e132",
+            "print": "6a42109b1d1c6fda506b"
+          }
+        ]
+      },
+      {
+        "key": "c6b13d299ccc2bd4fe1f",
+        "file": "README.md",
+        "line": 170,
+        "text": "| “이대로 구현해 줘” | 채팅에 파일별 변경안을 보여 줍니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "unclear",
+        "note": "채팅에서 변경안 검토를 호출하지만 파일별 변경 내용을 그리는 구현이 없습니다.",
+        "sources": []
+      },
+      {
+        "key": "234186a07bf4889af259",
+        "file": "README.md",
+        "line": 170,
+        "text": "이때 원본은 그대로입니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/agent.mjs",
+            "start": 830,
+            "end": 857,
+            "digest": "895900364f3875d8d35a",
+            "print": "b675fb1a2eaa352ba9c7"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 858,
+            "end": 885,
+            "digest": "895900364f3875d8d35a",
+            "print": "7c690b18a3e5cda7cc29"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 512,
+            "end": 539,
+            "digest": "895900364f3875d8d35a",
+            "print": "314d08e7e2f0ea4adb71"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 540,
+            "end": 567,
+            "digest": "895900364f3875d8d35a",
+            "print": "f6f05281038e693e49f6"
+          }
+        ]
+      },
+      {
+        "key": "bb0ea25f33ecceb9ce0b",
+        "file": "README.md",
+        "line": 171,
+        "text": "| “변경안 적용하고 검증해 줘” | 검토한 변경안을 저장하고 실행 검사 결과를 대화에 남깁니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/projects.mjs",
+            "start": 786,
+            "end": 813,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "7a258a04fb3eac9a48dd"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 814,
+            "end": 841,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "127208124e591922c07b"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1318,
+            "end": 1345,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "f8398390e810cc62bd95"
+          },
+          {
+            "file": "desktop/projects.mjs",
+            "start": 1346,
+            "end": 1373,
+            "digest": "ba6b71b6bb06639fd564",
+            "print": "528c39f5fc23fed882c0"
+          }
+        ]
+      },
+      {
+        "key": "975d782b1ae368cebb54",
+        "file": "README.md",
+        "line": 171,
+        "text": "원본 파일이 바뀌면 적용을 중단합니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "match",
+        "note": "",
+        "sources": [
+          {
+            "file": "desktop/changes.mjs",
+            "start": 1,
+            "end": 28,
+            "digest": "ae7651738508f090fb07",
+            "print": "8bbac7b26371a182c8d5"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 858,
+            "end": 885,
+            "digest": "895900364f3875d8d35a",
+            "print": "7c690b18a3e5cda7cc29"
+          },
+          {
+            "file": "desktop/agent.mjs",
+            "start": 886,
+            "end": 900,
+            "digest": "895900364f3875d8d35a",
+            "print": "86073c97e87d05596a6b"
+          }
+        ]
+      },
+      {
+        "key": "d168a5cef97121bc208e",
+        "file": "README.md",
+        "line": 172,
+        "text": "| “미검증 조건 전체를 다시 확인해 줘” | 기존 자동 검사를 다시 실행하고, 추가로 확인할 수 있는 동작을 검사합니다.",
+        "section": "Aide 1.22.0 › 1.12.0 대화에서 작업하기",
+        "verdict": "unclear",
+        "note": "동작 재검증은 있지만 대화 요청으로 미검증 조건 전체와 추가 동작을 검사하는 경로가 보이지 않습니다.",
+        "sources": []
+      }
+    ],
+    "files": "cbd2d4bbcba4e44aad16"
+  }
+}

@@ -5,7 +5,6 @@ import fs from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Preview, registerShots, surfaces } from './preview.mjs'
 import { CanvasCapture } from './canvas-capture.mjs'
-import { verifiedExample } from './automation.mjs'
 import { analyze, scanned } from './analyze.mjs'
 import { affected } from './impact.mjs'
 import { Projects } from './projects.mjs'
@@ -333,7 +332,20 @@ else {
         const p = projects.p
         if (!p || params.project !== p.id) return { error: '다른 프로젝트입니다.' }
         try {
-          const example = params.example ? verifiedExample(p) : null
+          if (params.draft) {
+            const made = await projects.outcome(p.focus, params.draft)
+            const page = made && p.screens.find((s) => s.id === made.screen)
+            if (!page || page.id !== params.screen || projects.p !== p)
+              return { error: '변경안이 바뀌었어요.' }
+            return surfaces.issue(
+              p,
+              { ...page, pic: made.pic, steps: made.steps },
+              [],
+              undefined,
+              made.draft,
+            )
+          }
+          const example = params.example ? projects.shownScene() : null
           return surfaces.issue(
             p,
             example?.example === params.example && example?.id === params.screen
@@ -342,6 +354,19 @@ else {
             params.slots,
             params.collection,
           )
+        } catch (err) {
+          return { error: err.message }
+        }
+      }
+      // The page with the proposal on it. Only this app's copy changes, never the project.
+      if (op === 'outcome') {
+        const p = projects.p
+        if (!p || params.project !== p.id) return { error: '다른 프로젝트입니다.' }
+        try {
+          const made = await projects.outcome(params.feature, params.diffKey)
+          if (!made) return { error: '변경안이 바뀌었어요.' }
+          const { draft, ...scene } = made
+          return { scene }
         } catch (err) {
           return { error: err.message }
         }
