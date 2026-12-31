@@ -1062,3 +1062,66 @@ tr.located {
   border-radius: 10px;
   padding: 2px 12px 12px;
 }
+
+.sourceControls {
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px solid #d7e0e6;
+  border-radius: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sourceControls > summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.sourceControls input,
+.sourceControls textarea {
+  width: 100%;
+  padding: 8px;
+  margin: 10px 0 6px;
+  background: white;
+  border: 1px solid #c9d4da;
+  border-radius: 7px;
+  font: inherit;
+}
+.sourceChoices {
+  max-height: 190px;
+  overflow-y: auto;
+}
+.sourceChoices button {
+  text-align: left;
+  width: 100%;
+  background: transparent;
+  padding: 7px 9px;
+  border-radius: 7px;
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+}
+.sourceChoices button:hover {
+  background: #f1f5f8;
+}
+.sourceChoices button[aria-pressed='true'] {
+  background: #e0f3ea;
+  color: #175747;
+}
+.sourceChoices small,
+.sourcePath {
+  font-size: 12px;
+  color: #50675d;
+}
+.sourcePath {
+  margin: 10px 0;
+}
+.sourcePath button.text,
+.policySource button.text {
+  white-space: normal;
+  text-align: left;
+  display: block;
+  max-width: 100%;
+  padding: 3px 0;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}

@@ -133,6 +133,7 @@ function snapshot(p) {
       size: f.size,
       weights: f.effort?.weights,
       reviewKind: f.reviewKind,
+      codeElement: f.codeElement,
       unplaced: f.unplaced || undefined,
       chatGroup: f.chatGroup,
       layout,
@@ -441,6 +442,8 @@ export function restorePortable(p) {
         box: selectionBox(v.box) ? v.box : null,
       })
       f.id = v.id
+      if (typeof v.codeElement === 'string' && /^code:[a-f0-9]{20}(?::\d+:\d+)?$/.test(v.codeElement))
+        f.codeElement = v.codeElement
       if (sizes.includes(v.size)) f.size = v.size
       if (validWeights(v.weights)) f.effort = { weights: v.weights.slice() }
       if (typeof v.reviewKind === 'string' && Object.hasOwn(purposes, v.reviewKind))

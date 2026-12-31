@@ -1,3 +1,4 @@
+import { elementRequest } from './code-elements.mjs'
 import { maxText, patterns } from './limits.mjs'
 import { policyTables } from './policies.mjs'
 import { collectMismatches, repeats } from './mismatch.mjs'
@@ -150,7 +151,7 @@ export function inventory(p, extended = false, views, part) {
   const docs = [],
     planDocs = []
   const names = Object.keys(p.scan.files)
-  const plans = planFiles(p)
+  const plans = p.codeOnly ? [] : planFiles(p)
   const written = plans.filter((k) => !isChecklist.test(k))
   let share = extended ? 30000 : 15000
   for (const k of written.slice(0, extended ? 10 : 5)) {
@@ -273,6 +274,24 @@ export function inventory(p, extended = false, views, part) {
       }
     }
   }
+  // For a guarded button, include the declaration and its enabling condition
+  // in the same bounded source budget, even deep in a large component.
+  const elements = extended ? elementRequest(p, part) : []
+  if (p.codeOnly) {
+    const reserve = remaining - 16000
+    for (const { file, line, guard } of elements) {
+      if (!guard || near(file)) continue
+      const group = byFile.get(file)
+      if (!group) continue
+      const blocks = group.blocks
+      for (const b of blocks.filter(
+        (b) => (b.start <= line && line <= b.end) || b.code.includes('const ' + guard + ' '),
+      )) {
+        if (!included(file, b.start, b.end))
+          include({ ...b, file }, Math.min(remaining, remaining - reserve))
+      }
+    }
+  }
   const selected = [...ranges.values()]
   // One block of every file leaves the server half of a page out. Files people act in give
   // three blocks for each one of the others.
@@ -303,6 +322,12 @@ export function inventory(p, extended = false, views, part) {
     existing,
     docs,
     snippets,
+  }
+  if (extended) {
+    request.codeElements = elements
+      .map((el) => ({ ...el, routes: el.routes.filter((u) => request.pages.includes(u)) }))
+      .filter((el) => el.routes.length)
+    if (p.codeOnly) request.codeOnly = true
   }
   if (extended && views && !part) request.policyTables = policyTables(p, groups, views)
   return {

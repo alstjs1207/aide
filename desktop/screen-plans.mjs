@@ -33,7 +33,8 @@ export function screenPlans(p, s) {
   if (!s) return []
   const namesakes = p.screens.filter((page) => page.title === s.title)
   const saved = (p.screenPlans || []).filter((v) => v.screen === s.title && v.url === s.url)
-  const original = namesakes.length === 1 ? documentPlans(p).filter((v) => v.screen === s.title) : []
+  const original =
+    !p.codeOnly && namesakes.length === 1 ? documentPlans(p).filter((v) => v.screen === s.title) : []
   return [
     ...saved.filter(
       (v) =>
@@ -43,13 +44,13 @@ export function screenPlans(p, s) {
   ]
 }
 
-export function saveScreenPlan(p, s, out, selection) {
+export function saveScreenPlan(p, s, out, selection, codeKey) {
   const plan = out.plan?.trim().slice(0, maxText.plan)
   if (!plan) return
   const title = out.title?.trim().slice(0, maxText.title) || s.title + ' 기획'
-  const nodes = s.pic?.nodes || []
+  const nodes = codeKey ? [] : s.pic?.nodes || []
   const requested = new Set(out.layout?.items || [])
-  const elements = new Set()
+  const elements = new Set(codeKey ? [codeKey] : [])
   const picked = new Set([].concat(selection || []))
   for (const { key, label } of nodes) {
     if (!label) continue
@@ -73,7 +74,8 @@ export function saveScreenPlan(p, s, out, selection) {
       v.screen === s.title &&
       v.url === s.url &&
       (!v.screenId || v.screenId === s.id) &&
-      v.plan === plan,
+      v.plan === plan &&
+      (!codeKey || v.elements.includes(codeKey)),
   )
   if (previous) {
     previous.elements = [...new Set([...previous.elements, ...elements])].slice(0, maxCount.elements)

@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import {
   useDesk,
+  useKept,
   State,
   IconBtn,
   StopButton,
@@ -857,15 +858,124 @@ function Conversation() {
     </>
   )
 }
-function ScreenPlans({ area }) {
-  const { screenPlans = [], s } = useDesk()
+function CodePlan({ element }) {
+  const { s, run, busy, p } = useDesk()
+  const [{ plan }, set, clear] = useKept([p.id, s.id, element.key].join('/'), { plan: '' })
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const saved = await run(
+          'recordElementPlan',
+          { screen: s.id, key: element.key, plan },
+          '요소 기획 저장 중',
+        )
+        if (saved?.p) clear()
+      }}
+    >
+      <textarea
+        aria-label="요소 변경 기획"
+        placeholder="이 요소에서 바꾸고 싶은 점"
+        rows={2}
+        maxLength={maxText.plan}
+        disabled={!!busy}
+        value={plan}
+        onChange={(e) => set({ plan: e.target.value })}
+      />
+      <button className="secondary" disabled={!!busy || !plan.trim()}>
+        사용자 기획 저장
+      </button>
+    </form>
+  )
+}
+function SourceControls() {
+  const { p, s, f, modalOpen, codeElements = [], screenPlans = [] } = useDesk()
+  const [{ query, key }, set] = useKept('source/' + p.id + '/' + s.id + '/' + (f?.id || ''), {
+    query: '',
+    key: f?.codeElement || '',
+  })
+  const found = codeElements.filter((e) =>
+    [e.label, e.file, e.tag, e.guard].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+  )
+  const el = found.find((e) => e.key === key)
+  if (!codeElements.length) return <ScreenPlans />
+  return (
+    <>
+      <details className="sourceControls" open={!s.pic}>
+        <summary>코드 요소 {codeElements.length}개 · 실행 미확인</summary>
+        <input
+          type="search"
+          aria-label="코드 요소 검색"
+          placeholder="요소 이름이나 파일 검색"
+          value={query}
+          onChange={(e) => set({ query: e.target.value, key: '' })}
+        />
+        <div className="sourceChoices">
+          {!found.length && <p>일치하는 요소가 없어요.</p>}
+          {found.map((item) => {
+            const count = screenPlans.filter((note) => note.elements.includes(item.key)).length
+            return (
+              <button
+                type="button"
+                key={item.key}
+                aria-pressed={item === el}
+                onClick={() => set({ key: item === el ? '' : item.key })}
+              >
+                <span>
+                  {item.label} {count > 0 && <b>· {count}건</b>}
+                </span>
+                <small>
+                  {item.tag} · {item.file.split('/').pop()} {item.line}행
+                </small>
+              </button>
+            )
+          })}
+        </div>
+        {el && (
+          <>
+            <div className="sourcePath">
+              <button
+                className="text"
+                onClick={() => modalOpen('source', { file: el.file, line: el.line })}
+              >
+                {el.file} {el.line}행
+              </button>
+              {el.event && ' · ' + el.event}
+              {el.guard && ' · 조건 ' + el.guard}
+            </div>
+            {p.features
+              .filter((feature) => feature.codeElement === el.key)
+              .map((feature) => (
+                <div className="screenPlans" key={feature.id}>
+                  <h4>연결된 완료 조건 · {feature.title}</h4>
+                  <p>{feature.condition}</p>
+                </div>
+              ))}
+            <ScreenPlans source={el} />
+            <CodePlan element={el} />
+          </>
+        )}
+      </details>
+      {!el && <ScreenPlans />}
+    </>
+  )
+}
+function ScreenPlans({ area, source }) {
+  const { screenPlans = [], s, codeElements = [] } = useDesk()
   const node = s.pic?.nodes?.[area?.index]
   const byName = node && s.pic.nodes.filter((n) => n.label === node.label).length === 1
   const byId = node?.key?.startsWith('#') && s.pic.nodes.filter((n) => n.key === node.key).length === 1
+  const candidates = node ? codeElements.filter((e) => byId && e.selector === node.key) : []
+  const named = byName ? codeElements.filter((e) => e.label === node.label) : []
+  const controls = candidates.length ? candidates : named
+  const target = source || (controls.length === 1 && controls[0])
   const matches = (v) =>
-    (byName && v.elements.includes(node.label)) || (byId && v.elements.includes(node.key))
+    (target && v.elements.includes(target.key)) ||
+    (byName && v.elements.includes(node.label)) ||
+    (byId && v.elements.includes(node.key))
   const related = screenPlans.filter(matches)
   const others = screenPlans.filter((v) => !matches(v))
+  if (source && !related.length) return <p>이 요소에 연결된 기획이나 정책이 없어요.</p>
   if (!screenPlans.length) return null
   return (
     <section className="screenPlans" aria-label="화면 기획">
@@ -877,7 +987,12 @@ function ScreenPlans({ area }) {
         </article>
       ))}
       {!!others.length && (
-        <details open={!area || (!related.length && others.length === 1 && !others[0].elements.length)}>
+        <details
+          open={
+            (!source && !area) ||
+            (!source && !related.length && others.length === 1 && !others[0].elements.length)
+          }
+        >
           <summary>
             {s.title} 화면의 {related.length ? '다른 ' : ''}기획 {others.length}건
           </summary>
@@ -919,13 +1034,13 @@ function HeldTest({ f }) {
   )
 }
 function Plan() {
-  const { p, f, s, selection, modalOpen, run } = useDesk()
+  const { p, f, s, selection, modalOpen, run, codeElements = [] } = useDesk()
   const selected = selection?.box && selection.pic === s.pic?.src
   const left = f ? [f.status, ...(f.issues || [])].filter((k) => phases.includes(k)) : []
   const inspect = selected && (selection.collectionId || s.pic?.nodes[selection.index])
   return (
     <div className="pad overflow" key={selection?.key + ':' + selection?.box}>
-      <ScreenPlans area={selected ? selection : null} />
+      {selected ? <ScreenPlans area={selection} /> : <SourceControls key={s.id} />}
       {selected && !inspect && (
         <div className="traceBox">
           <b>선택 영역</b>{' '}
@@ -940,7 +1055,7 @@ function Plan() {
           key={selection.pic + '-' + (selection.index ?? selection.box) + '-' + selection.touchPoint}
         />
       )}
-      {!f && !selected && !s.chatDraft && !p.features.length && (
+      {!f && !selected && !s.chatDraft && !p.features.length && !codeElements.length && (
         <Nothing label="완료 조건 추가" act={() => modalOpen('feature')} disabled={p.offline}>
           기획을 볼 완료 조건이 아직 없어요. 조건을 추가하거나 캔버스에서 요소를 선택하면 위치와 동작을
           볼 수 있어요.
@@ -951,7 +1066,7 @@ function Plan() {
           {(!selected || selection.draftId) && s.chatDraft && (
             <ChatSummary draft={s.chatDraft} rows={[]} />
           )}
-          {!selected && !s.chatDraft && (
+          {!selected && !s.chatDraft && !codeElements.length && (
             <p>
               선택한 완료 조건이 없어요. 왼쪽 목록에서 조건을 고르거나 캔버스에서 요소를 선택하면 기획과
               동작을 볼 수 있어요.

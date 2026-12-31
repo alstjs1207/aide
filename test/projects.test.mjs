@@ -441,3 +441,26 @@ test('disconnect · keep the active project when the next record cannot be opene
   assert.equal(repo.p.id, p.id)
   assert.equal((await newManager().request('boot', {})).p.id, p.id)
 })
+
+test('code only · never open HTML on connect, refresh or restart and reject stale plan targets', async (t) => {
+  const { call, repo, preview, root, newManager, write } = await setup(t, { demo: true })
+  let runs = 0
+  preview.capture = preview.hidden = () => {
+    runs++
+    throw Error('unexpected execution')
+  }
+  const initial = await call('connect', { root, automate: true, codeOnly: true })
+  const screen = initial.p.selected
+  const key = initial.codeElements[0].key
+  const request = { screen, key, plan: '주문 전에 확인' }
+  await call('recordElementPlan', request)
+  const next = newManager()
+  const restored = await next.request('boot')
+  assert.equal(restored.p.codeOnly, true)
+  assert.equal(restored.codeElements[0].key, key)
+  assert.equal(restored.screenPlans[0].plan, request.plan)
+  await repo.refresh(true)
+  write('shop/index.html', '<title>홈</title><button>취소</button>')
+  await assert.rejects(call('recordElementPlan', request), /코드 요소/)
+  assert.equal(runs, 0)
+})

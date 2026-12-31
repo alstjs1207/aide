@@ -441,9 +441,11 @@ function ConnectPage() {
               <b>연결 후 AI로 기능 분석</b>
               <small>
                 {automatic
-                  ? setup === 'auto'
-                    ? '코드·기획 발췌, 화면 동작과 테스트 결과를 선택한 AI에 여러 번 보내요. 기획 문장을 코드와 대조하고 예정 UI를 설계·검토해요. 앱을 다시 열면 이어지고 구독 사용량이 발생해요.'
-                    : '선택한 AI에 파일 경로, 코드·기획 발췌와 기존 조건을 보냅니다. 기능 분석 최대 2회와 기획 문장 대조를 요청하며 구독 사용량이 발생할 수 있어요.'
+                  ? setup === 'code'
+                    ? '새 기록으로 연결하고 선택한 AI에 코드 발췌와 요소 정보를 보내요. 로그인, 화면 실행, 테스트 없이 기획·정책을 연결해요. 구독 사용량이 발생할 수 있어요.'
+                    : setup === 'auto'
+                      ? '코드·기획 발췌, 화면 동작과 테스트 결과를 선택한 AI에 여러 번 보내요. 기획 문장을 코드와 대조하고 예정 UI를 설계·검토해요. 앱을 다시 열면 이어지고 구독 사용량이 발생해요.'
+                      : '선택한 AI에 파일 경로, 코드·기획 발췌와 기존 조건을 보냅니다. 기능 분석 최대 2회와 기획 문장 대조를 요청하며 구독 사용량이 발생할 수 있어요.'
                   : '파일 목록은 이 Mac에서만 분석합니다. 나중에 AI 분석을 시작할 수 있어요.'}
               </small>
             </span>
@@ -458,6 +460,7 @@ function ConnectPage() {
                 onChange={(e) => setSetup(e.target.value)}
               >
                 <option value="auto">실행 · 조건 설정 · 검증 자동화</option>
+                <option value="code">코드만 분석 · 화면 실행 안 함</option>
                 <option value="review">AI 기능 분석의 제안을 검토한 뒤 추가</option>
               </select>
             </label>
@@ -473,7 +476,7 @@ function ConnectPage() {
               배포 사이트의 공개 목록도 확인 · 대표 주소에 로그인 없이 조회 요청(GET)을 보내요.
             </label>
           )}
-          {!git && (
+          {!git && !(automatic && setup === 'code') && (
             <label className="newRecord">
               <input
                 type="checkbox"

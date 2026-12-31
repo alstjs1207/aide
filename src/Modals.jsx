@@ -802,16 +802,23 @@ function Live() {
 }
 function Source() {
   const { run, modal } = useDesk(),
-    [txt, update] = useState('')
+    [{ text: txt, highlight }, update] = useState({ text: '' })
   useEffect(() => {
-    run('source', { file: modal.file }).then((r) => {
-      if (r) update(r.text)
+    run('source', { file: modal.file, line: modal.line }).then((r) => {
+      if (r) update(r)
     })
-  }, [modal.file])
+  }, [modal.file, modal.line])
   return (
     <>
       <pre tabIndex={0} aria-label={modal.file + ' 내용'}>
-        {txt}
+        {highlight
+          ? txt.split('\n').map((row, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && '\n'}
+                {i + 1 === highlight ? <mark>{row}</mark> : row}
+              </React.Fragment>
+            ))
+          : txt}
       </pre>
     </>
   )

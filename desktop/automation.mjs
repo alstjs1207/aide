@@ -1,5 +1,6 @@
 import { maxText, maxCount, patterns } from './limits.mjs'
 import { enoughUnits, filesPresent, unitProves, unitVerdict } from './condition-rules.mjs'
+import { codeElements, uniqueElement } from './code-elements.mjs'
 import { applyPolicies } from './policies.mjs'
 import { collectMismatches, mergeMismatches, openMismatches, repeats } from './mismatch.mjs'
 import { unrelatedSources } from './relevance.mjs'
@@ -562,6 +563,10 @@ export function adopt(p, analysis, input, out, provider) {
       plan: note,
       status: missing ? 'build' : code ? 'check' : 'unknown',
     })
+    if (code && assigned && !valid && raw.target && !pages.has(raw.screen)) {
+      const element = uniqueElement(codeElements(p, assigned), raw.target)
+      if (element) f.codeElement = element.key
+    }
     if (!assigned && !anchor && (!missing || p.screens.filter((s) => !s.scene).length > 1))
       f.unplaced = true
     if (kind && !valid && !missing && !extra) {
@@ -624,18 +629,20 @@ export function adopt(p, analysis, input, out, provider) {
       record(p, f, '구현 코드 자동 연결', { note, evidence: { ...evidence } })
     }
   }
-  if (!p.features.length && !openMismatches(p).length)
+  const policies = applyPolicies(p, pages, input, out.policies)
+  if (!p.features.length && !openMismatches(p).length && !policies.count)
     throw Error('확인 가능한 완료 조건을 찾지 못했어요. 목표나 소스 파일을 확인해 주세요.')
   p.goal = clean(out.goal, maxText.goal) || p.name
   p.selected =
     p.features.find((f) => f.planSources && f.layout?.anchor)?.screen ||
     pages.values().next().value?.id ||
+    (p.codeOnly && p.screenPlans?.find((n) => n.sources && n.elements.length)?.screenId) ||
     p.screens[0].id
   p.focus = null
   p.automation = {
     provider,
     planned: Date.now(),
-    policies: applyPolicies(p, pages, input, out.policies),
+    policies,
     checklistPlans: plans.length,
     mismatches: { count: differences.items.length, skipped: differences.skipped },
     summary: clean(out.reply, 800),
@@ -646,7 +653,7 @@ export function adopt(p, analysis, input, out, provider) {
     warnings: analysis.issues.length,
     tests: p.features.filter((f) => f.autoTest).length,
   }
-  record(p, null, name + ' · 화면 탐색 및 완료 조건 설정')
+  record(p, null, name + (p.codeOnly ? ' · 코드 요소 및 기획 분석' : ' · 화면 탐색 및 완료 조건 설정'))
 }
 
 function jobsFor(p) {
@@ -1038,33 +1045,37 @@ export async function automate(p, preview, { provider, progress, signal, online 
     throw Error('설정에서 AI를 연결한 뒤 자동 설정을 다시 시작하세요.')
   const version = revision(p)
   ensureSpecs(p)
-  await prepareModules(p, version)
+  if (!p.codeOnly) await prepareModules(p, version)
   const size = projectSize(p)
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-tour-'))
   // Comparing the plan needs only the files, so it runs while the screens are explored.
   const ended = new AbortController()
   let waiting = false,
     compareStep = ''
-  const comparing = comparePlan(p, {
-    provider,
-    data: temp,
-    signal: AbortSignal.any([signal, ended.signal]),
-    parts: size.parts,
-    onProgress(done, count) {
-      compareStep = ' · ' + done + ' / ' + count
-      if (waiting) progress('기획 문장을 하나씩 코드와 대조하고 있어요' + compareStep)
-    },
-  })
+  const comparing = p.codeOnly
+    ? Promise.resolve(undefined)
+    : comparePlan(p, {
+        provider,
+        data: temp,
+        signal: AbortSignal.any([signal, ended.signal]),
+        parts: size.parts,
+        onProgress(done, count) {
+          compareStep = ' · ' + done + ' / ' + count
+          if (waiting) progress('기획 문장을 하나씩 코드와 대조하고 있어요' + compareStep)
+        },
+      })
   // A stopped or failed exploration must not leave an unhandled rejection behind.
   comparing.catch(() => {})
   try {
-    const analysis = await explore(p, preview, { signal, progress, wide: !!size.parts })
+    const analysis = p.codeOnly
+      ? { views: [], traces: [], runs: 0, issues: [] }
+      : await explore(p, preview, { signal, progress, wide: !!size.parts })
     progress('코드의 선택지별 수치와 조건을 화면에 연결하고 있어요')
     const input = inventory(p, true, analysis.views)
-    progress('기존 테스트와 실행 화면을 대조하고 있어요')
-    input.units = await inspectTests(p, signal)
+    if (!p.codeOnly) progress('기존 테스트와 실행 화면을 대조하고 있어요')
+    input.units = p.codeOnly ? [] : await inspectTests(p, signal)
     input.extra = []
-    const origin = online && publicOrigin(p)
+    const origin = !p.codeOnly && online && publicOrigin(p)
     const checked = new Set()
     for (const view of analysis.views) {
       const add = (x) => input.extra.push({ ...x, id: 'X' + (input.extra.length + 1), ref: view.ref })
@@ -1090,7 +1101,7 @@ export async function automate(p, preview, { provider, progress, signal, online 
     if (!input.request.snippets.length && !input.request.docs.length && !analysis.views.length)
       throw Error('분석할 소스 또는 실행 화면이 필요해요.')
     waiting = true
-    progress('기획 문장을 하나씩 코드와 대조하고 있어요' + compareStep)
+    if (!p.codeOnly) progress('기획 문장을 하나씩 코드와 대조하고 있어요' + compareStep)
     input.compared = await comparing
     waiting = false
     checkStop(signal)
@@ -1098,7 +1109,7 @@ export async function automate(p, preview, { provider, progress, signal, online 
     input.request.savedValues = keptRequest(input.kept)
     input.signals = shownSignals(signalsOf(p), analysis.views)
     input.request.sourceFacts = signalRequest(input.signals)
-    input.request.knownMismatches = input.compared.items.map(({ planned, title, actual }) => ({
+    input.request.knownMismatches = (input.compared?.items || []).map(({ planned, title, actual }) => ({
       quote: planned,
       title,
       actual,
@@ -1113,7 +1124,11 @@ export async function automate(p, preview, { provider, progress, signal, online 
       })
     else {
       progress(
-        'AI가 ' + analysis.views.length + '개 화면과 소스에서 정책, 완료 조건과 검증 절차를 찾고 있어요',
+        p.codeOnly
+          ? 'AI가 코드에서 화면 요소와 기획·정책을 연결하고 있어요'
+          : 'AI가 ' +
+              analysis.views.length +
+              '개 화면과 소스에서 정책, 완료 조건과 검증 절차를 찾고 있어요',
       )
       const out = await infer({
         p,
@@ -1139,7 +1154,7 @@ export async function automate(p, preview, { provider, progress, signal, online 
       publicReads: checked.size,
       observations: input.request.extraChecks,
     }
-    if (!(await recheck(p, preview, { signal, progress }, true)))
+    if (!p.codeOnly && !(await recheck(p, preview, { signal, progress }, true)))
       throw Error('검증 중 파일이 바뀌었어요. 자동 설정을 다시 시작하세요.')
     progress('근거를 대조하고 진척률을 계산하고 있어요')
   } finally {

@@ -250,13 +250,15 @@ function Sidebar() {
           {p.automation && (
             <button
               className="autoSummary"
-              title="저장된 조작으로 다시 검증하기"
+              title={p.codeOnly ? '코드 요소 다시 수집하기' : '저장된 조작으로 다시 검증하기'}
               disabled={!!busy || p.offline}
               onClick={() => refresh(false)}
             >
               <RefreshCw size={13} />
-              {busy && p.automation ? '작업 중' : '변경 감지 중'} · 자동 검사 {p.automation.passed} /{' '}
-              {p.automation.tests}
+              {busy && p.automation ? '작업 중' : '변경 감지 중'} ·{' '}
+              {p.codeOnly
+                ? '코드 분석'
+                : '자동 검사 ' + p.automation.passed + ' / ' + p.automation.tests}
             </button>
           )}
           {!p.demo && (
@@ -352,6 +354,7 @@ function CircleDashedIcon() {
 }
 const roamingOps = ['automate', 'discover']
 function initialMode(p) {
+  if (p.codeOnly) return 'current'
   if (!p.focus && p.screens.find((s) => s.id === p.selected)?.chatDraft) return 'goal'
   if (
     p.features.some(
@@ -797,7 +800,7 @@ function App() {
     setSelection(area)
     setRight(true)
     if (tab === 'image' && area && !area.prototype && screen === s.id) await openImage(area)
-    else setTab('chat')
+    else setTab(r.p.codeOnly && !area ? 'plan' : 'chat')
     if (board) {
       setView('board')
       if (mode === 'flow' || (!focus && r.p.screens.find((x) => x.id === screen)?.chatDraft))
@@ -805,6 +808,7 @@ function App() {
     }
     const t = r.p.screens.find((i) => i.id === screen)
     if (
+      !r.p.codeOnly &&
       !t.pic &&
       !t.error &&
       !t.scene &&
@@ -892,6 +896,13 @@ function App() {
     )
     if (result?.p) {
       setMode(initialMode(result.p))
+      if (result.p.codeOnly) {
+        setRight(true)
+        setTab('plan')
+        return notify(
+          '코드 분석 · 화면별 정책 ' + result.p.automation.policies.count + '건 · 실행 미확인',
+        )
+      }
       const count = openMismatches(result.p).length
       notify(
         '완료 조건 ' +
@@ -904,10 +915,11 @@ function App() {
     }
   }
   const attach = async (remote, automatic, setup = 'auto', fresh = false, online = false) => {
-    const automate = automatic && setup === 'auto'
+    const codeOnly = automatic && setup === 'code'
+    const automate = codeOnly || (automatic && setup === 'auto')
     const r = await run(
       remote ? 'clone' : 'connect',
-      { ...remote, automate, fresh },
+      { ...remote, automate, fresh, codeOnly },
       remote ? 'Git 저장소 연결 중' : '프로젝트 연결 중',
     )
     if (!r?.p) return
@@ -929,7 +941,7 @@ function App() {
     if (!automatic || r.p.demo || r.p.offline) return navigate(r.p.goal ? null : 'projectGoal')
     if (automate) {
       if (r.p.automation || r.p.features.length) return navigate(null)
-      return startSetup(online)
+      return startSetup(!codeOnly && online)
     }
     navigate('discovery')
     await analyzeProject()

@@ -26,7 +26,8 @@ import {
 import { editMilestone } from './journey.mjs'
 import { prepareModules } from './compiler.mjs'
 import { restorePortable, savePortable } from './portable.mjs'
-import { screenPlans } from './screen-plans.mjs'
+import { codeElements } from './code-elements.mjs'
+import { screenPlans, saveScreenPlan } from './screen-plans.mjs'
 import { planningDocuments } from './planning-documents.mjs'
 import { startQueue, manageQueue, prepareQueue } from './orchestrator.mjs'
 import {
@@ -220,6 +221,10 @@ export class Projects {
     if (!this.renderRevisions.has(scan)) this.renderRevisions.set(scan, projectRevision(this.p))
     return {
       p: this.p,
+      codeElements: codeElements(
+        this.p,
+        this.p.screens.find((s) => s.id === this.p.selected),
+      ),
       screenPlans: screenPlans(
         this.p,
         this.p.screens.find((s) => s.id === this.p.selected),
@@ -421,7 +426,7 @@ export class Projects {
       } catch {
         p.offline = true
       }
-      if (!p.offline && !p.demo) {
+      if (!p.offline && !p.demo && !p.codeOnly) {
         this.progress('화면을 준비하고 있어요')
         await prepareModules(p, projectRevision(p))
         await checkServer(p)
@@ -432,6 +437,7 @@ export class Projects {
         !p.offline &&
         (changed > 0 ||
           (!!p.automation &&
+            !p.codeOnly &&
             (p.automation.revision !== projectRevision(p) || p.features.some((f) => f.recheck))) ||
           p.screens.some((s) => s.outdated && !s.error))
       for (const f of p.features) {
@@ -466,6 +472,7 @@ export class Projects {
     const p = this.p
     this.unchecked = false
     const changed = await this.refreshProject(capture, signal, force)
+    if (p.codeOnly) return changed
     const replayed = await this.observations.recheck(p, this.preview, signal, this.progress)
     return changed || Number(replayed)
   }
@@ -479,6 +486,7 @@ export class Projects {
       this.restoreChanges()
     }
     ensureSpecs(p)
+    if (p.codeOnly) return changed
     // A stopped server must not turn saved screens and results into failures.
     if (!(await checkServer(p, signal))) return changed
     if (p.automation) {
@@ -831,14 +839,16 @@ export class Projects {
     if (op === 'connect') {
       const root = fs.realpathSync(a.root)
       const match = this.knownProjects.find((m) => m.root === root)
-      if (match && a.fresh !== true) return this.open(match.id)
+      const codeOnly = a.codeOnly === true && a.automate === true
+      if (match && !codeOnly && a.fresh !== true) return this.open(match.id)
       this.progress('소스와 화면을 찾고 있어요')
       const fresh = projectFrom(root, await analyze(root))
+      if (codeOnly) fresh.codeOnly = true
       if (match) fresh.name += ' · ' + (1 + this.knownProjects.filter((m) => m.root === root).length)
       fresh.git = await gitInfo(root)
       this.progress('코드에서 입력과 상태 전환을 찾고 있어요')
       ensureSpecs(fresh)
-      const restored = a.fresh !== true && restorePortable(fresh)
+      const restored = !codeOnly && a.fresh !== true && restorePortable(fresh)
       if (!a.automate || restored) await prepareModules(fresh, projectRevision(fresh))
       const s = fresh.screens[0]
       if (
@@ -957,7 +967,7 @@ export class Projects {
       case 'automate': {
         if (a.provider !== this.connections.provider) throw Error('설정에서 사용할 AI를 확인하세요.')
         await this.refresh()
-        if (p.originDown) throw Error(unreachable(p.origin))
+        if (!p.codeOnly && p.originDown) throw Error(unreachable(p.origin))
         const work = structuredClone(p)
         await automate(work, this.preview, {
           online: a.online === true,
@@ -965,12 +975,14 @@ export class Projects {
           progress: this.progress,
           signal,
         })
-        const samples = await this.observations.sample(work, this.preview, signal, this.progress)
-        startQueue(work, a.provider)
+        const samples = work.codeOnly
+          ? null
+          : await this.observations.sample(work, this.preview, signal, this.progress)
+        if (!work.codeOnly) startQueue(work, a.provider)
         delete work.pendingSetup
         // The project manifest must precede any observation sidecar on first connection.
         savePortable(work)
-        this.observations.saveSamples(work, samples)
+        if (samples) this.observations.saveSamples(work, samples)
         this.p = work
         break
       }
@@ -1230,6 +1242,17 @@ export class Projects {
         })
         break
       }
+      case 'recordElementPlan': {
+        if (p.offline || a.screen !== s.id) throw Error('화면을 다시 선택하세요.')
+        await this.refresh()
+        const page = row(p.screens, p.selected)
+        const element = codeElements(p, page).find((el) => el.key === a.key)
+        if (page.id !== a.screen || !element) throw Error('코드 요소가 바뀌었어요. 다시 선택하세요.')
+        const plan = String(a.plan ?? '').trim()
+        if (!plan || plan.length > maxText.plan) throw Error('기획 내용을 확인하세요.')
+        saveScreenPlan(p, page, { title: element.label + ' · 사용자 기획', plan }, null, element.key)
+        break
+      }
       case 'record':
         {
           const said = String(a.text ?? '').trim()
@@ -1332,7 +1355,7 @@ export class Projects {
           // A result seen at another width is not one for this width.
           expireEvidence(p)
         }
-        if (p.automation) await this.refresh(false, signal, true)
+        if (p.automation && !p.codeOnly) await this.refresh(false, signal, true)
         else {
           if (!(await checkServer(p, signal))) throw Error(unreachable(p.origin))
           await this.preview.capture(p, s, signal)
@@ -1512,7 +1535,20 @@ export class Projects {
       case 'source': {
         if (!p.scan.files[a.file] || p.scan.files[a.file].type === 'asset')
           throw Error('소스 파일만 확인할 수 있어요.')
-        return { text: readText(p.root, a.file).slice(0, 45000) }
+        const text = readText(p.root, a.file)
+        if (Number.isSafeInteger(a.line) && a.line > 0) {
+          const lines = text.split(/\r?\n/)
+          if (a.line > lines.length) throw Error('지정한 줄을 찾지 못했어요. 코드를 다시 분석하세요.')
+          const start = Math.max(0, a.line - 12)
+          return {
+            text: lines
+              .slice(start, a.line + 18)
+              .map((row, i) => start + i + 1 + '  ' + row.slice(0, 1400))
+              .join('\n'),
+            highlight: a.line - start,
+          }
+        }
+        return { text: text.slice(0, 45000) }
       }
       default:
         throw Error('지원하지 않는 동작입니다.')

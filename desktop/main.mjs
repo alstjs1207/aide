@@ -457,7 +457,7 @@ else {
           })
           return await projects.request(
             'connect',
-            { project: params.project, root, automate: params.automate },
+            { project: params.project, root, automate: params.automate, codeOnly: params.codeOnly },
             controller.signal,
           )
         }

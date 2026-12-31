@@ -1,7 +1,9 @@
+import { codeElements, uniqueElement } from './code-elements.mjs'
 import { maxText, maxCount, maxSource, pageLimits, patterns } from './limits.mjs'
 // Derive values and UI bindings locally. Model descriptions can annotate them,
 // never provide table values, project paths, selectors or executable checks.
 import { id } from './analyze.mjs'
+import { unrelatedSources } from './relevance.mjs'
 import { sourceRange } from './evidence.mjs'
 import { jsx, html } from './image-tools.mjs'
 import { secret } from './discovery.mjs'
@@ -260,7 +262,11 @@ export function applyPolicies(p, pages, input, policies = []) {
   const notes = []
   let skipped = 0
   const add = (page, title, plan, elements, sources) => {
-    if (notes.some((n) => n.screenId === page.id && n.title === title && n.plan === plan)) return
+    const existing = notes.find((n) => n.screenId === page.id && n.title === title && n.plan === plan)
+    if (existing) {
+      existing.elements = [...new Set([...existing.elements, ...elements])].slice(0, maxCount.elements)
+      return
+    }
     notes.push({
       id: id(),
       screenId: page.id,
@@ -275,7 +281,7 @@ export function applyPolicies(p, pages, input, policies = []) {
   for (const raw of policies.slice(0, input.limits?.policies || 40)) {
     // Source-only projects can describe a known route, but cannot invent an element.
     const routes =
-      !pages.size && !raw.targets.length && input.request.pages?.includes(raw.screen)
+      !pages.has(raw.screen) && !raw.table && input.request.pages?.includes(raw.screen)
         ? p.screens.filter((s) => s.url === raw.screen && !s.scene)
         : []
     const page = pages.get(raw.screen) || (routes.length === 1 ? routes[0] : undefined)
@@ -297,12 +303,36 @@ export function applyPolicies(p, pages, input, policies = []) {
       }
       descriptions.set(t.id, { ...raw, refs })
     } else {
+      const title = raw.title.trim().slice(0, maxText.title)
+      const rule = raw.rule.trim().slice(0, 800)
+      if (routes.length && raw.targets.length) {
+        const targets = [...new Set(raw.targets)]
+        const controls = codeElements(p, page)
+        const keys = targets.map((t) => uniqueElement(controls, t)?.key)
+        if (
+          keys.length > maxCount.elements ||
+          keys.some((k) => !k) ||
+          unrelatedSources(p, refs, { title: raw.title, condition: raw.rule })
+        ) {
+          skipped++
+          continue
+        }
+        const uniqueKeys = new Set(keys)
+        for (const s of p.screens) {
+          if (s.scene || !input.request.pages.includes(s.url)) continue
+          const related = codeElements(p, s)
+            .filter((c) => uniqueKeys.has(c.key))
+            .map((c) => c.key)
+          if (related.length === uniqueKeys.size) add(s, title, rule, related, refs)
+        }
+        continue
+      }
       const elements = uniqueTargets(page, raw.targets)
       if (raw.targets.length && !elements.length) {
         skipped++
         continue
       }
-      add(page, raw.title.trim().slice(0, maxText.title), raw.rule.trim().slice(0, 800), elements, refs)
+      add(page, title, rule, elements, refs)
     }
   }
   for (const t of tables) {

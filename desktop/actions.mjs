@@ -123,7 +123,7 @@ const said = (n) => {
     literal(n.openingElement.attributes.find((a) => a.name?.name === key)?.value) || ''
   return given('defaultMessage') || given('id') || given('i18nKey')
 }
-function wording(nodes) {
+export function wording(nodes) {
   const parts = []
   const visit = (n) => {
     if (!n) return

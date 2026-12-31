@@ -33,7 +33,18 @@ import { fitBox, visual, renderedBox, navPosition } from '../desktop/layout.mjs'
 const missing = (p, page) =>
   p.demo && page.kind !== 'html' ? '이 경로의 예제 화면이 없어요.' : '현재 화면을 불러오지 않았어요.'
 function Empty({ page, active }) {
-  const { p, modalOpen, run, pick, mode } = useDesk()
+  const {
+    p,
+    modalOpen,
+    run,
+    pick,
+    mode,
+    codeElements = [],
+    right,
+    toggleRight,
+    setSelection,
+    setTab,
+  } = useDesk()
   const items = forScreen(p, page)
   if (mode !== 'current' && items.some((q) => q.layout && q.box && visual(q)))
     return (
@@ -69,9 +80,21 @@ function Empty({ page, active }) {
         )}
         <FileQuestion size={29} />
         <b>{page.url}</b>
-        <span>{page.error || missing(p, page)}</span>
+        <span>{page.error || (p.codeOnly ? '코드 분석 · 화면 실행 미확인' : missing(p, page))}</span>
         {active && (
           <div className="wireActions">
+            {!!codeElements.length && (
+              <button
+                className="secondary"
+                onClick={() => {
+                  setSelection(null)
+                  setTab('plan')
+                  if (!right) toggleRight()
+                }}
+              >
+                코드 요소 {codeElements.length}개 보기
+              </button>
+            )}
             <button
               className="primary"
               onClick={() => (can ? run('capture', {}, '화면 불러오는 중') : modalOpen('preview'))}
