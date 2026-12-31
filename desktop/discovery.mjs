@@ -342,7 +342,6 @@ export function inventory(p, extended = false, views, part) {
 function duplicate(features, title, condition) {
   return features.find((f) => key(f.title) === key(title) || key(f.condition) === key(condition))
 }
-const stale = '소스 또는 완료 조건이 바뀌었어요. 다시 분석하고 검토하세요.'
 export async function discover(p, { provider, progress, signal }) {
   if (!provider || !(await account(provider)).ready)
     throw Error('설정에서 사용할 AI를 연결한 뒤 다시 분석하세요.')
@@ -475,48 +474,30 @@ export async function discover(p, { provider, progress, signal }) {
   }
 }
 
-// Resolve and validate the whole selection before the first write. Titles, rows and
-// quotes from the renderer alone cannot establish evidence or a passing test.
-export function decisions(p, a) {
-  const batch = p.discovery
-  if (!batch || batch.id !== a.batch || batch.key !== discoveryKey(p)) throw Error(stale)
-  if (!Array.isArray(a.rows) || !a.rows.length || a.rows.length > batch.items.length)
-    throw Error('제안을 선택하세요.')
-  const seen = new Set(),
-    targets = new Set(),
-    newFeatures = []
-  return a.rows.map((choice) => {
-    const q = batch.items.find((x) => x.id === choice?.id)
-    if (!q || seen.has(q.id)) throw Error('이미 처리한 항목이에요. 목록을 다시 확인하세요.')
-    seen.add(q.id)
-    if (choice.skip === true) return { q, skip: true }
-    if (choice.accept !== true) throw Error('확정할 조건을 선택하세요.')
-    const old = choice.match ? p.features.find((f) => f.id === choice.match) : null
-    if (choice.match && !old) throw Error(stale)
-    const title = clean(choice.title, maxText.title),
-      condition = clean(choice.condition, maxText.condition),
-      check = clean(choice.check, maxText.check)
-    const screen = p.screens.find((s) =>
-      choice.screen ? s.id === choice.screen : s.url === choice.route,
-    )
-    if (!old && (!key(title) || !key(condition) || !check || !screen))
-      throw Error('기능 이름과 완료 조건, 화면, 확인 방법을 입력하세요.')
-    if (!old && duplicate([...p.features, ...newFeatures], title, condition))
-      throw Error('같은 이름이나 완료 조건이 있어요. 기존 조건에 연결하거나 내용을 구분하세요.')
+const pinFor = (p, c) => {
+  try {
+    const { valid, file, start, end, digest } = sourceRange(p, c)
+    if (valid && c.digest) return { kind: 'code', file, start, end, digest, note: c.note }
+  } catch {
+    // The lines moved on. The feature is kept without them.
+  }
+}
+// Every feature the analysis found belongs to the project. A proposal for a condition that is
+// there already only adds the code it lacks. Lines that changed since are left out, and the
+// feature waits for a check like any other.
+export function found(p) {
+  const known = [...p.features]
+  const filled = new Set()
+  return (p.discovery?.items || []).flatMap((q) => {
+    const pin = q.candidate && pinFor(p, q.candidate)
+    const old = p.features.find((f) => f.id === q.match) || duplicate(p.features, q.title, q.condition)
     if (old) {
-      const status = judgment(p, old)
-      if (targets.has(old.id) || settled(status) || choice.code !== true)
-        throw Error('기존 판정을 유지합니다. 근거가 필요한 조건 하나에만 코드를 연결하세요.')
-      targets.add(old.id)
-    } else newFeatures.push({ title, condition })
-    let pin = null
-    if (choice.code === true) {
-      if (!q.candidate || q.candidate.digest !== choice.digest)
-        throw Error('코드 원문을 확인하고 연결하세요.')
-      const { file, start, end, digest, valid } = sourceRange(p, q.candidate)
-      if (!valid || digest !== q.candidate.digest) throw Error(stale)
-      pin = { kind: 'code', file, start, end, digest, note: q.candidate.note }
+      if (!pin || filled.has(old.id) || settled(judgment(p, old))) return []
+      filled.add(old.id)
+      return [{ q, old, pin }]
     }
-    return { q, old, title, condition, check, screen, pin }
+    if (duplicate(known, q.title, q.condition)) return []
+    known.push({ title: q.title, condition: q.condition })
+    return [{ q, pin, screen: p.screens.find((s) => !s.scene && s.url === q.route) || p.screens[0] }]
   })
 }

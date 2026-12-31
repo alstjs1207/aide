@@ -7,6 +7,7 @@
 - [설계 자동화 명세](features/SF-11.md)
 - [저장과 병렬 처리의 결정 근거](decisions/SF-11.md)
 - [실행 없이 코드 요소와 기획 연결](features/code-elements.md) · [검증 기록](verification/code-elements.md)
+- [기능을 찾으면 바로 캔버스 열기](features/first-canvas.md) · [검증 기록](verification/first-canvas.md)
 - [Aide 품질 루브릭 결정](decisions/quality-rubric.md)
 - [현재 품질 루브릭 3.0](../docs/품질-루브릭-3.0.md) · [3.0 기록 양식](../docs/품질-루브릭-3.0-기록양식.md) · [5차 자료 소급 평가](verification/quality-5-v3.md)
 - [품질 루브릭 2.2](../docs/품질-루브릭.md) · [기록 양식](../docs/품질-루브릭-기록양식.md) · [이전 기준 1.2](../docs/품질-루브릭-1.2.md)

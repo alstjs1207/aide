@@ -15,6 +15,7 @@ import { reachable } from './reach.mjs'
 import { cloneRepository, gitInfo, matchesRepo, repository, branchName } from './git.mjs'
 
 import { AgentPool } from './orchestrator.mjs'
+import { FirstCheck } from './first-check.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const index = path.join(root, 'dist', 'index.html')
@@ -53,8 +54,21 @@ let host,
   probing = false
 // Background agents never mutate the project while a foreground request is pending.
 const pool = new AgentPool(pump)
+const firstCheck = new FirstCheck((outdated) => {
+  if (outdated) dirtyAt = Date.now() - 500
+  pump()
+})
 function pump() {
   if (running || !projects || !host || host.isDestroyed()) return
+  try {
+    firstCheck.pump(projects, () => {
+      if (projects.p.agents) projects.p.agents.revision++
+      projects.persist()
+    })
+  } catch {
+    // The results are still in memory. The next request saves them.
+    firstCheck.close()
+  }
   try {
     pool.pump(projects.p, connections.provider, () => {
       for (const job of projects.p.agents.jobs)
@@ -83,7 +97,10 @@ function trackChanges() {
   watcher = null
   watched = root
   lastScan = Date.now()
-  dirtyAt = projects.unchecked || (p?.automation && !p.automation.revision) ? Date.now() : 0
+  dirtyAt =
+    projects.unchecked || (p?.automation && !p.automation.revision && !p.automation.checking)
+      ? Date.now()
+      : 0
   if (!root) return
   try {
     watcher = fs.watch(root, { recursive: true, persistent: false }, (event, name) => {
@@ -174,6 +191,7 @@ async function open() {
   host.once('ready-to-show', () => host.show())
   host.on('closed', () => {
     pool.close()
+    firstCheck.close()
     preview.close()
     watcher?.close()
     running?.abort()

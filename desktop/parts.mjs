@@ -28,7 +28,7 @@ export function prepareParts(p, parts, analysis, input) {
   const sources = sourceFiles(p).map((file) => {
     const text = readText(p.root, file)
     if (hash(text) !== p.scan.files[file].hash)
-      throw Error('분석 중 소스가 바뀌었어요. 자동 설정을 다시 시작하세요.')
+      throw Error('분석 중 소스가 바뀌었어요. 다시 시도하세요.')
     return { file, text: withoutKeys(text) }
   })
   const tables = policyTables(p, sources, analysis.views)

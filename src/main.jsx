@@ -62,6 +62,7 @@ import './app.css'
 import './pages.css'
 import './images.css'
 import './progress.css'
+import './discovery.css'
 import { about } from './about.mjs'
 import { keepFocus } from './focus.mjs'
 import './evidence.css'
@@ -179,23 +180,8 @@ function Group({ name, children, add, action }) {
   )
 }
 function Sidebar() {
-  const {
-    p,
-    f,
-    s,
-    modalOpen,
-    pick,
-    connect,
-    refresh,
-    busy,
-    total,
-    reviewDiscovery,
-    discoveryStale,
-    startSetup,
-    view,
-    report,
-    page,
-  } = useDesk()
+  const { p, f, s, modalOpen, pick, connect, refresh, busy, total, findFeatures, view, report, page } =
+    useDesk()
   const list = useRef()
   // The chosen condition stays in sight, wherever it was chosen, or else the chosen screen.
   // scrollIntoView() would also move the place where the next Tab starts. What stands above the
@@ -241,13 +227,14 @@ function Sidebar() {
             <Summary />
           </div>
           {!p.demo && <AgentStatus />}
-          {p.pendingSetup && !p.features.length && (
-            <button className="reviewNav" disabled={!!busy || p.offline} onClick={startSetup}>
-              <Sparkles size={15} />
-              AI 자동 설정 시작
-            </button>
+          {p.automation?.checking && (
+            <p className="autoChecking" role="status">
+              <Spin /> 동작 확인 중
+              {p.automation.checking.left.length > 0 &&
+                ' · 남은 기능 ' + p.automation.checking.left.length + '개'}
+            </p>
           )}
-          {p.automation && (
+          {p.automation && !p.automation.checking && (
             <button
               className="autoSummary"
               title={p.codeOnly ? '코드 요소 다시 수집하기' : '저장된 조작으로 다시 검증하기'}
@@ -262,19 +249,14 @@ function Sidebar() {
             </button>
           )}
           {!p.demo && (
-            <button className="reviewNav" onClick={reviewDiscovery} disabled={!!busy || p.offline}>
+            <button
+              className="reviewNav"
+              title="AI가 찾은 기능을 완료 조건 목록에 추가해요"
+              onClick={findFeatures}
+              disabled={!!busy || p.offline}
+            >
               <Sparkles size={15} />
               AI 기능 분석
-              {discoveryStale ? (
-                <small>다시 분석 필요</small>
-              ) : (
-                !!p.discovery?.items.length && (
-                  <>
-                    <small>제안</small>
-                    <b>{p.discovery.items.length}</b>
-                  </>
-                )
-              )}
             </button>
           )}
           <MismatchNav />
@@ -367,14 +349,8 @@ function initialMode(p) {
 // Each step reports many different messages, and a later one may not name its step.
 // Exploration is the only step identified by its own wording. The marker never moves back.
 const stageOf = (text) =>
-  text.includes('진척률')
-    ? 3
-    : text.includes('재실행')
-      ? 2
-      : /^(?:AI 자동 설정 중|실행 탐색|소스와 화면|코드에서 입력)/.test(text) || !text
-        ? 0
-        : 1
-function AutoStage({ name, text, job, notice }) {
+  /^(?:AI가 프로젝트를|실행 탐색|소스와 화면|코드에서 입력)/.test(text) || !text ? 0 : 1
+function AutoStage({ name, codeOnly, text, job, notice }) {
   const reached = useRef({ started: null, step: 0 })
   if (reached.current.started !== job.started) reached.current = { started: job.started, step: 0 }
   const step = (reached.current.step = Math.max(reached.current.step, stageOf(text)))
@@ -382,10 +358,10 @@ function AutoStage({ name, text, job, notice }) {
     <section className="autoStage overflow">
       {notice}
       <Sparkles size={28} />
-      <h2>{name} 자동 설정</h2>
+      <h2>{name} 살펴보는 중</h2>
       <p>{text}</p>
       <ol>
-        {['프로젝트 실행', '정책과 완료 조건 분석', '동작 재검증', '진척률 계산'].map((title, i) => (
+        {[codeOnly ? '코드 읽기' : '화면 열어 보기', '기능 찾기'].map((title, i) => (
           <li key={title} data-at={i === step ? 'now' : i < step ? 'past' : 'next'}>
             <b>{i + 1}</b>
             {title}
@@ -393,8 +369,12 @@ function AutoStage({ name, text, job, notice }) {
         ))}
       </ol>
       <Elapsed job={job} />
-      <StopButton>설정 중지</StopButton>
-      <small>원본 파일을 유지하며 격리된 환경에서 확인합니다. 다른 메뉴를 봐도 계속 진행돼요.</small>
+      <StopButton>분석 중지</StopButton>
+      <small>
+        끝나면 캔버스가 바로 열려요.{!codeOnly && ' 동작 확인은 그다음 뒤에서 이어져요.'}
+        <br />
+        원본 파일은 바꾸지 않아요. 다른 메뉴를 봐도 계속 진행돼요.
+      </small>
     </section>
   )
 }
@@ -416,6 +396,8 @@ function App() {
   // What was typed into the pages, which are taken down whenever another one opens.
   const [kept, keep] = useState({})
   const [halted, setHalted] = useState(false)
+  // What ended with the error on screen, so that it can be offered once more.
+  const [failedOp, setFailedOp] = useState('')
   const [selection, setSelection] = useState(null),
     [progress, report] = useState('')
   const [tool, setTool] = useState('pointer'),
@@ -526,16 +508,7 @@ function App() {
             setSelection(null)
           if (
             current.current !== r.p.id ||
-            [
-              'add',
-              'approve',
-              'link',
-              'screen',
-              'switch',
-              'connect',
-              'clone',
-              'resolveDiscovery',
-            ].includes(op)
+            ['add', 'approve', 'link', 'screen', 'switch', 'connect', 'clone'].includes(op)
           ) {
             setStudio(null)
             setTab('chat')
@@ -547,11 +520,14 @@ function App() {
           }
           current.current = r.p.id
           update(r)
+          if (r.found && op !== 'discover')
+            notify('AI가 찾아 둔 기능 ' + r.found + '개를 목록에 추가했어요.')
         }
         return r
       } catch (e) {
         // Ending a request on purpose reads as that, not as something that went wrong.
         setHalted(stopped.current && /중지|취소/.test(e.message))
+        setFailedOp(op)
         fail(e.message)
         return null
       } finally {
@@ -674,6 +650,14 @@ function App() {
       stopped = true
       clearInterval(timer)
     }
+  }, [p])
+  // The background check ends without a request of its own, so its end is told here.
+  const checked = useRef(null)
+  useEffect(() => {
+    const now = p?.automation?.checking ? p.id : null
+    if (checked.current && checked.current === p?.id && !now && p.automation)
+      notify('동작 확인을 마쳤어요 · 통과 ' + data.report.done + '개 · 전체 ' + data.report.total + '개')
+    checked.current = now
   }, [p])
   const refresh = async (capture) => {
     const r = await run('scan', { capture, manual: true }, '변경 사항 분석 중')
@@ -878,13 +862,15 @@ function App() {
     }
   }
   const connect = () => navigate('projects')
-  const analyzeProject = (force = false) =>
-    run('discover', { provider: active, force }, 'AI가 기능을 분석하는 중')
-  const reviewDiscovery = async () => {
+  const analyzeProject = () => run('discover', { provider: active }, 'AI가 기능을 분석하는 중')
+  // The first analysis fills the canvas. A later one adds what it finds to the same list.
+  const findFeatures = async () => {
     if (blocker.current) return
-    if (p.discovery && !(await run('scan', {}, '소스 확인 중'))) return
-    navigate('discovery')
-    if (!p.discovery) await analyzeProject()
+    if (!p.automation && !p.features.length) return startSetup()
+    navigate(null)
+    const r = await analyzeProject()
+    if (r)
+      notify(r.found ? '새 기능 ' + r.found + '개를 목록에 추가했어요.' : '새로 찾은 기능이 없어요.')
   }
   const startSetup = async (online = false) => {
     navigate(null)
@@ -892,7 +878,7 @@ function App() {
     const result = await run(
       'automate',
       { provider: active, online: online === true },
-      'AI 자동 설정 중',
+      'AI가 프로젝트를 살펴보는 중',
     )
     if (result?.p) {
       setMode(initialMode(result.p))
@@ -904,19 +890,19 @@ function App() {
         )
       }
       const count = openMismatches(result.p).length
+      setRight(true)
+      setTab('chat')
       notify(
-        '완료 조건 ' +
+        '기능 ' +
           result.report.total +
-          '개 설정 · 동작 ' +
-          result.report.done +
-          '개 통과' +
-          (count || result.p.comparison ? ' · 기획과 코드 불일치 ' + count + '건' : ''),
+          '개를 찾았어요. 동작은 뒤에서 확인하고 있어요.' +
+          (count ? ' · 기획과 코드 불일치 ' + count + '건' : ''),
       )
     }
   }
   const attach = async (remote, automatic, setup = 'auto', fresh = false, online = false) => {
     const codeOnly = automatic && setup === 'code'
-    const automate = codeOnly || (automatic && setup === 'auto')
+    const automate = !!automatic
     const r = await run(
       remote ? 'clone' : 'connect',
       { ...remote, automate, fresh, codeOnly },
@@ -939,12 +925,8 @@ function App() {
       return notify('프로젝트 기록에서 기획과 시안을 복원했어요. 검증은 다시 진행하세요.')
     }
     if (!automatic || r.p.demo || r.p.offline) return navigate(r.p.goal ? null : 'projectGoal')
-    if (automate) {
-      if (r.p.automation || r.p.features.length) return navigate(null)
-      return startSetup(!codeOnly && online)
-    }
-    navigate('discovery')
-    await analyzeProject()
+    if (r.p.automation || r.p.features.length) return navigate(null)
+    return startSetup(!codeOnly && online)
   }
   const analyzeAgain = async () => {
     const r = await run(
@@ -983,6 +965,15 @@ function App() {
       {busy ? <Spin /> : error ? <Outcome /> : <CircleCheck size={16} />}
       {error || (stopping && '중지하는 중') || progress || busy || tip}
       {!error && aiBusy && !settingUp && <Elapsed job={job} />}
+      {!error && job?.op === 'discover' && <StopButton className="">분석 중지</StopButton>}
+      {error &&
+        failedOp === 'automate' &&
+        p.pendingSetup &&
+        (auth.ready ? (
+          <button onClick={() => startSetup()}>다시 시도</button>
+        ) : (
+          <button onClick={() => navigate('settings')}>AI 연결 설정</button>
+        ))}
       {error && <button onClick={() => fail('')}>닫기</button>}
     </div>
   )
@@ -1002,8 +993,7 @@ function App() {
     navigate,
     attach,
     analyzeAgain,
-    startSetup,
-    reviewDiscovery,
+    findFeatures,
     analyzeProject,
     refreshAuth,
     studio,
@@ -1091,7 +1081,13 @@ function App() {
               </div>
             )}
             {settingUp ? (
-              <AutoStage name={p.name} text={progress || busy} job={job} notice={notice} />
+              <AutoStage
+                name={p.name}
+                codeOnly={p.codeOnly}
+                text={progress || busy}
+                job={job}
+                notice={notice}
+              />
             ) : view === 'board' ? (
               <Board />
             ) : (

@@ -106,7 +106,7 @@ desktop(
       await click(label)
       await check()
     }
-    await click('설정 중지')
+    await click('분석 중지')
     await page.locator('.autoStage').waitFor({ state: 'hidden' })
   },
 )

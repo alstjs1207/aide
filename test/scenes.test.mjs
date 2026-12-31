@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './fixtures.mjs'
 import { analyze, projectFrom, applyScan, safeName } from '../desktop/analyze.mjs'
-import { inventory, discoveryKey, decisions } from '../desktop/discovery.mjs'
+import { inventory, discoveryKey, found } from '../desktop/discovery.mjs'
 import { reportFor } from '../desktop/evidence.mjs'
 import { sourceEligible } from '../desktop/condition-rules.mjs'
 import { geometry } from '../desktop/layout.mjs'
@@ -91,7 +91,7 @@ test('scenes · literal DOM handlers for ids, aliases and named functions retain
   assert.doesNotMatch(JSON.stringify(request), /api_key/)
 })
 
-test('scenes · a single path has one AI route and geometry targets the active scene, explicit approval keeps its identity', async (t) => {
+test('scenes · a single path has one AI route and geometry targets the active scene, features go to its page', async (t) => {
   const { root, write } = fixture(t)
   write('index.html', '<title>Step one</title>')
   const p = projectFrom(root, await analyze(root))
@@ -112,15 +112,11 @@ test('scenes · a single path has one AI route and geometry targets the active s
     geometry(p).map((x) => x.width),
     [380],
   )
-  p.discovery = { id: 'batch', key, items: [{ id: 'q' }] }
-  const accept = (screen) =>
-    decisions(p, {
-      batch: 'batch',
-      rows: [
-        { id: 'q', title: 'go', condition: 'submit', check: 'click', route: '/', screen, accept: true },
-      ],
-    })
-  assert.equal(accept('scene')[0].screen.id, 'scene')
-  assert.equal(accept(undefined)[0].screen.id, home.id)
-  assert.throws(() => accept('deleted'), /화면/)
+  const q = { id: 'q', title: 'go', condition: 'submit', candidate: null, match: '', route: '/' }
+  p.discovery = { items: [q, { ...q, title: 'back', condition: 'return', route: '/gone' }] }
+  // A route belongs to the page itself, not to the state of it that is open.
+  assert.deepEqual(
+    found(p).map((x) => x.screen.id),
+    [home.id, home.id],
+  )
 })

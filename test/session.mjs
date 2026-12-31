@@ -77,6 +77,15 @@ export function desktop(
           await done()
         }
       }
+      // Runs only the analysis, for tests that need what it found and no checks after it.
+      const analyzeOnly = async (goal) => {
+        await connect(goal)
+        const p = await state()
+        const r = await ipc('discover', { project: p.id, provider: 'codex' })
+        assert.equal(r.error, undefined)
+        await page.reload()
+        await page.locator('.workspace').waitFor()
+      }
       const dimensions = (width, height) =>
         app.evaluate(
           ({ BrowserWindow }, size) => {
@@ -130,6 +139,7 @@ export function desktop(
         state,
         picker,
         connect,
+        analyzeOnly,
         dimensions,
         active,
         live,

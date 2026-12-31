@@ -93,6 +93,7 @@ desktop(
     await click('프로젝트 연결')
     await click('폴더 추가')
     await page.locator('.autoDiscover input').uncheck()
+    await page.locator('.connectMore summary').click()
     await page.getByLabel(/기존 기록은 원래 항목에 남기고/).check()
     await click('폴더 선택')
     await page.locator('.configPage.projectGoal').waitFor()
@@ -361,14 +362,13 @@ desktop(
 
 desktop(
   'forms · an address and a mismatch being written survive another page, and search reads the check',
-  async ({ page, picker, project, write, cli, state, ipc, click, button, dialog, text }) => {
+  async ({ page, analyzeOnly, write, cli, state, ipc, click, button, dialog, text }) => {
     write('README.md', '# 대여소\n\n한 사람은 최대 3권까지 빌릴 수 있습니다.\n')
     write('index.js', 'export function rent(books) {\n  return books.length <= 3\n}\n')
     cli.set({
       answer: { goal: '책을 빌린다.', reply: '확인했습니다.', mismatches: [], features: [] },
       compare: [{ text: '최대 3권', verdict: 'match', evidence: 'S1' }],
     })
-    await picker(project)
     await click('프로젝트 연결')
     const url = page.getByLabel('저장소 주소', { exact: true })
     await url.fill('https://example.invalid/team/shop.git')
@@ -379,11 +379,9 @@ desktop(
     if (!(await url.count())) await click('프로젝트 연결')
     assert.equal(await url.inputValue(), 'https://example.invalid/team/shop.git')
     assert.equal(await page.getByLabel(/브랜치/).inputValue(), 'feature/long')
-    await click('폴더 추가')
-    await page.getByLabel('분석 방식').selectOption('review')
-    await click('폴더 선택')
-    await page.locator('.reviewSummary, .discoveryLine, .reviewAlert').first().waitFor()
-    await click('작업 공간으로')
+    await page.keyboard.press('Escape')
+    await page.locator('.workspace').waitFor()
+    await analyzeOnly()
     await page.locator('.compareNav').click()
     await click('직접 추가')
     const form = page.getByRole('form', { name: '불일치 직접 추가' })
@@ -508,7 +506,7 @@ desktop(
     const off = rows.filter((x) => Math.abs(x.title) > 1 || Math.abs(x.bar) > 1)
     t.diagnostic(JSON.stringify(rows))
     assert.deepEqual(off, [])
-    await click('설정 중지')
+    await click('분석 중지')
     await page.locator('.autoStage').waitFor({ state: 'hidden' })
   },
 )

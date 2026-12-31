@@ -30,6 +30,7 @@ desktop(
     await picker(project)
     await click('프로젝트 연결')
     await click('폴더 추가')
+    await page.locator('.connectMore summary').click()
     await page.getByLabel('분석 방식').selectOption('code')
     await click('폴더 선택')
     const search = page.getByLabel('코드 요소 검색')

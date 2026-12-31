@@ -1,5 +1,4 @@
 import { desktop } from './session.mjs'
-import { localRepository } from './fixtures.mjs'
 import { auditImports } from './reference-audit.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -25,209 +24,135 @@ const answer = {
     feature('영수증 보기', ''),
   ],
 }
-const attach = async ({ page, click, picker, project }) => {
-  await picker(project)
-  await click('프로젝트 연결')
-  await click('폴더 추가')
-  assert.ok(await page.locator('.autoDiscover input').isChecked())
-  await page.getByLabel('분석 방식').selectOption('review')
-  await click('폴더 선택')
-  await page.locator('.configPage.discovery').waitFor()
-}
-const save = async ({ page, screenshot }, name, width = 1440, height = 900) => {
-  const target = process.env.AIDE_DISCOVERY
-  if (!target) return
-  fs.mkdirSync('.tmp/' + target, { recursive: true })
-  await page.mouse.move(5, 124)
-  await screenshot(target + '/' + name, width, height)
-}
 const seed = ({ write, cli }) => {
   write('index.js', 'export function payment(order) {\n  return {id: order.id, total: order.amount}\n}')
   cli.set({ answer })
 }
 desktop(
-  'discover · folder automatically analyzes, edits, selects evidence, defers, excludes, and counts only reviewed code',
+  'discover · one click puts every feature found into the list, without a page to review them on',
   async (ctx) => {
-    const { page, click, button, read, done, state, text, cli } = ctx
+    const { page, click, connect, read, state, text, cli } = ctx
     seed(ctx)
     const original = read('index.js')
-    await attach(ctx)
-    await text('.reviewList', '주문 금액 계산')
-    await text('.reviewSource pre', 'order.amount')
-    assert.equal(await page.locator('.reviewList button').count(), 4)
-    assert.equal((await state()).features.length, 0)
-    assert.ok(await button('선택 확정').isDisabled())
-    assert.ok(!cli.last().raw.includes(ctx.project))
-    await save(ctx, 'review')
-    const input = page.getByLabel('완료 조건', { exact: true })
-    await input.fill('주문 번호와 금액을 함께 표시한다.')
-    const code = page.locator('.reviewSource input')
-    await code.check()
-    await input.fill('주문 번호와 최종 결제 금액을 함께 표시한다.')
-    assert.ok(!(await code.isChecked()))
-    await code.check()
-    await page.locator('.reviewList button').nth(1).click()
-    await page.locator('.reviewCheck.adopt input').check()
-    await page.locator('.reviewList button').nth(2).click()
-    await text('.reviewSource', '코드 근거 미확인')
-    assert.equal(await code.count(), 0)
-    await click('제안 제외')
-    await click('제외 취소')
-    await click('제안 제외')
-    await text('.reviewFoot', '선택 2개 · 코드 연결 1개 · 제외 1개')
-    await page.locator('.reviewList button').first().click()
-    await save(ctx, 'selected')
-    await click('선택 확정')
-    await done()
+    await connect()
+    await ctx.ipc('add', {
+      project: (await state()).id,
+      screen: (await state()).selected,
+      title: '주문 금액 계산',
+      condition: '직접 적은 조건',
+      status: 'check',
+    })
+    await page.reload()
+    await page.locator('.workspace').waitFor()
+    const before = await state()
+    await click('AI 기능 분석')
+    await text('.toast', '새 기능 3개를 목록에 추가했어요')
+    assert.equal(await page.locator('.configPage').count(), 0)
     const p = await state()
-    assert.equal(p.features.length, 2)
-    assert.equal(p.features[0].condition, '주문 번호와 최종 결제 금액을 함께 표시한다.')
+    assert.deepEqual(
+      p.features.map((f) => f.title),
+      ['주문 금액 계산', '쿠폰 적용', '결제 취소', '영수증 보기'],
+    )
+    // What the user wrote stays, and gets the code it lacked.
+    assert.equal(p.features[0].condition, '직접 적은 조건')
     assert.equal(p.features[0].implementation.file, 'index.js')
-    assert.ok(!p.features[0].proof && !p.features[1].implementation)
-    assert.equal(p.discovery.items[0].title, '영수증 보기')
-    assert.deepEqual(await page.locator('.sfMeter b').allTextContents(), ['50%', '0%', '50%'])
-    await page.locator('.growthCard[data-project=true]').waitFor()
-    await save(ctx, 'approved')
-    await page.locator('.sfMeter.implemented').click()
-    await text('.ledgerRecord pre', 'order.amount')
-    await click('닫기', ctx.dialog)
-    await page.locator('.reviewNav').click()
-    await text('.reviewList', '영수증 보기')
-    await click('나중에 검토')
+    assert.equal(p.features[0].implementation.start, 1)
+    assert.ok(p.features.every((f) => !f.proof))
+    assert.equal(p.features[2].implementation, undefined)
+    assert.equal(p.goal, before.goal)
+    assert.ok(!cli.last().raw.includes(ctx.project))
+    for (const title of ['쿠폰 적용', '결제 취소', '영수증 보기']) await text('.sidebar', title)
+    await click('AI 기능 분석')
+    await text('.toast', '새로 찾은 기능이 없어요')
+    assert.equal((await state()).features.length, 4)
     assert.equal(read('index.js'), original)
   },
 )
+desktop('discover · stopping or a quota keeps the list, and the next try works', async (ctx) => {
+  const { page, click, cli, state, connect, text } = ctx
+  seed(ctx)
+  await connect()
+  await ctx.ipc('add', {
+    project: (await state()).id,
+    screen: (await state()).selected,
+    title: '배송 조회',
+    condition: '배송 상태가 보인다.',
+    status: 'check',
+  })
+  await page.reload()
+  await page.locator('.workspace').waitFor()
+  cli.set({ wait: true })
+  await click('AI 기능 분석')
+  await click('분석 중지', page.locator('.toast'))
+  await text('.toast', '중지했어요')
+  assert.equal((await state()).features.length, 1)
+  cli.set({ error: 'quota' })
+  await click('AI 기능 분석')
+  await text('.toast.bad', '한도')
+  assert.equal((await state()).features.length, 1)
+  cli.set({ answer })
+  await click('AI 기능 분석')
+  await text('.toast', '새 기능 4개')
+  assert.equal((await state()).features.length, 5)
+})
 desktop(
-  'discover · Git repository defaults to Claude after a switch, works in compact window, reconnect and restart reuse review',
+  'discover · proposals left by an earlier version join the list when the app opens',
   async (ctx) => {
-    const { app, click, cli, page, project, data, state, done, text, picker, dimensions } = ctx
+    const { app, connect, cli, data, state } = ctx
     seed(ctx)
-    const url = 'https://example.invalid/team/sample.git'
-    localRepository(project, url)
-    await click('설정')
-    await click('Claude 사용')
-    await page.locator('.providerCard.claude.selected').waitFor()
-    await click('작업 공간으로')
-    await dimensions(940, 658)
-    await picker(ctx.root)
-    await click('프로젝트 연결')
-    await page.locator('.destination button').click()
-    await page.getByLabel('저장소 주소', { exact: true }).fill(url)
-    await page.getByLabel('분석 방식').selectOption('review')
-    await click('저장소 연결')
-    await text('.reviewSummary', 'Claude')
-    assert.ok(cli.last().args.includes('--print'))
-    assert.equal(
-      await page.locator('.discovery').evaluate((el) => el.scrollWidth > el.clientWidth + 1),
-      false,
-    )
-    await save(ctx, 'compact', 940, 658)
-    const id = (await state()).discovery.id
-    await click('나중에 검토')
-    await done()
-    cli.set({ error: 'quota' })
-    await attach(ctx)
-    await text('.reviewList', '주문 금액 계산')
-    assert.equal((await state()).discovery.id, id)
-    assert.equal(await page.locator('.reviewAlert').count(), 0)
-    await click('나중에 검토')
+    await connect()
+    const { id } = await state()
     await app.close()
-    const reopened = await launch(data, { cli })
+    const find = (dir) =>
+      fs
+        .readdirSync(dir, { recursive: true })
+        .map((f) => path.join(dir, String(f)))
+        .filter((f) => path.basename(f) === id + '.json' && fs.statSync(f).isFile())
+    const [file] = find(path.join(data, 'workspace'))
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+    saved.discovery = {
+      id: 'old',
+      goal: '',
+      items: ['쿠폰 적용', '영수증 보기'].map((title) => ({
+        id: title,
+        title,
+        condition: title + ' 결과가 보인다.',
+        check: '눌러 본다.',
+        reason: '코드에 있다.',
+        route: '/',
+        match: '',
+        candidate: null,
+      })),
+    }
+    fs.writeFileSync(file, JSON.stringify(saved))
+    const re = await launch(data, { cli })
     try {
-      await reopened.page.locator('.reviewNav').click()
-      await reopened.page.locator('.reviewList').waitFor()
-      const current = await reopened.page.evaluate(() => window.aide.request('boot'))
-      assert.equal(current.p.discovery.id, id)
-      assert.equal(current.report.total, 0)
-      assert.deepEqual(reopened.errors, [])
+      await re.page.locator('.toast').filter({ hasText: '기능 2개를 목록에 추가' }).waitFor()
+      await re.page.locator('.sidebar').getByText('영수증 보기').first().waitFor()
+      const { p } = await re.page.evaluate(() => window.aide.request('boot'))
+      assert.equal(p.features.length, 2)
+      assert.deepEqual(p.discovery.items, [])
+      assert.deepEqual(re.errors, [])
     } finally {
-      await reopened.app.close()
+      await re.app.close()
     }
   },
 )
 desktop(
-  'discover · cancellation, quota retry, file edit during review and fresh approval',
+  'discover · without a connected AI the canvas says what is missing and leads to the settings',
   async (ctx) => {
-    const { page, click, cli, state, write, text, done } = ctx
+    const { page, picker, project, click, text, state } = ctx
     seed(ctx)
-    cli.set({ wait: true })
-    await attach(ctx)
-    await text('.reviewEmpty', '관련 파일')
-    await save(ctx, 'waiting')
-    await click('분석 중지')
-    await text('.reviewAlert', '중지')
-    cli.set({ error: 'quota' })
-    await click('AI로 다시 분석')
-    await text('.reviewAlert', '한도')
-    cli.set({ answer })
-    await click('AI로 다시 분석')
-    await text('.reviewSource pre', 'payment')
-    await page.locator('.reviewSource input').check()
-    write('index.js', 'export function payment(order) {return {id:order.id, total:order.amount+100}}')
-    await click('선택 확정')
-    await text('.reviewAlert', '바뀌었어요')
+    await picker(project)
+    await click('프로젝트 연결')
+    await click('폴더 추가')
+    await click('폴더 선택')
+    await text('.toast.bad', '연결')
     assert.equal((await state()).features.length, 0)
-    await save(ctx, 'stale')
-    await click('AI로 다시 분석')
-    await text('.reviewSource pre', 'amount+100')
-    await page.locator('.reviewSource input').check()
-    await click('선택 확정')
-    await done()
-    assert.equal((await state()).features.length, 1)
-  },
-)
-desktop(
-  'discover · logged out connection enables setup or manual entry without a fabricated result',
-  async (ctx) => {
-    seed(ctx)
-    ctx.cli.set({ loggedOut: true })
-    await attach(ctx)
-    await ctx.text('.reviewAlert', '연결')
-    assert.equal((await ctx.state()).discovery, undefined)
-    await ctx.click('이번 목표 직접 정하기')
-    await ctx.page.getByPlaceholder(/예\) 방문자/).fill('직접 정한 목표')
-    await ctx.click('목표 저장')
-    await ctx.done()
-    assert.equal((await ctx.state()).goal, '직접 정한 목표')
-    await ctx.page.locator('.reviewNav').click()
-    await ctx.click('AI 연결 설정', ctx.page.locator('.reviewAlert'))
-    await ctx.page.locator('.configPage.settings').waitFor()
+    await click('AI 연결 설정', page.locator('.toast'))
+    await page.locator('.configPage.settings').waitFor()
   },
   { loggedOut: true },
-)
-desktop(
-  'discover · existing match is preserved, explicit code confirmation after manual condition, no duplicate credit',
-  async (ctx) => {
-    const { page, cli, click, state, text, done } = ctx
-    seed(ctx)
-    await attach(ctx)
-    await page.locator('.adopt input').check()
-    await click('선택 확정')
-    await done()
-    const p = await state()
-    assert.equal(p.features.length, 1)
-    assert.equal(p.features[0].status, 'unknown')
-    cli.set({ answer: { ...answer, features: [feature('주문 확인', 'S1', { existing: 1 })] } })
-    await page.locator('.reviewNav').click()
-    await click('AI로 다시 분석')
-    await text('.existingCondition', '주문 금액 계산')
-    await page.locator('.reviewSource input').check()
-    await click('선택 확정')
-    await done()
-    const updated = await state()
-    assert.equal(updated.features.length, 1)
-    assert.equal(updated.features[0].id, p.features[0].id)
-    assert.equal(updated.goal, p.goal)
-    assert.deepEqual(await page.locator('.sfMeter b').allTextContents(), ['100%', '0%', '0%'])
-    await page.locator('.reviewNav').click()
-    await click('AI로 다시 분석')
-    await text('.existingCondition', '판정이 있어')
-    assert.equal(await page.locator('.reviewSource input').count(), 0)
-    await click('제안 제외')
-    await click('제외 확정')
-    await done()
-    assert.deepEqual((await state()).features, updated.features)
-  },
 )
 desktop(
   'architecture · connect original Aide sources, inspect all four recovered edges and follow to real code',

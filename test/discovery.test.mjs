@@ -5,14 +5,14 @@ import os from 'node:os'
 import path from 'node:path'
 import { fakeCodex, fixture } from './fixtures.mjs'
 import { analyze, projectFrom } from '../desktop/analyze.mjs'
-let cli, bin, Projects, inventory, discoveryKey
+let cli, bin, Projects, inventory
 before(async () => {
   bin = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sf-tests-')))
   cli = fakeCodex(bin)
   const { cliEnv } = await import('../desktop/providers.mjs')
   Object.assign(cliEnv, cli.env)
   ;({ Projects } = await import('../desktop/projects.mjs'))
-  ;({ inventory, discoveryKey } = await import('../desktop/discovery.mjs'))
+  ;({ inventory } = await import('../desktop/discovery.mjs'))
 })
 after(() => fs.rmSync(bin, { force: true, recursive: true }))
 const proposal = (name, ref = 'S1', existing = 0) => ({
@@ -35,12 +35,9 @@ async function init(t, provider = 'codex') {
   const p = (repo.p = projectFrom(root, await analyze(root)))
   const run = (op, a = {}, signal = new AbortController().signal) =>
     repo.request(op, { project: p.id, ...a }, signal)
-  const scan = (force = false) => run('discover', { provider, force })
-  const resolve = (rows, goal = p.discovery?.goal, batch = p.discovery?.id) =>
-    run('resolveDiscovery', { goal, batch, rows })
-  const choose = (q, code = false) => ({ ...q, accept: true, code, digest: q.candidate?.digest })
+  const scan = () => run('discover', { provider })
   cli.set({ answer: answer(proposal('저장'), proposal('취소', ''), proposal('목록', 'S1099')) })
-  return { repo, p, write, read, scan, run, resolve, choose, root }
+  return { repo, p, write, read, scan, run, root }
 }
 test('inventory · excerpts omit test, example, configuration, hidden and sensitive lines; Korean plans and scope are retained', async (t) => {
   const { p, write } = await init(t)
@@ -81,18 +78,25 @@ test('inventory · bounded input does not read the entire repository into the mo
 })
 for (const provider of ['codex', 'claude']) {
   test(
-    'discovery · ' + provider + ' separate read-only analysis, no auto-credit and cache reuse',
+    'discovery · ' + provider + ' reads in isolation, registers every feature and passes none of them',
     async (t) => {
-      const { p, scan, root, read } = await init(t, provider)
+      const { p, scan, root, read, repo } = await init(t, provider)
       const before = read('source/index.js')
       const x = await scan()
-      assert.equal(x.report.total, 0)
-      assert.equal(p.goal, '')
-      assert.deepEqual(p.proposals, [])
-      const { items, id } = p.discovery
-      assert.equal(items.length, 3)
-      assert.equal(items[0].candidate.file, 'index.js')
-      assert.ok(!items[1].candidate && !items[2].candidate)
+      assert.equal(x.found, 3)
+      assert.equal(p.goal, '주문 확인')
+      assert.deepEqual(
+        p.features.map((f) => f.title),
+        ['저장', '취소', '목록'],
+      )
+      // Code backs the first. The others wait for a check, and no test was run for any.
+      assert.deepEqual(
+        p.features.map((f) => f.implementation?.file),
+        ['index.js', undefined, undefined],
+      )
+      assert.ok(p.features.every((f) => !f.proof))
+      assert.deepEqual([x.report.implemented.count, x.report.verified.count, x.report.total], [1, 0, 3])
+      assert.deepEqual(p.discovery.items, [])
       const req = cli.last()
       assert.ok(req.raw.includes('save(order)'))
       assert.notEqual(req.cwd, root)
@@ -103,114 +107,105 @@ for (const provider of ['codex', 'claude']) {
           : req.args.includes('default_permissions="aide"'),
         provider === 'claude' ? '' : true,
       )
+      const { id } = p.discovery
       cli.set({ error: 'quota exceeded' })
-      await scan()
+      await assert.rejects(scan(), /한도/)
       assert.equal(p.discovery.id, id)
-      await assert.rejects(scan(true), /한도/)
-      assert.equal(p.discovery.id, id)
+      assert.equal(p.features.length, 3)
       assert.equal(read('source/index.js'), before)
+      const again = await new Projects(repo.folder, '', {}, () => {}).request('boot')
+      assert.deepEqual(again.report, x.report)
+      assert.equal(again.found, undefined)
     },
   )
 }
-test('discovery · checked, unchecked and dismissed results persist without claiming test passes', async (t) => {
-  const { p, scan, resolve, choose, repo } = await init(t)
+test('discovery · repeating the analysis adds nothing twice and keeps the place the user is at', async (t) => {
+  const { p, scan, run } = await init(t)
   await scan()
-  const [a, b, c] = p.discovery.items
-  const r = await resolve([
-    { ...choose(a, true), title: '주문 저장', condition: '결과를 반환한다.' },
-    choose(b),
-    { id: c.id, skip: true },
-  ])
-  assert.equal(r.confirmed, 2)
-  assert.equal(p.features.length, 2)
+  await run('select', { screen: p.selected, focus: p.features[1].id })
+  const { selected, focus } = p
+  const ids = p.features.map((f) => f.id)
+  cli.set({ answer: answer(proposal('저장'), proposal('저장 '), proposal('환불', '')) })
+  const x = await scan()
+  assert.equal(x.found, 1)
+  assert.deepEqual(p.features.map((f) => f.id).slice(0, 3), ids)
+  assert.equal(p.features[3].title, '환불')
+  assert.deepEqual([p.selected, p.focus], [selected, focus])
   assert.equal(p.goal, '주문 확인')
-  assert.equal(p.features[0].title, '주문 저장')
-  assert.ok(!p.features[0].proof)
-  assert.equal(p.features[0].implementation.file, 'index.js')
-  assert.deepEqual(
-    [r.report.implemented.value, r.report.verified.value, r.report.unknown.value],
-    [50, 0, 50],
-  )
-  assert.equal(p.discovery.items.length, 0)
-  const again = await new Projects(repo.folder, '', {}, () => {}).request('boot')
-  assert.deepEqual(again.report, r.report)
-  assert.equal(again.p.discovery.items.length, 0)
 })
-test('discovery · batch with malformed, duplicate, forged or mismatched selections leaves every selection uncommitted', async (t) => {
-  const { p, scan, resolve, choose } = await init(t)
-  await scan()
-  const [a, b] = p.discovery.items.map((q) => choose(q))
-  for (const bad of [
-    { ...b, accept: false },
-    { ...b, title: '' },
-    { ...b, title: a.title + '  ' },
-    { ...b, condition: a.condition },
-    { ...b, route: '//other.com' },
-    { ...b, code: true, digest: 'fake' },
-    { ...a, code: true, digest: 'fake' },
-    { id: 'ghost' },
-    a,
-    { ...b, match: 'other' },
-  ]) {
-    await assert.rejects(resolve([a, bad]))
-    assert.equal(p.features.length, 0)
-    assert.equal(p.goal, '')
+test('discovery · proposals an earlier version left for a review are registered once when the project opens', async (t) => {
+  const { p, repo, write, run } = await init(t)
+  await run('add', { title: '저장', condition: '기존 결정', screen: p.selected })
+  const digest = p.scan.files['index.js'].hash
+  const old = (title, extra) => ({
+    id: title,
+    title,
+    condition: title + '한다.',
+    check: '눌러 본다.',
+    reason: '코드에 있다.',
+    route: '/',
+    match: '',
+    candidate: null,
+    ...extra,
+  })
+  const code = (digest) => ({ file: 'index.js', start: 1, end: 3, digest, note: '저장 코드' })
+  p.discovery = {
+    id: 'old',
+    goal: '예전 목표',
+    items: [
+      old('저장', { match: p.features[0].id, candidate: code(digest) }),
+      old('취소', { candidate: code('0000') }),
+      old('환불', { route: '//elsewhere' }),
+    ],
   }
-  await assert.rejects(resolve([], ''))
-  await assert.rejects(resolve([a], ''))
-  await assert.rejects(resolve([{ ...a, code: true, digest: 'fake' }]), /확인/)
-  const batch = p.discovery.id
-  await scan(true)
-  await assert.rejects(resolve([a], '목표', batch), /바뀌/)
+  repo.persist()
+  write('source/other.js', 'export const other = 1')
+  const next = new Projects(repo.folder, '', {}, () => {})
+  const x = await next.request('boot')
+  assert.equal(x.found, 2)
+  assert.deepEqual(
+    x.p.features.map((f) => [f.title, f.implementation?.file]),
+    [
+      ['저장', 'index.js'],
+      ['취소', undefined],
+      ['환불', undefined],
+    ],
+  )
+  assert.equal(x.p.features[0].condition, '기존 결정')
+  assert.equal(x.p.goal, '예전 목표')
+  const again = await new Projects(repo.folder, '', {}, () => {}).request('boot')
+  assert.equal(again.found, undefined)
+  assert.equal(again.p.features.length, 3)
 })
-test('discovery · changed disk invalidates confirmation, reanalysis uses fresh lines, stale provider cannot run', async (t) => {
-  const { p, scan, resolve, choose, run, write } = await init(t)
-  await scan()
-  const q = choose(p.discovery.items[0], true)
-  write('source/index.js', 'export function save(order){return order.amount}')
-  await assert.rejects(resolve([q]), /바뀌/)
-  assert.equal(p.features.length, 0)
-  await assert.rejects(run('discover', { provider: 'claude' }), /AI/)
-  await scan()
-  assert.notEqual(p.discovery.items[0].candidate.digest, q.digest)
-  await resolve([choose(p.discovery.items[0], true)])
-  assert.equal(p.features.length, 1)
-})
-test('discovery · reconnect preserves a verified feature, custom size, goal and version, no duplicate credit', async (t) => {
-  const { p, run, scan, resolve, choose } = await init(t)
+test('discovery · a verified feature, custom size, goal and version survive another analysis', async (t) => {
+  const { p, run, scan } = await init(t)
   await run('goal', { name: '내 목표' })
   await run('add', { title: '저장', condition: '기존 결정', screen: p.selected, files: ['index.js'] })
   const f = p.features[0]
   await run('size', { id: f.id, version: f.version, size: 5 })
   await run('proof', { pass: true, note: '통과' })
   const saved = structuredClone(f)
-  await scan()
-  const q = p.discovery.items[0]
-  assert.equal(q.match, f.id)
-  await assert.rejects(resolve([choose(q, true)]), /기존 판정/)
-  await assert.rejects(resolve([{ ...choose(q), match: '' }]), /같은 이름/)
-  await resolve([{ id: q.id, skip: true }], '다른 목표')
-  assert.deepEqual(p.features, [saved])
+  assert.equal((await scan()).found, 2)
+  assert.deepEqual(p.features[0], saved)
+  assert.equal(p.features.length, 3)
   assert.equal(p.goal, '내 목표')
-  assert.equal(p.discovery.items.length, 2)
-  assert.equal(p.discovery.key, discoveryKey(p))
 })
-test('discovery · explicit existing match can fill an empty proof without editing the existing plan', async (t) => {
-  const { p, run, scan, resolve, choose } = await init(t)
+test('discovery · an existing condition only gets the code it lacks, and a changed file gives fresh lines', async (t) => {
+  const { p, run, scan, write } = await init(t)
   await run('add', { title: '주문 기록', condition: '주문 기록 확인', plan: '방침', screen: p.selected })
   cli.set({
     answer: answer(proposal('저장', 'S1', 1), proposal('다른 이름', 'S1', 1), proposal('저장')),
   })
-  await scan()
-  assert.equal(p.discovery.items.length, 1)
-  const q = p.discovery.items[0]
-  assert.equal(q.match, p.features[0].id)
-  const r = await resolve([choose(q, true)])
-  assert.equal(r.report.total, 1)
-  assert.equal(r.report.implemented.value, 100)
-  assert.equal(r.report.verified.value, 0)
-  assert.equal(p.features[0].title, '주문 기록')
-  assert.equal(p.features[0].plan, '방침')
+  write('source/index.js', 'export function save(order){return order.amount}')
+  const x = await scan()
+  assert.equal(x.found, 0)
+  assert.equal(x.report.total, 1)
+  assert.equal(x.report.implemented.value, 100)
+  assert.equal(x.report.verified.value, 0)
+  const [f] = p.features
+  assert.deepEqual([f.title, f.plan], ['주문 기록', '방침'])
+  assert.equal(f.implementation.digest, p.scan.files['index.js'].hash)
+  await assert.rejects(run('discover', { provider: 'claude' }), /AI/)
 })
 test('discovery · cancellation, no account, malformed response, empty project never record work', async (t) => {
   const { p, scan, run, root } = await init(t)
@@ -362,19 +357,20 @@ for (const provider of ['codex', 'claude']) {
       assert.deepEqual(followUp.snippets, [charge, cart])
       assert.deepEqual(followUp.docs, [])
       assert.equal(p.discovery.passes, 2)
-      assert.equal(p.discovery.items.length, 24)
-      const linked = p.discovery.items.filter((s) => s.analysisRound === 2)
-      assert.equal(linked.length, 2)
-      assert.equal(linked.find((s) => s.match === p.features[0].id).candidate.file, 'api/queue.ts')
-      assert.equal(linked.find((s) => s.title === '장바구니').candidate.file, 'src/panel.tsx')
-      assert.ok(!p.discovery.items.some((x) => x.title === '범위 밖 인용'))
-      assert.equal(x.report.total, 1)
-      assert.equal(x.report.implemented.count, 0)
-      assert.equal(p.features[0].implementation, undefined)
+      // One proposal of the 24 is the condition that was there before.
+      assert.equal(p.features.length, 24)
+      assert.equal(x.found, 23)
+      const named = (title) => p.features.filter((f) => f.title === title)
+      assert.equal(named('금액 확인 후 청구').length, 1)
+      assert.equal(p.features[0].condition, '확정 후 결제')
+      assert.equal(p.features[0].implementation.file, 'api/queue.ts')
+      assert.equal(named('장바구니')[0].implementation.file, 'src/panel.tsx')
+      assert.equal(named('범위 밖 인용').length, 0)
+      assert.equal(x.report.verified.count, 0)
     },
   )
 }
-test('discovery · a complete response avoids a second request and cache preserves reviewed decisions', async (t) => {
+test('discovery · a complete response avoids a second request', async (t) => {
   const { p, scan } = await shop(t)
   const entries = inventory(p).request.snippets.filter((s) => s.entry)
   cli.set({
@@ -383,10 +379,7 @@ test('discovery · a complete response avoids a second request and cache preserv
   })
   await scan()
   assert.equal(p.discovery.passes, 1)
-  const id = p.discovery.id
-  cli.set({ error: 'quota' })
-  await scan()
-  assert.equal(p.discovery.id, id)
+  assert.equal(p.features.length, entries.length)
 })
 test('discovery · failed second request keeps the initial result, never adds inferred credit', async (t) => {
   const { p, scan } = await shop(t)
@@ -395,10 +388,9 @@ test('discovery · failed second request keeps the initial result, never adds in
   assert.equal(p.discovery.passes, 2)
   assert.match(p.discovery.summary, /첫 분석/)
   assert.deepEqual(
-    p.discovery.items.map((q) => q.candidate),
-    [null],
+    p.features.map((f) => [f.title, f.implementation]),
+    [['장바구니', undefined]],
   )
-  assert.equal(p.features.length, 0)
 })
 test('discovery · cancelling a supplemental request cannot replace the last review', async (t) => {
   const { repo, p, scan, run } = await shop(t)
@@ -409,7 +401,7 @@ test('discovery · cancelling a supplemental request cannot replace the last rev
   repo.progress = (s) => {
     if (s.includes('빠진 화면')) setTimeout(() => ctl.abort(), 100)
   }
-  await assert.rejects(run('discover', { provider: 'codex', force: true }, ctl.signal), /중지/)
+  await assert.rejects(run('discover', { provider: 'codex' }, ctl.signal), /중지/)
   assert.deepEqual(p.discovery, last)
 })
 test('inventory · rechecks unchanged code on disk without disclosing old notes or reusing expired decisions', async (t) => {
@@ -437,7 +429,7 @@ test('inventory · rechecks unchanged code on disk without disclosing old notes 
   cli.set({ answer: answer(proposal('기록', '', 1)) })
   const checked = await scan()
   assert.equal(checked.report.implemented.count, 0)
-  assert.equal(p.discovery.items[0].candidate, null)
+  assert.equal(p.features.length, 1)
   write('source/index.js', 'export function save(order){ return order.amount }')
   p.scan = await analyze(root)
   assert.ok(!inventory(p).request.snippets.some((s) => s.related))

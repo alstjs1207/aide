@@ -50,7 +50,7 @@ desktop(
     const stop = page.locator('.autoStage button')
     const times = []
     for (const delay of [0, 300, 700, 1200, 2000, 2900, 4200, 6000]) {
-      if (times.length) await click('AI 자동 설정 시작')
+      if (times.length) await click('AI 기능 분석')
       await stop.waitFor()
       await page.waitForTimeout(delay)
       const from = Date.now()
@@ -66,7 +66,7 @@ desktop(
     }
     ctx.t.diagnostic('stop ' + times.join(', ') + ' ms')
     assert.ok(Math.max(...times) < 2000, times.join(', '))
-    assert.ok(await button('AI 자동 설정 시작').isVisible())
+    assert.ok(await button('AI 기능 분석').isVisible())
   },
 )
 

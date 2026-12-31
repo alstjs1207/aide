@@ -172,13 +172,10 @@ desktop('keyboard · the next thing to do is within 30 presses of Tab', async (c
       features: [],
     },
   })
-  await picker(project)
   await page.keyboard.press('Enter')
-  await click('폴더 추가')
-  await page.getByLabel('분석 방식').selectOption('review')
-  await click('폴더 선택')
-  await page.locator('.mismatchNotice').waitFor()
-  await click('작업 공간으로')
+  await page.locator('.configPage.projects').waitFor()
+  await page.keyboard.press('Escape')
+  await ctx.analyzeOnly()
   // Many conditions, so that the chosen one would be far down the list.
   const { state, ipc } = ctx
   const p = await state()

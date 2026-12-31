@@ -89,6 +89,39 @@ function Tally() {
     </>
   )
 }
+// What the analysis found, in the first words of the conversation. It follows the background check.
+function Found() {
+  const { p, report } = useDesk()
+  const { checking } = p.automation
+  const states = new Map(report.rows.map((r) => [r.id, r.state]))
+  const count = (test) => p.features.filter((f) => test(states.get(f.id), f)).length
+  const works = count((state) => state === 'verified')
+  const fails = count((state) => state === 'failed')
+  const missing = count(
+    (state, f) => state === 'missing' || (f.status === 'build' && state === 'unknown'),
+  )
+  const rest = report.total - works - fails - missing
+  return (
+    <div className="foundFeatures">
+      <Assistant>
+        <p>기능 {report.total}개를 찾아 왼쪽 목록에 넣었어요.</p>
+        {checking ? (
+          <p role="status">지금 동작을 확인하고 있어요. 기다리지 않고 바로 시작해도 돼요.</p>
+        ) : p.codeOnly ? (
+          <p>코드만 읽었어요. 동작은 아직 확인하지 않았어요.</p>
+        ) : (
+          <ul>
+            {!!works && <li>{works}개는 잘 동작해요.</li>}
+            {!!fails && <li>{fails}개는 기대와 다르게 동작해요.</li>}
+            {!!rest && <li>{rest}개는 직접 확인이 필요해요.</li>}
+            {!!missing && <li>{missing}개는 아직 만들지 않았어요.</li>}
+          </ul>
+        )}
+        <p>빠진 기능이 있으면 “비밀번호 찾기도 추가해 줘”처럼 말해 주세요.</p>
+      </Assistant>
+    </div>
+  )
+}
 function AutomaticResults() {
   const { p, report, modalOpen, pick, busy } = useDesk()
   const a = p.automation
@@ -108,9 +141,14 @@ function AutomaticResults() {
         {a.scenes
           ? '장면 ' + a.scenes + '개를 코드로 다시 그렸어요.'
           : '미리보기 주소를 연결하면 실행 화면을 확인할 수 있어요.'}{' '}
-        {a.tests > 0 &&
+        {a.checking &&
+          '동작을 확인하고 있어요' +
+            (a.checking.left.length ? ' · 남은 기능 ' + a.checking.left.length + '개.' : '.')}
+        {!a.checking &&
+          a.tests > 0 &&
           '자동 검증 ' + a.tests + '건 중 ' + a.passed + '건이 기대한 결과와 일치했습니다.'}
-        {report.unknown.count > 0 &&
+        {!a.checking &&
+          report.unknown.count > 0 &&
           ' 근거가 부족한 ' + report.unknown.count + '개는 확인 필요로 남겼습니다.'}
       </p>
       {a.audit?.units > 0 && (
@@ -577,7 +615,10 @@ function Conversation() {
           </Assistant>
         ) : (
           !history.length &&
-          !busy && (
+          !busy &&
+          (!f && p.automation && p.features.length > 0 ? (
+            <Found />
+          ) : (
             <div className="emptyThread">
               <span>무엇을 함께 만들까요?</span>
               {f ? (
@@ -589,7 +630,7 @@ function Conversation() {
                 <p>아직 주고받은 대화가 없어요. 아래 입력칸에 만들거나 고칠 내용을 적어 보세요.</p>
               )}
             </div>
-          )
+          ))
         )}
         <ChatHistory history={history} />
         {!busy && (proposal || related.length > 0) && (

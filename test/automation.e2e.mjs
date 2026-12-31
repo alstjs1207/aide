@@ -55,6 +55,7 @@ async function attach({ write, picker, cli, click, page, project }) {
   await click('프로젝트 연결')
   await click('폴더 추가')
   assert.equal(await page.getByLabel('분석 방식').inputValue(), 'auto')
+  assert.equal(await page.getByLabel('분석 방식').isVisible(), false)
   await click('폴더 선택')
   await page.locator('.autoSummary').waitFor({ timeout: 24000 })
 }
@@ -260,13 +261,13 @@ desktop(
     await click('폴더 추가')
     await click('폴더 선택')
     await page.locator('.autoStage').waitFor()
-    await click('설정 중지', page.locator('.autoStage'))
+    await click('분석 중지', page.locator('.autoStage'))
     // Stopped on purpose: it is said, and it does not look like a failure.
     await page.locator('.toast').filter({ hasText: '중지했어요' }).waitFor()
     assert.equal(await page.locator('.toast.bad').count(), 0)
     assert.equal((await state()).features.length, 0)
     cli.set({ answer })
-    await click('AI 자동 설정 시작')
+    await click('다시 시도')
     await page.locator('.autoSummary').waitFor({ timeout: 24000 })
     assert.equal((await state()).features.length, 2)
   },
@@ -303,6 +304,7 @@ desktop(
     assert.equal((await captures()).find((c) => c.state === 'review')?.text, '요약')
     await click('프로젝트 연결', page.locator('nav'))
     await click('폴더 추가')
+    await page.locator('.connectMore summary').click()
     const publicRead = page.getByLabel(/배포 사이트의 공개 목록/)
     assert.equal(await publicRead.isChecked(), false)
     await page.getByLabel(/기존 기록은 원래 항목에 남기고/).check()
@@ -394,5 +396,66 @@ document.querySelector('#open').href=${open}})</script></body></html>`
     // The app answers nothing else while it checks the changed page.
     for (let i = 0; i < 60 && (await saved())?.status !== 'verified'; i++) await page.waitForTimeout(250)
     assert.match((await saved()).proof.note, /새 탭에서 열기’ 링크는 같은 이미지/)
+  },
+)
+
+desktop(
+  'automation · the canvas opens before the checks, answers meanwhile and goes on with them after a restart',
+  async (ctx) => {
+    const { page, click, cli, write, picker, project, state, text, app, data } = ctx
+    const names = ['담기', '쿠폰', '주소', '배송', '취소', '후기', '찜', '알림']
+    const press = (name, i) =>
+      `document.getElementById("b${i}").onclick=()=>{document.body.dataset.state="s${i}";const out=document.querySelector("#out");out.hidden=false;out.textContent="${name} 완료"}`
+    write(
+      'index.html',
+      '<!DOCTYPE html><meta charset="utf-8"><body data-state="start"><h1>상점</h1>' +
+        names.map((name, i) => `<button id="b${i}">${name}</button>`).join('') +
+        '<p id="out" hidden></p><script>' +
+        names.map(press).join(';') +
+        '</script></body>',
+    )
+    const features = names.map((name, i) => ({
+      ...one,
+      title: name + ' 버튼',
+      condition: name + ' 버튼을 누르면 완료 안내가 보인다.',
+      screen: 'V1',
+      target: '#out',
+      trace: 'T' + (i + 2),
+      covers: [{ text: name + ' 버튼을 누르면 완료 안내가 보인다', assert: '1' }],
+    }))
+    cli.set({ answer: { ...answer, scenes: [{ ref: 'V1', title: '상점' }], features } })
+    await picker(project)
+    await click('프로젝트 연결')
+    await click('폴더 추가')
+    await click('폴더 선택')
+    const checking = page.locator('.autoChecking')
+    await checking.waitFor({ timeout: 40000 })
+    // Every feature is in the list, and nothing is to be chosen or confirmed first.
+    assert.equal(await page.locator('.autoStage').count(), 0)
+    assert.equal(await page.locator('.configPage').count(), 0)
+    assert.equal((await state()).features.length, names.length)
+    assert.ok((await page.locator('.sidebar .state.checking').count()) > 0)
+    await text('.foundFeatures', '기능 8개를 찾아')
+    await text('.foundFeatures', '바로 시작해도 돼요')
+    cli.set({ answer: { reply: '상점에서 주문하는 화면이에요.' } })
+    await page.getByLabel('메시지', { exact: true }).fill('이 화면은 뭐야?')
+    await click('전송')
+    await text('.talk .assistant', '상점에서 주문하는 화면이에요.')
+    const before = await state()
+    await app.close()
+    const re = await launch(data, { cli })
+    try {
+      await re.page.locator('.autoSummary').waitFor({ timeout: 40000 })
+      const { p, report } = await re.page.evaluate(() => window.aide.request('boot'))
+      assert.equal(p.id, before.id)
+      assert.equal(p.automation.checking, undefined)
+      assert.equal(p.automation.tests, p.automation.passed + p.automation.failed)
+      assert.ok(report.done >= 7, JSON.stringify(report.rows))
+      assert.equal(await re.page.locator('.state.checking').count(), 0)
+      await re.page.locator('.talk .assistant').filter({ hasText: '주문하는 화면' }).waitFor()
+      assert.deepEqual(re.errors, [])
+    } finally {
+      await re.app.close()
+    }
   },
 )

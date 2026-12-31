@@ -137,7 +137,6 @@ test('mismatch · planned side becomes an unimplemented condition and can be und
   assert.equal(p.discovery.items.length, 0)
   assert.equal(p.discovery.mismatches, undefined)
   const next = await decide('plan')
-  assert.equal(next.discoveryStale, false)
   assert.equal(next.report.rows[0].state, 'missing')
   assert.equal(p.features[0].condition, difference().condition)
   assert.match(p.features[0].plan, /README\.md 3행/)

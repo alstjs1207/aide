@@ -40,7 +40,8 @@ import {
   relinkTest,
   revision as projectRevision,
 } from './automation.mjs'
-import { discover, discoveryKey, decisions } from './discovery.mjs'
+import { discover, discoveryKey, found } from './discovery.mjs'
+import { startChecks } from './first-check.mjs'
 import { addMismatch, mergeMismatches, resolveMismatch, syncMismatches } from './mismatch.mjs'
 import { planLines } from './compare.mjs'
 import { demoProject, decide, installRetry, demoCheck } from './demo.mjs'
@@ -189,6 +190,33 @@ function activity(p, f, text, detail) {
   record(p, f, text, { note: detail })
   f.messages.push({ who: 'guide', text })
 }
+// Adds what an analysis found, and says how many features are new.
+function registerFound(p) {
+  if (!p.discovery?.items.length) return 0
+  const { selected, focus } = p
+  const rows = found(p)
+  if (!p.goal && rows.length) {
+    p.goal = trim(p.discovery.goal, maxText.goal) || p.name
+    record(p, null, '목표 설정 · ' + p.goal)
+  }
+  for (const { q, old, pin, screen } of rows) {
+    const target =
+      old ||
+      add(p, {
+        title: q.title,
+        condition: q.condition,
+        check: q.check,
+        screen: screen.id,
+        files: screen.file ? [screen.file] : [],
+        status: 'unknown',
+        plan: q.reason,
+      })
+    if (pin) recordImplementation(p, target, pin)
+  }
+  Object.assign(p, { selected, focus })
+  p.discovery.items = []
+  return rows.filter((x) => !x.old).length
+}
 export class Projects {
   constructor(folder, example, preview, progress, connections = { provider: 'codex' }) {
     this.folder = folder
@@ -238,7 +266,6 @@ export class Projects {
       example: verifiedExample(this.p),
       applied: this.changes.latest(this.p.id),
       ...this.review(this.p.focus),
-      discoveryStale: !!this.p.discovery && this.p.discovery.key !== discoveryKey(this.p),
     }
   }
   // The wording a proposal was made for, kept from the first time it is seen.
@@ -406,6 +433,7 @@ export class Projects {
   }
   async open(key, index = this.all) {
     const meta = key ? row(this.knownProjects, key) : null
+    let registered = 0
     if (!meta) this.p = await demoProject(this.folder, this.example, this.preview)
     else {
       const { value: p, recovered } = load(
@@ -432,11 +460,15 @@ export class Projects {
         await checkServer(p)
         await this.recoverCanvas(p)
       }
+      // Proposals an earlier version left for a review are part of the project now.
+      if (!p.offline) registered = registerFound(p)
       // The workspace opens with the last results. The first scan repeats what is out of date.
+      // A first check that was cut short goes on in the background instead.
       this.unchecked =
         !p.offline &&
         (changed > 0 ||
           (!!p.automation &&
+            !p.automation.checking &&
             !p.codeOnly &&
             (p.automation.revision !== projectRevision(p) || p.features.some((f) => f.recheck))) ||
           p.screens.some((s) => s.outdated && !s.error))
@@ -461,7 +493,7 @@ export class Projects {
     if (!this.p.offline) this.restoreChanges()
     this.observations.open(this.p)
     const reconnect = index.disconnected?.some((item) => item.id === key)
-    const result = this.persist(undefined, index)
+    const result = { ...this.persist(undefined, index), ...(registered && { found: registered }) }
     if (!reconnect) return result
     // The folder may have more records. The newest one is open, and the page lists the others.
     const others = result.disconnected.filter((item) => item.root === this.p.root).length
@@ -490,17 +522,20 @@ export class Projects {
     // A stopped server must not turn saved screens and results into failures.
     if (!(await checkServer(p, signal))) return changed
     if (p.automation) {
-      const checked = await recheck(p, this.preview, { progress: this.progress, signal }, force)
+      // The first check goes on in the background, with these files from the start if any changed.
+      const { checking } = p.automation
+      const checked =
+        !checking && (await recheck(p, this.preview, { progress: this.progress, signal }, force))
       if (p.agents && (checked || changed || p.agents.awaitScan)) {
         delete p.agents.awaitScan
         syncPlans(p)
         prepareQueue(p)
-        return changed || 1
+        if (!checking || !capture) return changed || 1
       }
       if (checked) return changed || 1
       if (!capture) return changed
     }
-    if (!p.demo && !p.automation) await prepareModules(p, projectRevision(p))
+    if (!p.demo && (!p.automation || p.automation.checking)) await prepareModules(p, projectRevision(p))
     if (capture) {
       const s = row(p.screens, p.selected)
       if (!s.scene && (s.kind === 'html' || p.origin)) {
@@ -975,14 +1010,12 @@ export class Projects {
           progress: this.progress,
           signal,
         })
-        const samples = work.codeOnly
-          ? null
-          : await this.observations.sample(work, this.preview, signal, this.progress)
-        if (!work.codeOnly) startQueue(work, a.provider)
+        if (!work.codeOnly) {
+          startQueue(work, a.provider)
+          startChecks(work)
+        }
         delete work.pendingSetup
-        // The project manifest must precede any observation sidecar on first connection.
         savePortable(work)
-        if (samples) this.observations.saveSamples(work, samples)
         this.p = work
         break
       }
@@ -992,7 +1025,6 @@ export class Projects {
         if (provider !== a.provider) throw Error('설정에서 사용할 AI를 확인하세요.')
         await this.refresh()
         const revision = discoveryKey(p)
-        if (!a.force && p.discovery?.key === revision && p.discovery.provider === provider) break
         const batch = await discover(p, { provider, progress: this.progress, signal })
         await this.refresh()
         if (signal.aborted) throw Error('요청을 중지했어요.')
@@ -1002,6 +1034,7 @@ export class Projects {
         p.comparison = comparison
         p.discovery = rest
         extra.mismatched = mismatches.length
+        extra.found = registerFound(p)
         break
       }
       case 'resolveMismatch': {
@@ -1009,54 +1042,14 @@ export class Projects {
         await this.refresh()
         if (signal.aborted) throw Error('요청을 중지했어요.')
         syncMismatches(p)
-        // A decision adds or edits one condition. Other pending proposals stay reviewable.
-        const fresh = p.discovery?.key === discoveryKey(p)
         const m = resolveMismatch(p, a, { add, select })
         if (m.feature) this.proposals.delete(m.feature)
-        if (fresh) p.discovery.key = discoveryKey(p)
         break
       }
       case 'addMismatch': {
         if (p.demo) throw Error('실제 프로젝트를 연결하세요.')
         await this.refresh()
         extra.mismatch = addMismatch(p, a, planLines(p)).id
-        break
-      }
-      case 'resolveDiscovery': {
-        if (p.demo) throw Error('실제 프로젝트를 연결하세요.')
-        await this.refresh()
-        const chosen = decisions(p, a)
-        if (signal.aborted) throw Error('요청을 중지했어요.')
-        const batch = p.discovery
-        const added = chosen.filter((v) => !v.skip)
-        if (added.length && !p.goal) {
-          const goal = trim(a.goal, maxText.goal)
-          if (!goal) throw Error('이번 목표를 입력하세요.')
-          p.goal = goal
-          record(p, null, '목표 설정 · ' + goal)
-        }
-        for (const item of added) {
-          const { q, old, screen, title, condition, check, pin } = item
-          const target =
-            old ||
-            add(p, {
-              title,
-              condition,
-              check,
-              screen: screen.id,
-              files: screen.file ? [screen.file] : [],
-              status: 'unknown',
-              plan: q.reason,
-            })
-          if (pin) {
-            recordImplementation(p, target, pin)
-            this.proposals.delete(target.id)
-          } else if (q.candidate) target.suggestion = q.candidate
-          select(p, target.screen, target.id)
-        }
-        batch.items = batch.items.filter((q) => !chosen.some((item) => item.q.id === q.id))
-        batch.key = discoveryKey(p)
-        extra.confirmed = added.length
         break
       }
       case 'goal':
@@ -1355,7 +1348,8 @@ export class Projects {
           // A result seen at another width is not one for this width.
           expireEvidence(p)
         }
-        if (p.automation && !p.codeOnly) await this.refresh(false, signal, true)
+        if (p.automation && !p.automation.checking && !p.codeOnly)
+          await this.refresh(false, signal, true)
         else {
           if (!(await checkServer(p, signal))) throw Error(unreachable(p.origin))
           await this.preview.capture(p, s, signal)

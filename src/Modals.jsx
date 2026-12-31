@@ -488,7 +488,7 @@ function SourceCoverage() {
   const share = source.share >= 1 ? 100 : Math.min(99, Math.floor(source.share * 100))
   return (
     <section className="sourceCoverage">
-      <h4>AI 자동 설정에서 읽은 소스</h4>
+      <h4>AI 분석에서 읽은 소스</h4>
       <p>
         소스 {source.files}개 파일의 {share}%
         {parts && ' · 프로젝트가 커서 ' + parts.count + '개 묶음으로 나눠 분석'}

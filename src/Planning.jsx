@@ -10,7 +10,7 @@ const decisionLabel = '기획에 결정을 저장했어요.'
 
 // An empty section says how something gets here and opens the place where that starts.
 function Empty({ section, children }) {
-  const { p, busy, navigate, modalOpen, reviewDiscovery, toChat, focusMessage } = useDesk()
+  const { p, busy, navigate, modalOpen, findFeatures, toChat, focusMessage } = useDesk()
   const locked = !!busy || p.offline
   const [hint, label, open, needsFolder] = {
     '서비스 기획': [
@@ -29,7 +29,7 @@ function Empty({ section, children }) {
     '운영 정책': [
       'AI 기능 분석이 코드에서 정책을 찾아요. .aide/policies 폴더에 Markdown 문서로 직접 등록할 수도 있어요.',
       'AI 기능 분석',
-      reviewDiscovery,
+      findFeatures,
       true,
     ],
     '의사결정 이력': [

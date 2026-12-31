@@ -41,7 +41,7 @@ import { unusedFiles } from './unused.mjs'
 import { comparePlan } from './compare.mjs'
 import { account, label } from './providers.mjs'
 import { infer } from './agent.mjs'
-import { sideBySide } from './lanes.mjs'
+import { lanes, sideBySide } from './lanes.mjs'
 import { ensureSpecs } from './specs.mjs'
 import {
   identity,
@@ -141,6 +141,7 @@ export function picture(meta, key) {
   return { nodes, w, h, title, state, at, shell, src: 'code-' + key }
 }
 function place(p, views, scenes) {
+  const version = revision(p)
   const byRef = new Map()
   for (const v of views) {
     const { ref, steps, base, meta } = v
@@ -165,7 +166,8 @@ function place(p, views, scenes) {
       base.url
     page.steps = steps
     page.auto = { base: base.id, state: meta.state }
-    page.pic = picture(meta, id())
+    // The same name the check gives this picture, so that an open canvas is not drawn again.
+    page.pic = picture(meta, hash(JSON.stringify([version, page.id, steps])))
     delete page.outdated
     delete page.error
     byRef.set(ref, page)
@@ -632,7 +634,7 @@ export function adopt(p, analysis, input, out, provider) {
   const policies = applyPolicies(p, pages, input, out.policies)
   if (!p.features.length && !openMismatches(p).length && !policies.count)
     throw Error('확인 가능한 완료 조건을 찾지 못했어요. 목표나 소스 파일을 확인해 주세요.')
-  p.goal = clean(out.goal, maxText.goal) || p.name
+  p.goal ||= clean(out.goal, maxText.goal) || p.name
   p.selected =
     p.features.find((f) => f.planSources && f.layout?.anchor)?.screen ||
     pages.values().next().value?.id ||
@@ -743,7 +745,41 @@ export function unitSummary(units) {
     mocked: units.filter((t) => t.mocked).length,
   }
 }
-export async function recheck(p, preview, { progress, signal }, force = false) {
+const partKey = (base, steps) => hash(JSON.stringify([base?.id, steps]))
+const extrasOf = (p) => p.features.filter((f) => f.supplement && f.supplement.stamp === stamp(f))
+// The features an automatic check decides.
+export const tested = (p) => {
+  const extras = extrasOf(p)
+  const jobs = new Set(jobsFor(p).flatMap((j) => j.features))
+  return p.features.filter((f) => jobs.has(f) || extras.includes(f))
+}
+// The first check of a new project in small parts, those that decide a feature first.
+export function checkParts(p, done = []) {
+  const extras = extrasOf(p)
+  const jobs = jobsFor(p)
+    .map((j) => ({
+      key: partKey(j.base, j.steps),
+      features: [
+        ...j.features,
+        ...extras.filter((f) => f.supplement.kind !== 'unit' && j.pages.some((s) => s.id === f.screen)),
+      ].map((f) => f.id),
+    }))
+    .sort((a, b) => !a.features.length - !b.features.length)
+  const placed = new Set(jobs.flatMap((j) => j.features))
+  // Tests run together in one process, and so do checks no screen was found for.
+  const others = extras.map((f) => f.id).filter((id) => !placed.has(id))
+  const left = jobs.filter((j) => !done.includes(j.key))
+  const parts = []
+  for (let i = 0; i < left.length; i += lanes) {
+    const some = left.slice(i, i + lanes)
+    parts.push({ keys: some.map((j) => j.key), features: some.flatMap((j) => j.features) })
+  }
+  if (others.length && !done.includes('extras')) parts.push({ keys: ['extras'], features: others })
+  return parts
+}
+const sameScene = (a, b) => JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 })
+// `part` limits a run to some checks. The project counts as checked once all parts are through.
+export async function recheck(p, preview, { progress, signal }, force = false, part) {
   if (!p.automation || p.offline) return false
   const version = revision(p)
   await prepareModules(p, version)
@@ -752,7 +788,7 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
     return false
   const full = force || !p.automation.revision || !!p.origin
   const all = jobsFor(p)
-  const extras = p.features.filter((f) => f.supplement && f.supplement.stamp === stamp(f))
+  const extras = extrasOf(p)
   const needsCheck = (f) => {
     if (full || f.recheck) return true
     if (f.pendingReason && f.retryScope === scopeOf(p, f).key) return false
@@ -760,13 +796,18 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
   }
   const supplemental = extras.filter(
     (f) =>
-      needsCheck(f) ||
-      (f.supplement.kind === 'unit' &&
-        (f.supplement.cases || [f.supplement]).some((u) => u.digest !== p.scan.files[u.file]?.hash)),
+      (!part || part.features.includes(f.id)) &&
+      (needsCheck(f) ||
+        (f.supplement.kind === 'unit' &&
+          (f.supplement.cases || [f.supplement]).some((u) => u.digest !== p.scan.files[u.file]?.hash))),
   )
   const jobs = []
   const untouched = []
   for (const j of all) {
+    if (part && !part.keys.includes(partKey(j.base, j.steps))) {
+      untouched.push(...j.features)
+      continue
+    }
     const features = j.features.filter(
       (f) => needsCheck(f) || (f.autoTest.dependencies && affected(p, f.autoTest.dependencies).length),
     )
@@ -885,7 +926,9 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
         continue
       }
       page.dependencies = j.meta.dependencies
-      page.pic = picture(j.meta, hash(JSON.stringify([version, page.id, j.steps])))
+      const pic = picture(j.meta, hash(JSON.stringify([version, page.id, j.steps])))
+      // The user may be looking at this scene, so the same picture is not replaced by its copy.
+      if (!part || !page.pic || !sameScene(page.pic, pic)) page.pic = pic
       delete page.error
       delete page.outdated
     }
@@ -969,21 +1012,23 @@ export async function recheck(p, preview, { progress, signal }, force = false) {
     if (f.pendingReason) f.retryScope = scopeOf(p, f).key
     else delete f.retryScope
   }
-  for (const f of p.features) delete f.recheck
+  if (!part) for (const f of p.features) delete f.recheck
   if (units.length) p.automation.audit = { ...p.automation.audit, ...unitSummary(units) }
+  const before = part ? p.automation : {}
   Object.assign(p.automation, {
-    revision: version,
-    at: Date.now(),
-    replayed: jobs.length,
+    ...(!part && { revision: version, at: Date.now() }),
+    replayed: (before.replayed || 0) + jobs.length,
     retained: untouched.length,
     passed,
     failed,
     tests: passed + failed,
     waiting,
-    unavailable: [...new Set(jobs.flatMap((j) => j.meta?.unavailable || []))].slice(0, 12),
+    unavailable: [
+      ...new Set([...(before.unavailable || []), ...jobs.flatMap((j) => j.meta?.unavailable || [])]),
+    ].slice(0, 12),
     scenes: p.screens.filter((s) => s.pic && !s.error).length,
   })
-  record(p, null, '자동 검증 · 통과 ' + passed + '개 · 실패 ' + failed + '개')
+  if (!part) record(p, null, '자동 검증 · 통과 ' + passed + '개 · 실패 ' + failed + '개')
   return true
 }
 
@@ -1040,9 +1085,9 @@ async function completeTour(p, input, analysis, out, options) {
 
 export async function automate(p, preview, { provider, progress, signal, online = false }) {
   if (p.demo || p.features.length || p.automation)
-    throw Error('완료 조건이 없는 새 프로젝트에서 자동 설정을 시작하세요.')
+    throw Error('이미 분석한 프로젝트예요. AI로 다시 분석해 새 기능을 찾으세요.')
   if (!provider || !(await account(provider)).ready)
-    throw Error('설정에서 AI를 연결한 뒤 자동 설정을 다시 시작하세요.')
+    throw Error('설정에서 AI를 연결한 뒤 다시 시도하세요.')
   const version = revision(p)
   ensureSpecs(p)
   if (!p.codeOnly) await prepareModules(p, version)
@@ -1144,7 +1189,7 @@ export async function automate(p, preview, { provider, progress, signal, online 
     }
     checkStop(signal)
     if (revision({ ...p, scan: await analyze(p.root) }) !== version)
-      throw Error('분석 중 소스가 바뀌었어요. 자동 설정을 다시 시작하세요.')
+      throw Error('분석 중 소스가 바뀌었어요. 다시 시도하세요.')
     const { ranges } = result.input
     const { share } = coverage(p, [...size.sizes.keys()], [...ranges.values()])
     adopt(p, analysis, result.input, result.out, provider)
@@ -1154,9 +1199,6 @@ export async function automate(p, preview, { provider, progress, signal, online 
       publicReads: checked.size,
       observations: input.request.extraChecks,
     }
-    if (!p.codeOnly && !(await recheck(p, preview, { signal, progress }, true)))
-      throw Error('검증 중 파일이 바뀌었어요. 자동 설정을 다시 시작하세요.')
-    progress('근거를 대조하고 진척률을 계산하고 있어요')
   } finally {
     ended.abort()
     await comparing.catch(() => {})

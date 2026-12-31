@@ -3,7 +3,7 @@ import { desktop } from './session.mjs'
 
 desktop(
   'mismatch · plan and code are compared, one side is chosen, undone and kept after reload',
-  async ({ page, click, button, picker, project, write, read, cli, state, text }) => {
+  async ({ page, click, button, analyzeOnly, write, read, cli, state, text }) => {
     const readme = '# 대여소\n\n한 사람은 최대 3권까지 빌릴 수 있습니다.\n'
     write('README.md', readme)
     write('index.js', 'export function rent(books) {\n  return books.length <= 3\n}\n')
@@ -26,14 +26,10 @@ desktop(
         features: [],
       },
     })
-    await picker(project)
-    await click('프로젝트 연결')
-    await click('폴더 추가')
-    await page.getByLabel('분석 방식').selectOption('review')
-    await click('폴더 선택')
-    await text('.mismatchNotice', '1건')
+    await analyzeOnly()
+    await text('.mismatchNav', '1')
     assert.equal((await state()).features.length, 0)
-    await click('기획과 코드 불일치 확인')
+    await page.locator('.mismatchNav').click()
     const card = page.locator('.mismatchCard')
     await card.getByText('한 사람은 최대 3권까지 빌릴 수 있습니다.', { exact: true }).waitFor()
     await card.locator('summary').click()
@@ -63,7 +59,7 @@ desktop(
 
 desktop(
   'comparison · no difference still shows what was compared, and a missed one can be added by hand',
-  async ({ page, click, button, picker, project, write, cli, state, text }) => {
+  async ({ page, click, button, analyzeOnly, write, cli, state, text }) => {
     write(
       'README.md',
       '# 대여소\n\n한 사람은 최대 3권까지 빌릴 수 있습니다.\n\n반납은 7일 안에 합니다.\n',
@@ -76,13 +72,7 @@ desktop(
         { text: '7일', verdict: 'missing', note: '반납 기한 코드가 없습니다.' },
       ],
     })
-    await picker(project)
-    await click('프로젝트 연결')
-    await click('폴더 추가')
-    await page.getByLabel('분석 방식').selectOption('review')
-    await click('폴더 선택')
-    await page.locator('.reviewSummary, .discoveryLine, .reviewAlert').first().waitFor()
-    await click('작업 공간으로')
+    await analyzeOnly()
     await page.locator('.compareNav').filter({ hasText: '0' }).click()
     const range = page.getByRole('region', { name: '비교한 범위' })
     await range

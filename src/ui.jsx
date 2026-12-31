@@ -78,10 +78,20 @@ export function StopButton({ children = '중지', icon: Icon, className = 'text'
     </button>
   )
 }
+// The first check of a new project still has to reach this feature.
+export const isChecking = (p, id, state) =>
+  ['unknown', 'implemented'].includes(state) && !!p.automation?.checking?.left.includes(id)
 // The state of a condition, by the same name in every list, tab and dialog.
 export function State({ id, mini = false }) {
-  const { rowsByID } = useDesk()
+  const { p, rowsByID } = useDesk()
   const state = rowsByID.get(id)?.state || 'unknown'
+  if (isChecking(p, id, state))
+    return (
+      <span title="동작을 확인하고 있어요" className={'state checking' + (mini ? ' mini' : '')}>
+        <Spin />
+        {!mini && '확인 중'}
+      </span>
+    )
   const title = verdicts[state]
   const Icon = verdictIcons[state]
   return (

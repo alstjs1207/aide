@@ -7,8 +7,8 @@ const provider = process.env.AIDE_LIVE_PROVIDER === 'claude' ? 'Claude' : 'Codex
 desktop(
   'discover · real ' +
     provider +
-    ' finds the coupon feature automatically and only a reviewed excerpt gets credit',
-  async ({ click, write, read, page, picker, project, state, done, text, screenshot }) => {
+    ' finds the coupon feature, registers it with its code and claims no test',
+  async ({ click, write, read, page, connect, state, text, screenshot }) => {
     if (provider === 'Claude') {
       await click('설정')
       await click('Claude 사용')
@@ -21,58 +21,31 @@ desktop(
       '기획.md',
       '작은 상점에서 쿠폰을 적용한다. 결제할 금액에 3,000원 할인을 적용하며 최저 금액은 0원이다.',
     )
-    await picker(project)
-    await click('프로젝트 연결')
-    await click('폴더 추가')
-    await page.getByLabel('분석 방식').selectOption('review')
-    await click('폴더 선택')
-    const review = page.locator('.reviewList')
-    await review
-      .or(page.locator('.reviewAlert'))
-      .or(page.locator('.reviewEmpty .primary'))
-      .first()
-      .waitFor({ timeout: 255000 })
-    if (!(await review.count())) throw Error(await page.locator('.configPage').innerText())
+    await connect()
+    await click('AI 기능 분석')
+    const ended = page.locator('.toast').filter({ hasText: /목록에 추가했어요|기능이 없어요/ })
+    await ended.or(page.locator('.toast.bad')).first().waitFor({ timeout: 255000 })
+    if (await page.locator('.toast.bad').count()) throw Error(await page.locator('.toast').innerText())
     const { discovery, features } = await state()
-    assert.equal(features.length, 0)
     assert.equal(discovery.name, provider)
-    const n = discovery.items.findIndex(
-      (q) =>
-        q.candidate?.file === 'price.js' && /쿠폰|할인|금액|결제|coupon/i.test(q.title + q.condition),
+    const found = features.find(
+      (f) =>
+        f.implementation?.file === 'price.js' &&
+        /쿠폰|할인|금액|결제|coupon/i.test(f.title + f.condition),
     )
-    assert.ok(n >= 0, JSON.stringify(discovery.items))
-    await review.locator('button').nth(n).click()
-    await text('.reviewSource pre', 'total - 3000')
-    const save = async (name) => {
-      const dir = process.env.AIDE_DISCOVERY
-      if (dir) {
-        fs.mkdirSync('.tmp/' + dir, { recursive: true })
-        await page.mouse.move(6, 100)
-        await screenshot(dir + '/' + provider.toLowerCase() + '-' + name, 1440, 900)
-      }
-    }
-    await save('discovery')
-    const code = page.locator('.reviewSource input')
-    await code.check()
-    await save('choice')
-    assert.equal((await state()).features.length, 0)
-    await click('선택 확정')
-    await done()
-    await page.locator('.growthCard[data-project=true]').waitFor()
-    assert.equal((await state()).features.length, 1)
-    assert.deepEqual(await page.locator('.sfMeter b').allTextContents(), ['100%', '0%', '0%'])
+    assert.ok(found, JSON.stringify(features))
+    // Reading the code is no test of it.
+    assert.ok(features.every((f) => !f.proof))
     assert.equal(read('price.js'), source)
     await page.locator('.sfMeter.implemented').click()
     await text('.excerpt pre', 'total - 3000')
-    await save('credit')
-    console.log(
-      'confirmed',
-      provider,
-      discovery.items[n].title,
-      'price.js',
-      discovery.items[n].candidate.start,
-      discovery.items[n].candidate.end,
-    )
+    const dir = process.env.AIDE_DISCOVERY
+    if (dir) {
+      fs.mkdirSync('.tmp/' + dir, { recursive: true })
+      await screenshot(dir + '/' + provider.toLowerCase() + '-found', 1440, 900)
+    }
+    const { start, end } = found.implementation
+    console.log('registered', provider, found.title, 'price.js', start, end)
   },
   { liveCanvas: true, timeout: 280000 },
 )

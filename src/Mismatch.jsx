@@ -304,7 +304,7 @@ export function Mismatches() {
   const [{ open: adding }, setOpen, shut] = useKept('mismatch/' + p.id, { open: null })
   const setAdding = (next) => (next ? setOpen({ open: next }) : shut())
   const analyze = async () => {
-    const result = await analyzeProject(true)
+    const result = await analyzeProject()
     if (result)
       notify(
         openMismatches(result.p).length

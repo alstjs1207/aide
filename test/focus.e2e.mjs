@@ -17,7 +17,7 @@ const lines = [
 desktop(
   'keyboard · focus stays visible on the canvas and goes on after a choice, a closed dialog and an applied change',
   async (ctx) => {
-    const { page, click, button, picker, project, write, cli, state, ipc, dimensions, read } = ctx
+    const { page, click, button, analyzeOnly, write, cli, state, ipc, dimensions, read } = ctx
     await dimensions(1440, 900)
     write('README.md', '# 대여소\n\n' + lines.join('\n\n') + '\n')
     write(
@@ -43,13 +43,9 @@ desktop(
         features: [],
       },
     })
-    await picker(project)
-    await click('프로젝트 연결')
-    await click('폴더 추가')
-    await page.getByLabel('분석 방식').selectOption('review')
-    await click('폴더 선택')
-    await page.locator('.mismatchNotice').waitFor()
-    await click('기획과 코드 불일치 확인')
+    await analyzeOnly()
+    await page.locator('.mismatchNav').click()
+    await page.locator('.mismatchCard').first().waitFor()
     const focused = () => page.evaluate(active)
     const settle = async (name) => {
       await page.waitForFunction(
