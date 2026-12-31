@@ -344,7 +344,8 @@ function initialMode(p) {
     )
   )
     return 'goal'
-  return p.automation && p.screens.length > 1 ? 'flow' : 'goal'
+  const explored = p.automation || p.screens.some((s) => s.scene && s.auto)
+  return explored && p.screens.length > 1 ? 'flow' : 'goal'
 }
 // Each step reports many different messages, and a later one may not name its step.
 // Exploration is the only step identified by its own wording. The marker never moves back.
@@ -869,8 +870,15 @@ function App() {
     if (!p.automation && !p.features.length) return startSetup()
     navigate(null)
     const r = await analyzeProject()
-    if (r)
-      notify(r.found ? '새 기능 ' + r.found + '개를 목록에 추가했어요.' : '새로 찾은 기능이 없어요.')
+    if (!r) return
+    if (r.scenes) {
+      setView('board')
+      setMode('flow')
+    }
+    const added = [r.found && '기능 ' + r.found + '개', r.scenes && '화면 ' + r.scenes + '개']
+      .filter(Boolean)
+      .join('와 ')
+    notify(added ? '새 ' + added + '를 목록에 추가했어요.' : '새로 찾은 기능이 없어요.')
   }
   const startSetup = async (online = false) => {
     navigate(null)

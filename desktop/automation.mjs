@@ -140,6 +140,16 @@ export function picture(meta, key) {
   const { nodes, w, h, title, state, at, shell } = meta
   return { nodes, w, h, title, state, at, shell, src: 'code-' + key }
 }
+const pageFor = (base) => ({
+  id: id(),
+  url: base.url,
+  file: base.file,
+  kind: base.kind,
+  portrait: base.portrait,
+  w: base.w,
+  h: base.h,
+  scene: true,
+})
 function place(p, views, scenes) {
   const version = revision(p)
   const byRef = new Map()
@@ -147,16 +157,7 @@ function place(p, views, scenes) {
     const { ref, steps, base, meta } = v
     let page = base
     if (steps.length) {
-      page = {
-        id: id(),
-        url: base.url,
-        file: base.file,
-        kind: base.kind,
-        portrait: base.portrait,
-        w: base.w,
-        h: base.h,
-        scene: true,
-      }
+      page = pageFor(base)
       p.screens.push(page)
     }
     page.title =
@@ -183,6 +184,50 @@ function discoveredRoutes(analysis, pages) {
     if (!from || !to || !source || !destination || !t.steps?.length) return []
     return [{ from: from.id, to: to.id, source, destination, step: t.steps.at(-1) }]
   })
+}
+// A project that had features before its first automatic setup was only ever read. Its screens are
+// opened on a copy, so that a stopped or failed analysis leaves the project as it was.
+export async function findScenes(p, preview, options) {
+  if (p.codeOnly || p.automation || p.offline || p.originDown || !preview.probe) return null
+  return explore(structuredClone(p), preview, { ...options, wide: !!projectSize(p).parts })
+}
+// Adds the scenes the project does not have yet. Names, pictures and scenes the user saved stay.
+export function addScenes(p, analysis) {
+  const pages = new Map()
+  let added = 0
+  for (const {
+    ref,
+    base: { id: at },
+    steps,
+    meta,
+  } of analysis?.views || []) {
+    const base = p.screens.find((s) => s.id === at)
+    if (!base) continue
+    const seen = identity(meta)
+    const path = JSON.stringify(steps)
+    const scenes = p.screens.filter((s) => s.scene && s.url === base.url)
+    let page = steps.length ? scenes.find((s) => JSON.stringify(s.steps) === path) : base
+    // The same view reached another way is there already.
+    if (!page && scenes.some((s) => s.pic && identity(s.pic) === seen)) continue
+    if (!page) {
+      page = pageFor(base)
+      page.title =
+        clean(steps.map((x) => x.label).join(' › '), maxText.sceneTitle) || meta.state || base.title
+      p.screens.push(page)
+      added++
+    }
+    page.steps = steps
+    page.auto = { base: base.id, state: meta.state }
+    if (!page.pic || page.outdated || page.error) {
+      page.pic = picture(meta, id())
+      page.dependencies = meta.dependencies
+      delete page.outdated
+      delete page.error
+    }
+    pages.set(ref, page)
+  }
+  if (pages.size) p.localRoutes = discoveredRoutes(analysis, pages).map((r) => ({ ...r, current: true }))
+  return added
 }
 // Never replay instructions from the repository. Match titles only to screens
 // reached by this run of the local explorer, with no imported verification credit.

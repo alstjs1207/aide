@@ -39,3 +39,4 @@
 - **1.26.0** — [시작 화면](../features/aide-brand.md#시작-화면-애니메이션)에서 에이드가 좌우로 뛰고 중앙에서 쉰다. [대화창](../features/aide-brand.md#대화창-작업-애니메이션)에서는 AI 작업 단계에 따라 민트 액체가 0%에서 차오르고 응답 후 다시 비워진다.
 - **1.27.0 · 1.27.1** — 품질 평가 5회차에서 찾은 문제와 실제 AI 측정, 반복 검수에서 재현한 결함을 고쳤다. [개선](../verification/quality-5-fixes.md) · [검수 반복](../verification/quality-5-rounds.md)
 - **1.28.0** — 프로젝트를 연결하면 기능을 찾는 대로 캔버스를 열고 동작은 뒤에서 확인한다. 제안을 골라 확정하는 화면은 없앴다. [검증](../verification/first-canvas.md) 화면을 실행하지 않고도 코드 요소에 기획과 정책을 연결한다. [검증](../verification/code-elements.md)
+- **1.28.1** — 기능이 이미 있는 프로젝트를 다시 분석해도 화면을 열어 보고 화면 흐름을 채운다. [검증](../verification/first-canvas.md)

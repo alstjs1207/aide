@@ -2,7 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './fixtures.mjs'
 import { analyze, projectFrom } from '../desktop/analyze.mjs'
-import { adopt, recheck, revision, verifiedExample } from '../desktop/automation.mjs'
+import {
+  addScenes,
+  adopt,
+  findScenes,
+  recheck,
+  revision,
+  verifiedExample,
+} from '../desktop/automation.mjs'
 import { inventory } from '../desktop/discovery.mjs'
 import { differences, meets, observations, explore } from '../desktop/explore.mjs'
 import { Surfaces } from '../desktop/render.mjs'
@@ -256,4 +263,44 @@ test('automation · explicit UI survives document and AI budgets, with exact ori
   )
   assert.equal(p.features.length, 2)
   assert.equal(reportFor(p).implemented.count, 0)
+})
+
+test('automation · a project that was only read gets its screens once, beside what the user saved', async (t) => {
+  const { p } = await sample(t)
+  const [home] = p.screens
+  const meta = (state) => ({ ...snapshot(state.length), state, title: 'Counter' })
+  const click = (label) => ({ type: 'click', key: '#' + label, label })
+  const preview = {
+    probe: async (_, s, steps) => ({
+      ...meta(steps.at(-1)?.label || 'home'),
+      controls: steps.length ? [] : ['지도', '목록', '설정'].map((l) => ({ ...click(l), group: l })),
+    }),
+  }
+  const options = { progress() {} }
+  home.title = '내가 정한 이름'
+  // The user saved one of these views by hand.
+  p.screens.push({ id: 'mine', url: home.url, scene: true, title: '저장한 목록', pic: meta('목록') })
+  const before = structuredClone(p)
+  const analysis = await findScenes(p, preview, options)
+  // Nothing changes until the whole analysis succeeded.
+  assert.deepEqual(p, before)
+  assert.equal(addScenes(p, analysis), 2)
+  assert.deepEqual(p.screens.map((s) => s.title).sort(), [
+    '내가 정한 이름',
+    '설정',
+    '저장한 목록',
+    '지도',
+  ])
+  assert.ok(p.screens.every((s) => s.pic))
+  assert.deepEqual(p.screens[1], before.screens[1])
+  assert.equal(p.localRoutes.filter((r) => r.from === home.id && r.to !== home.id).length, 2)
+  const ids = p.screens.map((s) => s.id)
+  assert.equal(addScenes(p, await findScenes(p, preview, options)), 0)
+  assert.deepEqual(
+    p.screens.map((s) => s.id),
+    ids,
+  )
+  assert.equal(await findScenes({ ...p, codeOnly: true }, preview, options), null)
+  assert.equal(await findScenes({ ...p, automation: {} }, preview, options), null)
+  assert.equal(addScenes(p, null), 0)
 })

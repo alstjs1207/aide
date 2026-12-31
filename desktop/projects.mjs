@@ -33,6 +33,8 @@ import { startQueue, manageQueue, prepareQueue } from './orchestrator.mjs'
 import {
   automate,
   rediscoverScenes,
+  addScenes,
+  findScenes,
   syncPlans,
   recheck,
   verifiedExample,
@@ -1025,7 +1027,9 @@ export class Projects {
         if (provider !== a.provider) throw Error('설정에서 사용할 AI를 확인하세요.')
         await this.refresh()
         const revision = discoveryKey(p)
-        const batch = await discover(p, { provider, progress: this.progress, signal })
+        const options = { progress: this.progress, signal }
+        const scenes = await findScenes(p, this.preview, options)
+        const batch = await discover(p, { provider, ...options })
         await this.refresh()
         if (signal.aborted) throw Error('요청을 중지했어요.')
         if (discoveryKey(p) !== revision) throw Error('분석 중 파일이 바뀌었어요. 다시 분석하세요.')
@@ -1035,6 +1039,7 @@ export class Projects {
         p.discovery = rest
         extra.mismatched = mismatches.length
         extra.found = registerFound(p)
+        extra.scenes = addScenes(p, scenes)
         break
       }
       case 'resolveMismatch': {

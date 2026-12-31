@@ -68,6 +68,62 @@ desktop(
     assert.equal(read('index.js'), original)
   },
 )
+desktop(
+  'discover · a project with features but no scenes gets its screen flow from the same button',
+  async (ctx) => {
+    const { app, page, write, cli, connect, click, state, ipc, text, data } = ctx
+    write(
+      'index.html',
+      '<!DOCTYPE html><meta charset="utf-8"><title>대여소</title><body data-state="home"><h1>대여소</h1><button id="map" class="m">지도 보기</button><button id="list" class="l">목록 보기</button><p id="out" hidden></p><script>for(const id of ["map","list"])document.getElementById(id).onclick=()=>{document.body.dataset.state=id;const out=document.querySelector("#out");out.hidden=false;out.textContent=id}</script></body>',
+    )
+    cli.set({ answer: { ...answer, features: [feature('지도 보기', 'S1')] } })
+    await connect()
+    const { id, selected } = await state()
+    await ipc('add', {
+      project: id,
+      screen: selected,
+      title: '기존 기능',
+      condition: '그대로 둔다.',
+      status: 'check',
+    })
+    await page.reload()
+    await page.locator('.workspace').waitFor()
+    assert.equal((await state()).screens.length, 1)
+    // A quota ends the analysis after the screens were opened, and leaves the project as it was.
+    cli.set({ error: 'quota' })
+    await click('AI 기능 분석')
+    await text('.toast.bad', '한도')
+    assert.equal((await state()).screens.length, 1)
+    cli.set({ answer: { ...answer, features: [feature('지도 보기', 'S1')] } })
+    await click('AI 기능 분석')
+    await text('.toast', '새 기능 1개와 화면')
+    const p = await state()
+    const titles = p.screens.map((s) => s.title)
+    assert.ok(titles.includes('지도 보기') && titles.includes('목록 보기'), titles.join())
+    assert.deepEqual(
+      p.features.map((f) => f.title),
+      ['기존 기능', '지도 보기'],
+    )
+    assert.equal(p.selected, selected)
+    const drawn = (win) =>
+      win.waitForFunction(
+        (n) => document.querySelectorAll('.flowShot .codeSurface[data-ready=true]').length === n,
+        p.screens.length,
+      )
+    await drawn(page)
+    await click('AI 기능 분석')
+    await text('.toast', '새로 찾은 기능이 없어요')
+    assert.equal((await state()).screens.length, p.screens.length)
+    await app.close()
+    const re = await launch(data, { cli })
+    try {
+      await drawn(re.page)
+      assert.deepEqual(re.errors, [])
+    } finally {
+      await re.app.close()
+    }
+  },
+)
 desktop('discover · stopping or a quota keeps the list, and the next try works', async (ctx) => {
   const { page, click, cli, state, connect, text } = ctx
   seed(ctx)
