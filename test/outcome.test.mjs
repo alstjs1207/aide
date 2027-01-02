@@ -4,7 +4,8 @@ import { fixture } from './fixtures.mjs'
 import { analyze, projectFrom } from '../desktop/analyze.mjs'
 import { buildModule } from '../desktop/compiler.mjs'
 import { asset } from '../desktop/render.mjs'
-import { boxesOf, differences, outcomeOf } from '../desktop/outcome.mjs'
+import { boxesOf, differences, outcomeOf, unseenNote } from '../desktop/outcome.mjs'
+import { Projects } from '../desktop/projects.mjs'
 import { besides, nearFor, replaceGuesses } from '../desktop/layout.mjs'
 import { screenMade } from '../desktop/progress.mjs'
 
@@ -179,4 +180,52 @@ test('outcome · a result behind a press is shown in that state, and a broken on
     outcomeOf({ ...p, origin: 'http://localhost:1' }, f, changes, { preview }),
     /적용한 뒤/,
   )
+})
+
+test('proposal · it stays open wherever the user looks, until other work starts there', () => {
+  const said = (order) => [{ who: 'user', text: '요청', order }]
+  const a = { id: 'a', screen: 's', status: 'build', messages: said(5) }
+  const b = { id: 'b', screen: 's', status: 'build', messages: said(3) }
+  const s = { id: 's', messages: said(2) }
+  const service = {
+    p: { features: [a, b], screens: [s], selected: 's' },
+    proposals: new Map([['a', []]]),
+  }
+  const open = (focus) => Projects.prototype.openProposal.call(service, focus)
+  assert.deepEqual([open('a'), open('b'), open(null)], ['a', 'a', 'a'])
+  // A question about the page is no other work, and neither is one about a finished condition.
+  s.messages = said(7)
+  b.messages = said(8)
+  assert.equal(open(null), 'a')
+  assert.equal(open('b'), undefined)
+  b.status = 'verified'
+  assert.equal(open('b'), 'a')
+  s.chatDraft = { id: 'd' }
+  assert.equal(open(null), undefined)
+  // The message being answered has no order yet.
+  s.messages = [...said(4), { who: 'user', text: '취소해줘' }]
+  assert.equal(open(null), 'a')
+  service.proposals.clear()
+  assert.equal(open('a'), undefined)
+})
+
+test('outcome · a change the canvas cannot show is named with what was tried and what is missing', async (t) => {
+  const { root, write } = fixture(t)
+  write('index.html', '<button id="model">Claude</button>')
+  const p = projectFrom(root, await analyze(root))
+  const page = p.screens[0]
+  page.pic = pic
+  const f = { id: 'f', screen: page.id, layout: { near: { side: 'on', ...pic.nodes[0] } } }
+  const changes = [{ file: 'index.html', before: '', after: '<!-- server only -->' }]
+  const same = { probe: async () => ({ ...pic, unavailable: ['/api/models'] }) }
+  const made = await outcomeOf(p, f, changes, { preview: same, applied: true })
+  assert.deepEqual(
+    [made.boxes, made.tried, made.missing, made.compared],
+    [[], ['Claude'], ['/api/models'], true],
+  )
+  assert.match(unseenNote(made), /‘Claude’까지 눌러.*\/api\/models 응답을 받지 못해/)
+  assert.match(unseenNote({}), /처음 연 상태만.*계정 연결 없이/)
+  // Without the page from before there is nothing to compare, so nothing may be claimed.
+  const half = { probe: async ({ draft }) => (draft ? Promise.reject(Error('x')) : pic) }
+  assert.equal((await outcomeOf(p, f, changes, { preview: half, applied: true })).compared, false)
 })

@@ -211,7 +211,7 @@ desktop(
     await page.locator('.providerCard.claude.selected').waitFor()
     await click('작업 공간으로')
     await done()
-    assert.equal(await button('변경안 검토 · 파일 1개').count(), 0)
+    assert.equal((await ipc('scan', { project: p.id })).diffKey, null)
     assert.match((await ipc('apply', { project: p.id, diffKey: pending.diffKey })).error, /변경안/)
     assert.equal(read('index.html'), '<button>Save</button>')
   },
@@ -291,12 +291,14 @@ desktop(
     await pick('Claude')
     await text('.chatServices [aria-pressed=true]', 'Claude')
     await pick(/모델 선택$/)
-    await pick('Sonnet')
-    await text('.modelTrigger', 'Sonnet')
+    for (const name of ['Sonnet 5.6', 'Opus 5.6', 'Haiku 5.5', 'Fable 5.2'])
+      assert.equal(await bar.getByRole('button', { name, exact: true }).count(), 1)
+    await pick('Sonnet 5.6')
+    await text('.modelTrigger', 'Sonnet 5.6')
     assert.equal(await input.inputValue(), '어떤 화면인가요?')
     await click('전송')
     await text('.talk .assistant', 'Claude 답변입니다.')
-    verifyArg('sonnet')
+    verifyArg('claude-sonnet-5-6')
     await pick('Codex')
     await text('.chatServices [aria-pressed=true]', 'Codex')
     await pick(/모델 선택$/)
@@ -315,10 +317,10 @@ desktop(
     verifyArg('gpt-test')
     assert.deepEqual(
       (await state()).screens[0].messages.filter((m) => m.who === 'ai').map((m) => m.model),
-      ['sonnet', 'gpt-test'],
+      ['claude-sonnet-5-6', 'gpt-test'],
     )
     await pick('Claude')
-    await text('.modelTrigger', 'Sonnet')
+    await text('.modelTrigger', 'Sonnet 5.6')
     await pick(/모델 선택$/)
     await pick('모델 ID 직접 입력')
     const custom = page.getByLabel('모델 ID', { exact: true })

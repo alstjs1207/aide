@@ -59,7 +59,7 @@ export const pos = ([x, y, w, h]) => ({
   width: w * 100 + '%',
   height: h * 100 + '%',
 })
-export const normalized = (node, pic) => node.box.map((v, i) => v / (i % 2 ? pic.h : pic.w))
+export { placeOf as normalized } from '../desktop/targets.mjs'
 export { builtInExample as demoBase } from '../desktop/condition-rules.mjs'
 // The request is taken at once, even when the work behind it needs a moment to end.
 export function StopButton({ children = '중지', icon: Icon, className = 'text', label }) {

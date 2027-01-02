@@ -1,4 +1,5 @@
 import { patterns } from './limits.mjs'
+import { hashOf } from './hash-routes.mjs'
 const local = 'sf-local://project'
 export function originOf(input) {
   if (!input?.trim()) return ''
@@ -24,7 +25,7 @@ export function target(p, s) {
   if (!p.origin && s.kind === 'html') {
     const nested = patterns.experiment.exec(s.file)
     if (nested && s.url === '/' + nested[1] + '/') return local + s.url
-    return local + '/' + s.file.split('/').map(encodeURIComponent).join('/')
+    return local + '/' + s.file.split('/').map(encodeURIComponent).join('/') + hashOf(s.url)
   }
   if (!p.origin) throw Error('로컬 서버를 실행한 뒤 미리보기 주소를 연결하세요.')
   const url = new URL(s.url, p.origin)

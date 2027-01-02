@@ -1,6 +1,6 @@
-import { inPage } from './limits.mjs'
+import { inPage, pageLimits } from './limits.mjs'
 import { scanCollections, validSlot } from './collections.mjs'
-import { visibleParts, visibleTargets, viewportBox } from './targets.mjs'
+import { heightOf, visibleParts, visibleTargets, viewportBox } from './targets.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { experimentEntry, mountFor } from './static-paths.mjs'
@@ -227,14 +227,65 @@ function reserve(slots) {
 }
 // Inserting a tile can move every subsequent item and scroll previously unseen
 // controls into view. Track the same DOM elements across both layouts.
-function reserveCollection(slot, scan, targets, bounds) {
-  const before = new Map(targets(bounds).map(({ el, box }) => [el, box]))
+function reserveCollection(slot, scan, targets, bounds, bottom, most) {
+  const before = new Map(targets(bounds, bottom, most).map(({ el, box }) => [el, box]))
+  const page = document.documentElement
+  const [start, height] = [scrollY, page.scrollHeight]
   const collection = scan(slot)
   if (!collection) return null
+  // A page drawn as a whole is not scrolled to the place. It is as much longer as the new item.
+  const whole = bottom > innerHeight
+  if (whole) {
+    collection[1] += (scrollY - start) / innerHeight
+    scrollTo({ top: start, left: scrollX, behavior: 'instant' })
+    bottom += page.scrollHeight - height
+  }
   return {
     collection,
-    targets: targets(bounds).map(({ el, ...target }) => ({ ...target, before: before.get(el) })),
+    ...(whole && { full: bottom }),
+    targets: targets((el) => bounds(el, bottom), bottom, most).map(({ el, ...target }) => ({
+      ...target,
+      before: before.get(el),
+    })),
   }
+}
+// The canvas draws a long page one view at a time, in a window of its real size. A taller window
+// would stretch everything that is as high as the window. Only the canvas asks for this.
+function scrollViews() {
+  const start = scrollY
+  let pinned
+  addEventListener('message', async (e) => {
+    if (e.source !== parent || e.data?.kind !== 'aide-scroll') return
+    if (!pinned) {
+      pinned = true
+      // A bar that lies over the page would be drawn too. One that takes up room keeps it.
+      const page = document.documentElement
+      if (page.clientWidth === innerWidth) page.style.setProperty('scrollbar-width', 'none', 'important')
+      else page.style.setProperty('scrollbar-color', 'transparent transparent', 'important')
+      for (const el of document.querySelectorAll('body *')) {
+        const { position } = getComputedStyle(el)
+        // What stays in view belongs to the first one. A backdrop of the whole page stays.
+        if (position === 'fixed') {
+          const r = el.getBoundingClientRect()
+          const backdrop = r.width >= innerWidth - 1 && r.height >= innerHeight - 1
+          if (!backdrop) el.style.setProperty('opacity', '0', 'important')
+        } else if (position === 'sticky') {
+          el.style.setProperty('position', 'relative', 'important')
+          el.style.setProperty('inset', 'auto', 'important')
+        }
+      }
+    }
+    scrollTo({ top: start + e.data.top, left: scrollX, behavior: 'instant' })
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    await wait(60)
+    // A picture can be loaded and still not be ready to paint.
+    const shown = [...document.images].filter((el) => {
+      const r = el.getBoundingClientRect()
+      return r.width > 0 && r.bottom > 0 && r.top < innerHeight
+    })
+    await Promise.race([Promise.allSettled(shown.map((el) => el.decode())), wait(1500)])
+    parent.postMessage({ kind: 'aide-scrolled', top: scrollY - start }, '*')
+  })
 }
 function instrument(html, s) {
   const script = recipeCode(s.steps || [], {
@@ -247,11 +298,18 @@ function instrument(html, s) {
     '<script>(()=>{const freeze=(' +
     String(installClock) +
     ')();' +
+    'const bottom=Math.max(innerHeight,' +
+    (s.pic?.full || 0) +
+    '),bounds=(el,end=bottom)=>(' +
+    inPage(viewportBox) +
+    ')(el,end);' +
     'const signal=(ok,geometry)=>{let parts=[];try{if(ok)parts=(' +
     inPage(visibleParts) +
-    ')(' +
-    inPage(viewportBox) +
-    ')}catch{}freeze();parent.postMessage({kind:"aide-render",ok,geometry:{...geometry,parts}},"*")};' +
+    ')(bounds,' +
+    (s.pic?.full ? pageLimits.listed : pageLimits.targets) +
+    ')}catch{}freeze();if(ok)(' +
+    String(scrollViews) +
+    ')();parent.postMessage({kind:"aide-render",ok,geometry:{...geometry,parts}},"*")};' +
     'addEventListener("load",async()=>{try{await ' +
     script +
     ';await new Promise(r=>setTimeout(r,90));signal(true,' +
@@ -264,8 +322,8 @@ function instrument(html, s) {
         inPage(scanCollections) +
         ',' +
         inPage(visibleTargets) +
-        ',' +
-        inPage(viewportBox) +
+        ',bounds,bottom,' +
+        (s.pic?.full ? pageLimits.listed : pageLimits.targets) +
         ')'
       : s.slots?.length
         ? '(' + String(reserve) + ')(' + JSON.stringify(s.slots) + ')'
@@ -279,13 +337,13 @@ const csp =
   "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'"
 export class Surfaces {
   entries = new Map()
-  issue(p, s, slots, collection, draft) {
+  issue(p, s, slots, collection, draft, tall) {
     if (!p || p.offline || !s?.pic) throw Error('실행 화면을 확인하세요.')
     if (s.scene && !Array.isArray(s.steps)) throw Error('이전 장면은 실행에서 다시 저장해 주세요.')
     if (collection && !validSlot(collection)) throw Error('목록 위치를 확인하세요.')
     const u = new URL(target(p, s))
     const key = id()
-    const url = 'sf-render://' + key + u.pathname + u.search
+    const url = 'sf-render://' + key + u.pathname + u.search + u.hash
     this.entries.set(key, {
       url,
       project: p.id,
@@ -308,7 +366,12 @@ export class Surfaces {
             })
           : [],
         steps: s.steps,
-        pic: { state: s.pic.state, w: s.pic.w, h: s.pic.h },
+        pic: {
+          state: s.pic.state,
+          w: s.pic.w,
+          h: s.pic.h,
+          full: tall && heightOf(s.pic) > 1 ? Math.min(s.pic.full, pageLimits.tall) : 0,
+        },
       },
     })
     return { url }

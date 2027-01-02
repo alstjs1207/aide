@@ -1,4 +1,5 @@
 import { maxText } from './limits.mjs'
+import { elementsOf } from './targets.mjs'
 import path from 'node:path'
 import fs from 'node:fs'
 import { hash, id, sourcePath, record } from './analyze.mjs'
@@ -146,7 +147,7 @@ export async function applyImage(repo, s, args) {
   }
   const observed =
     change && !s.error && !s.outdated
-      ? s.pic?.nodes?.findIndex(
+      ? elementsOf(s.pic).findIndex(
           (n) => n.tag === 'img' && n.imagePath?.endsWith(path.posix.basename(asset)),
         )
       : -1

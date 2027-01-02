@@ -701,8 +701,8 @@ test('edit limits protect project files from ambiguous, empty or oversized chang
   const one = { file: 'a.js', find: 'aaa', replace: 'ok' }
   for (const list of [
     [],
-    Array(31).fill(one),
-    Array.from({ length: 11 }, (_, i) => ({ file: i + '.js', find: '', replace: 'ok' })),
+    Array(201).fill(one),
+    Array.from({ length: 25 }, (_, i) => ({ file: i + '.js', find: '', replace: 'ok' })),
     [{ ...one, replace: 'aaa' }],
     [{ ...one, replace: '   ' }],
     [{ ...one, replace: 'abc\0' }],

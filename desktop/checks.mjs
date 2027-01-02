@@ -14,7 +14,8 @@ const require = createRequire(import.meta.url)
 const nodeRunner = /['"]node:test['"]/
 const otherRunner = /['"](?:vitest|@jest\/globals)['"]|\bexpect\s*\(/
 const privateFile = /(?:^|[./_-])(?:secret|credentials?|config|tokens?|passwords?|private)(?:[./_-]|$)/i
-const safe = (s) => !secret.test(s) && !/[\r\n@]/.test(s)
+const named = /(?:api[_-]?key|secret|token|password|credential)\s*[=:]/i
+const safe = (s) => !secret.test(s) && !named.test(s) && !/[\r\n@]/.test(s)
 const paths = ['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node']
 
 // Only top-level, named, literal tests with assertions. The runner must report
@@ -47,33 +48,29 @@ export function testCases(p, file) {
     for (const { expression: call } of body) {
       if (call?.type !== 'CallExpression') continue
       const [title, fn] = call.arguments
-      // Other runners group tests. Their full name joins the groups.
-      if (!native && call.callee.name === 'describe' && prefix.length < 5) {
-        if (title?.type === 'StringLiteral' && functions.includes(fn?.type) && fn.body.body)
-          visit(fn.body.body, [...prefix, title.value])
+      // Runners group tests. Their full name joins the groups.
+      if (['describe', 'suite'].includes(call.callee.name) && prefix.length < 5) {
+        if (fixed(title) && functions.includes(fn?.type) && fn.body.body)
+          visit(fn.body.body, [...prefix, fixed(title)])
       } else if (['test', 'it'].includes(call.callee.name)) calls.push([call, prefix])
     }
   }
   visit(scriptTree(file, text).body, [])
   for (const [call, prefix] of calls) {
-    const [title, fn] = call.arguments
-    if (
-      title?.type !== 'StringLiteral' ||
-      !safe(title.value) ||
-      title.value.length > 155 ||
-      !functions.includes(fn?.type)
-    )
-      continue
-    const name = [...prefix, title.value].join(' > ')
+    const title = fixed(call.arguments[0])
+    // A test can take its options between the name and the function.
+    const fn = call.arguments.slice(1).find((x) => functions.includes(x.type))
+    if (!title || !safe(title) || title.length > 155 || !fn) continue
+    const name = [...prefix, title].join(' > ')
     if (name.length > maxText.testName || !prefix.every(safe)) continue
-    const asserts = text
-      .slice(fn.start, fn.end)
-      .split('\n')
+    const asserts = statementsOf(fn.body)
+      .map((n) => text.slice(n.start, n.end).replace(/\s+/g, ' ').trim())
       .filter(
         (l) =>
-          (native ? /^\s*assert[.(]/ : /^\s*(?:await\s+)?expect\(/).test(l) && l.length < 125 && safe(l),
+          (native ? /^(?:await )?assert[.(]/ : /^(?:await )?expect\(/).test(l) &&
+          l.length < 400 &&
+          safe(l),
       )
-      .map((l) => l.trim())
     if (!asserts.length) continue
     // Retain the ordered operation names and numeric parameters, not arbitrary
     // argument strings, test bodies, runtime output or browser data.
@@ -111,13 +108,34 @@ export function testCases(p, file) {
   return tests.filter((t) => tests.filter((x) => x.name === t.name).length === 1)
 }
 
+// A name written out in full, with quotes or as a template without values.
+const fixed = (node) =>
+  node?.type === 'StringLiteral'
+    ? node.value
+    : node?.type === 'TemplateLiteral' && !node.expressions.length
+      ? node.quasis[0].value.cooked
+      : ''
+// Every statement of a test, also one inside a loop, but none of a function declared in it.
+function statementsOf(body) {
+  const found = []
+  const walk = (n) => {
+    if (!n?.type || /Function/.test(n.type)) return
+    if (n.type === 'ExpressionStatement') return found.push(n)
+    for (const v of Object.values(n))
+      if (Array.isArray(v)) v.forEach(walk)
+      else if (v?.type) walk(v)
+  }
+  walk(body)
+  return found
+}
+
 export function tapStatus(stdout, name) {
   if (!/^1\.\.\d+$/m.test(stdout) || !/^# tests \d+$/m.test(stdout)) return 'unavailable'
   const matches = stdout
     .split('\n')
-    .map((line) => /^(not ok|ok) \d+ - (.+)$/.exec(line))
-    .filter((m) => m && m[2] === name)
-  return matches.length !== 1 ? 'unavailable' : matches[0][1] === 'ok' ? 'pass' : 'fail'
+    .map((line) => /^(\s*)(not ok|ok) \d+ - (.+)$/.exec(line))
+    .filter((m) => m && m[3] === (m[1] ? name.split(' > ').at(-1) : name))
+  return matches.length !== 1 ? 'unavailable' : matches[0][2] === 'ok' ? 'pass' : 'fail'
 }
 
 // Only files of the scanned project go into a bundle. Packages, settings and anything that

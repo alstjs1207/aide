@@ -1,3 +1,4 @@
+import { hashOf } from './hash-routes.mjs'
 import { maxText } from './limits.mjs'
 import { summarize } from './progress.mjs'
 
@@ -65,7 +66,9 @@ export function transitions(p, report) {
     if (r.current && a && b && usable(a) && usable(b) && !pairs.has(edgeKey(a.id, b.id)))
       connect(a, b, 'run', r.step.label)
   }
-  const files = new Map(p.screens.filter((s) => s.file && !s.scene).map((s) => [s.file, s]))
+  const files = new Map(
+    p.screens.filter((s) => s.file && !s.scene && !hashOf(s.url)).map((s) => [s.file, s]),
+  )
   for (const [a, b] of p.scan.edges) {
     if (/\.html?$/i.test(a) && /\.html?$/i.test(b))
       connect(files.get(a), files.get(b), 'source', 'HTML 참조')

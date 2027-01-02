@@ -187,6 +187,31 @@ export class ChangeBook {
     data.applied = data.applied.filter((e) => e.id !== entry.id)
     this.write(key)
   }
+  // A correction the app made by itself belongs to the change it corrects, so one undo takes both
+  // back. A file somebody edited in between keeps the two apart.
+  join(key) {
+    const data = this.open(key)
+    const [last, first] = data.applied
+    if (!first) return
+    const at = new Map(first.changes.map((c) => [c.file, c]))
+    const follows = ({ file, before }) => !at.has(file) || at.get(file).after === before
+    if (!last.changes.every(follows)) return
+    for (const c of last.changes)
+      at.set(c.file, at.has(c.file) ? { ...at.get(c.file), after: c.after } : c)
+    first.changes = [...at.values()]
+    first.folders = [...new Set([...(first.folders || []), ...(last.folders || [])])].sort(
+      (a, b) => b.length - a.length,
+    )
+    first.states.push(
+      ...last.states.filter(
+        (s) =>
+          !first.states.some((x) => x.feature === s.feature) &&
+          !first.added?.some((x) => x.id === s.feature),
+      ),
+    )
+    data.applied = data.applied.filter((e) => e !== last)
+    this.write(key)
+  }
   revert(p, key) {
     const entry = this.open(p.id).applied[0]
     if (!entry || entry.id !== key) throw Error('되돌릴 변경을 찾을 수 없어요.')

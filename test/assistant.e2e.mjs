@@ -174,8 +174,9 @@ desktop(
     await click('이 영역에 완료 조건 추가')
     await dialog.locator('.primary').click()
     await done()
-    await click('구현')
+    const message = page.getByLabel('메시지', { exact: true })
     const request = async (find) => {
+      await click('구현')
       cli.set({
         answer: {
           reply: '검토해 주세요',
@@ -207,10 +208,14 @@ desktop(
     await model.fill('gpt-test')
     await model.press('Enter')
     await text('.modelTrigger', 'gpt-test')
-    await click('변경안 검토 · 파일 2개')
+    // The chat offers to apply it in words. It shows neither the code nor a button for the review.
+    assert.equal(await message.getAttribute('placeholder'), '변경안 적용하고 검증해 줘')
+    assert.equal(await page.locator('.talk pre').count(), 0)
+    assert.equal(await page.getByRole('button', { name: /변경안 검토/ }).count(), 0)
+    await request('Initial')
     await click('변경안 폐기')
     await done()
-    assert.equal(await button('변경안 검토 · 파일 2개').count(), 0)
+    assert.notEqual(await message.getAttribute('placeholder'), '변경안 적용하고 검증해 줘')
     await request('Initial')
     write('index.html', '<button>Updated</button>')
     await changes([], async () => {

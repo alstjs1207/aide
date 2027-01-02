@@ -219,6 +219,15 @@ pre {
   background: white;
   -webkit-app-region: no-drag;
 }
+.live header select {
+  height: 34px;
+  font-size: 13px;
+  padding: 0 8px;
+  border: 1px solid #e5e2dc;
+  border-radius: 10px;
+  background: white;
+  -webkit-app-region: no-drag;
+}
 .live header kbd {
   font-size: 12px;
   opacity: 0.65;

@@ -1,5 +1,6 @@
 import { hasResult } from './progress.mjs'
 import { maxText, maxCount, pageLimits, patterns } from './limits.mjs'
+import { heightOf } from './targets.mjs'
 import { enoughUnits, sameCondition, unitProves, unitVerdict } from './condition-rules.mjs'
 import { saveScreenPlan } from './screen-plans.mjs'
 import { reviewKind } from './review.mjs'
@@ -24,7 +25,8 @@ import { runOf } from './impact.mjs'
 import { prepare } from './agent.mjs'
 import { collectRevisions } from './revisions.mjs'
 import { collectRequested } from './requested.mjs'
-import { leftNote, leftOver, provedByScreen, provedByUnits } from './covers.mjs'
+import { acted, beyondClicks, leftNote, leftOver, provedByScreen, provedByUnits } from './covers.mjs'
+import { keepAgreements } from './agreements.mjs'
 import { fitBox, inside, layoutFor, nearFor, occupiedFor, sized, visual } from './layout.mjs'
 import { prototypeFor } from './prototype.mjs'
 
@@ -37,6 +39,10 @@ const guide = (messages, text, links = []) =>
 const approval =
   /^(?:(?:이|해당|지금|그대로|검토한)\s*)?(?:(?:변경안|변경\s*사항|코드|수정안)(?:을|를)?\s*)?적용(?:하고\s*(?:실행\s*)?(?:검증|확인|테스트)(?:까지|도)?)?(?:해\s*(?:줘|주세요|줘요)?|하자|해주세요)?[.!]*$/u
 export const approves = (text) => approval.test(text.trim())
+// Asked to see the change first. Said in so many words, this holds whatever the AI made of it.
+const hold =
+  /(?:변경안|수정안|코드|초안)(?:만|부터|을|를)?\s*(?:먼저\s*)?(?:보여|제안|작성만|만들기만)|적용(?:은|는|하지)?\s*(?:말고|마[.!]?$|마세요)|적용\s*(?:전에|하기 전에)\s*(?:먼저\s*)?(?:보여|확인|검토)/u
+export const holds = (text) => hold.test(text)
 
 // The place next to the element the answer or the user pointed at, or else the estimate.
 function placeFor(p, s, q, out, query, picked) {
@@ -187,7 +193,6 @@ function observable(f, test) {
       test.steps.length === 2 &&
       test.steps.every((x) => x.key === test.key) &&
       test.steps[0].label === test.label &&
-      test.steps[1].label !== test.label &&
       /토글|켜고|반대|끄기|전환|toggle/i.test(f.title + ' ' + f.condition)
     )
   if (test.kind === 'return')
@@ -312,17 +317,22 @@ function partsOf(f, c, r) {
   if (!r.pass) return []
   if (r.unit) {
     if (r.old?.length === r.unit.length) return [f.condition]
-    if (c.units.some((u) => !u.covers)) return []
-    return leftOver(
-      f.condition,
-      provedByUnits(
-        c.units.flatMap((u) => u.covers),
-        r.unit,
-        r.old,
-      ),
-    )
+    const rest = c.units.some((u) => !u.covers)
+      ? []
+      : leftOver(
+          f.condition,
+          provedByUnits(
+            c.units.flatMap((u) => u.covers),
+            r.unit,
+            r.old,
+          ),
+        )
+    return rest.length || !acted.test(f.condition) ? rest : ['화면에서 직접 조작한 결과']
   }
-  return c.test?.covers ? leftOver(f.condition, provedByScreen(f.condition, c.test)) : []
+  const rest = c.test?.covers ? leftOver(f.condition, provedByScreen(f.condition, c.test)) : []
+  return rest.length || !beyondClicks.test(f.condition)
+    ? rest
+    : ['직접 입력하거나 키보드·포인터로 조작한 결과']
 }
 export async function runChecks(
   service,
@@ -362,6 +372,11 @@ export async function runChecks(
     }
     if (isReadOnly(meta)) return { undecided: doubts.readOnly }
     const same = (n) => n.key === t.key && n.label === t.label
+    // Before it is called missing, it is looked for on the rest of the page, before the action too.
+    if (t.steps.length && !widely(meta).nodes?.some(same))
+      meta = await service.preview
+        .probe(p, base, steps, signal, true, undefined, { key: t.key, label: t.label })
+        .catch(() => meta)
     const [first, seen] = [widely(meta.before), widely(meta)]
     // An accessible name that says something else than the text on the screen proves nothing.
     const hidden = (n) =>
@@ -373,7 +388,9 @@ export async function runChecks(
       for (const k of gaps) blocked.add(k)
       return
     }
-    if (hits(seen) > 1 || (t.steps.length && (!first || hits(first)))) return
+    // A switch keeps its name and changes only its state, so it is there before the press as well.
+    const switched = t.kind === 'toggle' && t.steps.at(-1).label === t.label
+    if (hits(seen) > 1 || (t.steps.length && (!first || hits(first) > (switched ? 1 : 0)))) return
     let target = meta.nodes.find(same) || seen.nodes.find(same)
     let detail = ''
     if (!target && t.kind === 'visible') {
@@ -434,7 +451,12 @@ export async function runChecks(
     const last = t.steps.at(-1)
     const match = (m, step) => m?.nodes?.find((n) => n.key === step.key && n.label === step.label)
     if (t.kind === 'toggle') {
-      const initial = match(page.pic, t)
+      // Further down than the picture of the page reaches, the state before is read by going there.
+      let initial = match(page.pic, t)
+      if (typeof initial?.pressed !== 'boolean') {
+        const start = await service.preview.probe(p, base, steps.slice(0, -1), signal, true)
+        initial = match(widely(start.before), t)
+      }
       const middle = match(first, last)
       if (
         typeof initial?.pressed !== 'boolean' ||
@@ -443,7 +465,9 @@ export async function runChecks(
       )
         return
       pass =
-        initial.pressed !== middle.pressed && middle.pressed !== target.pressed && !match(seen, last)
+        initial.pressed !== middle.pressed &&
+        middle.pressed !== target.pressed &&
+        (switched || !match(seen, last))
       detail =
         ' · 눌림 상태 ' + [initial, middle, target].map((n) => (n.pressed ? '켬' : '끔')).join(' → ')
     }
@@ -600,7 +624,7 @@ export async function runChecks(
       (results.some((r) => !r.existing) && revision({ ...p, scan: await analyze(p.root) }) !== start)
     ) {
       guide(messages, '검사가 중지됐거나 소스가 바뀌어 결과를 저장하지 않았어요. 다시 검증해 주세요.')
-      return
+      return []
     }
     const open = checks.filter((c) => !results.some((r) => r.f.id === c.id))
     const after = await drawResults(service, open, signal)
@@ -707,8 +731,10 @@ export async function runChecks(
         }
       })
     if (shown.length) messages.at(-1).shown = shown
+    return results.filter((r) => !r.pass).map((r) => ({ id: r.f.id, note: noteOf(r) }))
   } catch (e) {
     guide(messages, '검사를 마치지 못했어요. ' + clean(e.message, 160))
+    return []
   }
 }
 
@@ -760,11 +786,25 @@ export async function converse(service, p, f, s, out, query, selection, name, si
       provider: name,
       ...(service.connections?.model ? { model: service.connections.model } : {}),
     })
+  const agreed = keepAgreements(p, out.agreements)
+  if (agreed.added.length || agreed.removed.length)
+    guide(
+      messages,
+      [
+        agreed.added.length && '이 프로젝트의 합의로 기억할게요.',
+        ...agreed.added.map((x) => '· ' + x.text),
+        agreed.removed.length && '이제 쓰지 않는 합의예요.',
+        ...agreed.removed.map((x) => '· ' + x.text),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
   const result = { chatAction: focus && action === 'answer' ? 'focus' : action }
   if (action === 'answer' || action === 'image') return result
   if (action === 'cancel') {
-    if (f) service.closeProposal(f.id)
-    else delete s.chatDraft
+    const open = service.openProposal(f?.id)
+    if (open) service.closeProposal(open)
+    else if (!f) delete s.chatDraft
     guide(messages, '등록한 조건과 파일은 그대로 두었어요.')
     return result
   }
@@ -882,7 +922,7 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     p.focus = null
     s.messages = [...(s.messages || []), ...messages.slice(-2)]
     s.chatDraft = draftFor(p, s, null, out, query, picked)
-    if (inside(f.box) && !s.chatDraft.layout.near) {
+    if (inside(f.box, heightOf(s.pic)) && !s.chatDraft.layout.near) {
       s.chatDraft.box = f.box
       delete s.chatDraft.guessed
     }
@@ -986,7 +1026,13 @@ export async function converse(service, p, f, s, out, query, selection, name, si
         const added = requested.filter((r) => r.kind === 'new')
         service.drawings?.set(changes, await drawResults(service, [...checks, ...added], signal))
         service.proposals.set(f.id, changes)
-        guide(messages, '변경안을 검토한 뒤 “적용해줘”라고 하면 저장하고 실행 검사까지 진행해요.')
+        service.edits?.set(changes, out.edits)
+        // Asking for the change is the permission to make it. It can be undone afterwards.
+        if (out.hold === false && !holds(query)) return { ...result, apply: true }
+        guide(
+          messages,
+          '아직 파일은 그대로예요. “적용해줘”라고 하면 저장하고 실행 검사까지 진행하고, “취소해줘”라고 하면 변경안을 버려요.',
+        )
       } catch (e) {
         messages.push({ who: 'error', text: e.message })
       }

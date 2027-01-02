@@ -394,7 +394,12 @@ function Screen() {
       </label>
       <label>
         화면 경로
-        <input value={url} required onChange={(e) => path(e.target.value)} placeholder="/checkout" />
+        <input
+          value={url}
+          required
+          onChange={(e) => path(e.target.value)}
+          placeholder="/checkout 또는 /#/checkout"
+        />
       </label>
       <p className="hint">같은 경로가 있으면 이름을 수정해요. 아직 없는 화면도 추가할 수 있습니다.</p>
       <div className="footer">
@@ -408,6 +413,8 @@ function Screen() {
 export function PreviewSettings() {
   const { p, s, run, navigate, fail, busy } = useDesk()
   const close = () => navigate(null)
+  // A scene kept with its steps can be made again at another size.
+  const fixed = !!s.scene && !(Array.isArray(s.steps) && s.kind === 'html' && !p.origin)
   const [address, write] = useState(p.origin),
     [width, size] = useState(s.w)
   if (p.demo)
@@ -441,8 +448,8 @@ export function PreviewSettings() {
         />
       </label>
       <label>
-        {s.scene ? '저장한 장면은 실행에서 직접 갱신하세요.' : '화면 크기'}
-        <select disabled={!!s.scene} value={width} onChange={(e) => size(Number(e.target.value))}>
+        {fixed ? '저장한 장면은 실행에서 직접 갱신하세요.' : '화면 크기'}
+        <select disabled={fixed} value={width} onChange={(e) => size(Number(e.target.value))}>
           {[...new Set([s.w, 390, 768, 1280])].map((w) => (
             <option key={w} value={w}>
               {w} px
@@ -465,14 +472,14 @@ export function PreviewSettings() {
               close()
               return
             }
-            if (s.scene) {
+            if (fixed) {
               close()
               return
             }
             if (await run('capture', { width }, '화면 가져오는 중')) close()
           }}
         >
-          {s.scene ? '미리보기 설정 저장' : '연결하고 화면 확인'}
+          {fixed ? '미리보기 설정 저장' : '연결하고 화면 확인'}
         </button>
       </div>
     </>
@@ -694,7 +701,8 @@ function Live() {
   }
   const [ready, show] = useState(false),
     [title, name] = useState(''),
-    [saved, setSaved] = useState('')
+    [saved, setSaved] = useState(''),
+    [width, setWidth] = useState(0)
   const saveScene = async () => {
     const result = await run('saveScene', { title }, '장면 저장 중')
     if (result?.savedScene) {
@@ -744,6 +752,18 @@ function Live() {
         </span>
         {ready && (
           <>
+            <select
+              aria-label="실행 화면 폭"
+              value={width}
+              onChange={(e) => setWidth(Number(e.target.value))}
+            >
+              <option value={0}>기본 폭</option>
+              {[390, 768, 1280].map((w) => (
+                <option key={w} value={w}>
+                  {w} px
+                </option>
+              ))}
+            </select>
             <input
               aria-label="장면 이름"
               maxLength={maxText.pageTitle}
@@ -780,7 +800,14 @@ function Live() {
         )}
         <IconBtn label="실행 종료" icon={X} onClick={stop} />
       </header>
-      <div className="liveArea" ref={rect} style={{ width: s.pic?.w || s.w, height: s.pic?.h || s.h }}>
+      <div
+        className="liveArea"
+        ref={rect}
+        style={{
+          width: width || s.pic?.w || s.w,
+          height: width ? (width === 390 ? 794 : 800) : s.pic?.h || s.h,
+        }}
+      >
         {error ? (
           <div>
             <p>{error}</p>

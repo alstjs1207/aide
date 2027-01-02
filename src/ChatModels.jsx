@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { maxText } from '../desktop/limits.mjs'
+import { claudeModelName } from '../desktop/claude-models.mjs'
 import { Check, ChevronDown, SlidersHorizontal, Zap } from 'lucide-react'
 import { useDesk } from './ui'
 
@@ -13,7 +14,8 @@ export function ChatModels({ local }) {
   const trigger = useRef()
   const { provider, model, ready, fast } = auth
   const options = [{ id: '', name: '기본 모델' }, ...(connections.modelOptions?.[provider] || [])]
-  if (model && !options.some((m) => m.id === model)) options.push({ id: model, name: model })
+  if (model && !options.some((m) => m.id === model))
+    options.push({ id: model, name: provider === 'claude' ? claudeModelName(model) : model })
   const current = options.find((m) => m.id === model)?.name || '기본 모델'
   const supportsFast = options.find((m) => m.id === model)?.fast !== false
   const fastHint = !supportsFast

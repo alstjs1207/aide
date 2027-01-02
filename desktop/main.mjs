@@ -343,6 +343,7 @@ else {
               [],
               undefined,
               made.draft,
+              params.tall === true,
             )
           }
           const example = params.example ? projects.shownScene() : null
@@ -353,6 +354,8 @@ else {
               : p.screens.find((s) => s.id === params.screen),
             params.slots,
             params.collection,
+            undefined,
+            params.tall === true,
           )
         } catch (err) {
           return { error: err.message }

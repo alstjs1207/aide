@@ -10,6 +10,7 @@ import { previewWorkspace } from './previewWorkspace.mjs'
 import { CanvasCache } from './canvasCache.mjs'
 import { insert, single } from './attachments.mjs'
 import { locateElement, noteSection } from '../desktop/place-targets.mjs'
+import { elementsOf } from '../desktop/targets.mjs'
 import { createRoot } from 'react-dom/client'
 import {
   PanelLeft,
@@ -436,16 +437,17 @@ function App() {
   useEffect(() => {
     if (!proposed) return setOutcome(null)
     let current = true
-    setOutcome({ key: proposed, feature: p.focus })
+    const made = { key: proposed, screen: p.features.find((x) => x.id === data.proposedFor)?.screen }
+    setOutcome(made)
     api
-      .request('outcome', { project: p.id, feature: p.focus, diffKey: proposed })
+      .request('outcome', { project: p.id, feature: data.proposedFor, diffKey: proposed })
       .then(({ scene, error }) => {
-        if (current) setOutcome({ key: proposed, feature: p.focus, scene, error })
+        if (current) setOutcome({ ...made, scene, error })
       })
     return () => {
       current = false
     }
-  }, [p?.id, p?.focus, proposed, data.renderRevision])
+  }, [p?.id, data.proposedFor, proposed, data.renderRevision])
   function notify(message) {
     clearTimeout(timer.current)
     toast(message)
@@ -686,7 +688,7 @@ function App() {
     if (selection?.prototype) setSelection(null)
     const matches =
       item?.appliedAt &&
-      screen.pic?.nodes?.findIndex((n) => n.imagePath?.endsWith(item.asset.split('/').at(-1)))
+      elementsOf(screen.pic).findIndex((n) => n.imagePath?.endsWith(item.asset.split('/').at(-1)))
     const anchor = item
       ? item.appliedAt
         ? {
@@ -838,7 +840,7 @@ function App() {
     }
     const page = p.screens.find((x) => x.id === id)
     const index = to.name && page ? locateElement(page, to) : -1
-    const node = page?.pic?.nodes?.[index]
+    const node = elementsOf(page?.pic)[index]
     const area = node && {
       label: node.label,
       key: node.key,
@@ -858,7 +860,8 @@ function App() {
     } else if (kind === 'screen' || kind === 'element') {
       if (!page) return
       await go(id, null, area)
-      setMode('current')
+      // With a proposal open on that page, the page it makes stays on the canvas.
+      setMode(outcome && outcome.screen === id ? 'goal' : 'current')
       if (kind === 'element' && !area) notify('「' + to.name + '」 위치가 바뀌어 화면만 열었어요.')
     } else if (kind === 'map' || kind === 'goal') {
       navigate(null)
@@ -1060,7 +1063,7 @@ function App() {
     notify,
     refresh,
     connect,
-    outcome: outcome?.key === proposed && outcome?.feature === p.focus ? outcome : null,
+    outcome: outcome?.key === proposed ? outcome : null,
     selection,
     setSelection,
     tool,

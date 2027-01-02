@@ -11,6 +11,7 @@ import {
   scopeOf,
 } from './analyze.mjs'
 import { renderedBox } from './layout.mjs'
+import { elementsOf, placeOf } from './targets.mjs'
 import { sizes, summarize, hasResult, unfinished } from './progress.mjs'
 
 const rangeOf = (lines, start, end) => {
@@ -114,9 +115,7 @@ export function recordImplementation(p, f, a) {
 // Presence of a newly rendered target is narrower than a successful interaction.
 export function observedControl(p, f, page, box) {
   if (!box || !page.pic?.at || page.outdated || page.error || !f.layout) return
-  const node = page.pic.nodes.find((n) =>
-    n.box.every((v, i) => v / (i % 2 ? page.pic.h : page.pic.w) === box[i]),
-  )
+  const node = elementsOf(page.pic).find((n) => placeOf(n, page.pic).every((v, i) => v === box[i]))
   if (!node || !['button', 'a', 'input', 'select', 'textarea'].includes(node.tag)) return
   return pin(p, f, {
     kind: 'control',
@@ -137,12 +136,12 @@ function controlCurrent(p, f, pin) {
   const found = renderedBox({ ...f, box: pin.box }, s.pic)
   return (
     !!found &&
-    s.pic.nodes.some(
+    elementsOf(s.pic).some(
       (n) =>
         n.tag === pin.tag &&
         n.key === pin.key &&
         n.label === pin.label &&
-        n.box.every((v, i) => v / (i % 2 ? s.pic.h : s.pic.w) === found[i]),
+        placeOf(n, s.pic).every((v, i) => v === found[i]),
     )
   )
 }

@@ -1,4 +1,6 @@
 import { maxText, maxCount, patterns } from './limits.mjs'
+import { placeOf } from './targets.mjs'
+import { picture } from './picture.mjs'
 import { enoughUnits, filesPresent, unitProves, unitVerdict } from './condition-rules.mjs'
 import { codeElements, uniqueElement } from './code-elements.mjs'
 import { applyPolicies } from './policies.mjs'
@@ -136,10 +138,7 @@ const measure = (m, selector) => {
   if (nodes?.length !== 1 || nodes[0].canvas) return null
   return nodes[0].box.map((v, i) => v / (i % 2 ? m.h : m.w))
 }
-export function picture(meta, key) {
-  const { nodes, w, h, title, state, at, shell } = meta
-  return { nodes, w, h, title, state, at, shell, src: 'code-' + key }
-}
+export { picture }
 const pageFor = (base) => ({
   id: id(),
   url: base.url,
@@ -368,7 +367,7 @@ function attachPlans(p, pages, plans, designs, provider) {
     f.planKey = kind + ':' + canonical(label)
     f.destination = destination(plan)
     if (present) {
-      f.box = present.box.map((n, i) => n / (i % 2 ? screen.pic.h : screen.pic.w))
+      f.box = placeOf(present, screen.pic)
       f.layout = layout
     } else if (!slot && patterns.between.test(text)) {
       f.unplaced = true

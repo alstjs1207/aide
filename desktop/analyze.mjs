@@ -1,3 +1,4 @@
+import { hashesIn, readsHash } from './hash-routes.mjs'
 import { maxFile, maxScan, maxText, patterns } from './limits.mjs'
 import { builtInExample, filesPresent } from './condition-rules.mjs'
 import { archivedHTML, mountFor } from './static-paths.mjs'
@@ -257,6 +258,7 @@ export async function analyze(root) {
     byFile = new Set(),
     umi = new Set(),
     solid = new Set(),
+    hashes = new Map(),
     todo = []
   let count = 0,
     filePages = new Map()
@@ -325,6 +327,8 @@ export async function analyze(root) {
               ? 'server'
               : 'code'
       files[rel] = { hash: hash(text), type }
+      if (type === 'code' && /#\/|hash/.test(text))
+        hashes.set(rel, { names: hashesIn(text), reads: readsHash(text) })
       if (type === 'doc' && isChecklist.test(rel) && checklists.length < 50) {
         const list = checklist(rel, text)
         if (list.total) checklists.push(list)
@@ -549,6 +553,18 @@ export async function analyze(root) {
     const target = resolveReference(files, from, to, aliases)
     if (target && target !== from && !edges.some((e) => e[0] === from && e[1] === target))
       edges.push([from, target])
+  }
+  // A page without a build that reads location.hash shows another screen for every name its own
+  // scripts write after '#/'.
+  for (const page of [...routes.values()]) {
+    if (page.kind !== 'html') continue
+    const own = new Set([page.file])
+    for (const from of own)
+      for (const [a, b] of edges) if (a === from && !/\.html?$/i.test(b)) own.add(b)
+    const scripts = [...own].map((file) => hashes.get(file)).filter(Boolean)
+    if (!scripts.some((x) => x.reads)) continue
+    for (const name of new Set(scripts.flatMap((x) => x.names)))
+      route(page.file, page.url + '#/' + name, name, 'html')
   }
   const screens = [...routes.values()].sort((a, b) => (a.url !== '/') - (b.url !== '/'))
   // "edit" and ":id" name nothing when several addresses end the same way.

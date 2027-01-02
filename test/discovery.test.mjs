@@ -272,7 +272,7 @@ test('inventory · actual application with zero saved features includes map inte
     )
   }
   check('기능 맵', 'src/Graphs.jsx', [/forScreen\(/, /pick\(screen, q.id\)/, /EvidenceLink item/])
-  check('변경안 적용', 'desktop/projects.mjs', [/diffKey/, /applyChanges\(/, /this.updated\(/])
+  check('변경안 적용', 'desktop/projects.mjs', [/applyProposal\(/, /consent/])
 })
 
 test('inventory · follows actual component bindings and unique button dispatches despite noisy files; never executes the project', async (t) => {

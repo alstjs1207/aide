@@ -1,23 +1,25 @@
 import { maxText } from './limits.mjs'
+import { elementsOf, heightOf, onlyOne, placeOf } from './targets.mjs'
 import { unbuilt } from './progress.mjs'
 import { canonical, plannedControls } from './planned.mjs'
 // Treat model output as geometry and plain text only. Never run model-supplied markup.
 export const kinds = ['button', 'field', 'card', 'form', 'list', 'banner', 'none']
 const clip = (n, min, max) => Math.max(min, Math.min(max, n))
 export const visual = (q) => unbuilt(q) || q.issues?.some((k) => ['design', 'build'].includes(k))
-export const selectionBox = (b) =>
+// `bottom` is how far the page reaches, in heights of its first view.
+export const selectionBox = (b, bottom = 1) =>
   Array.isArray(b) &&
   b.length === 4 &&
-  b.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) &&
+  b.every((n, i) => Number.isFinite(n) && n >= 0 && n <= (i % 2 ? bottom : 1)) &&
   b[2] > 0 &&
   b[3] > 0 &&
   b[0] + b[2] <= 1.000001 &&
-  b[1] + b[3] <= 1.000001
-export const inside = (b) => selectionBox(b) && b[2] >= 0.04 && b[3] >= 0.025
-export function fitBox([x, y, w, h]) {
+  b[1] + b[3] <= bottom + 0.000001
+export const inside = (b, bottom) => selectionBox(b, bottom) && b[2] >= 0.04 && b[3] >= 0.025
+export function fitBox([x, y, w, h], bottom = 1) {
   w = clip(w, 0.09, 0.97)
-  h = clip(h, 0.045, 0.94)
-  return [clip(x, 0, 1 - w), clip(y, 0, 1 - h), w, h].map((n) => Math.round(n * 10000) / 10000)
+  h = clip(h, 0.045, bottom - 0.06)
+  return [clip(x, 0, 1 - w), clip(y, 0, bottom - h), w, h].map((n) => Math.round(n * 10000) / 10000)
 }
 const conflicts = ([x, y, w, h], others) =>
   others.some(
@@ -125,11 +127,12 @@ export function besides(box, side, layout, pic) {
     above: [x, y - gapY - height],
     below: [x, y + h + gapY],
   }
-  const fits = ([a, b]) => a >= 0 && b >= 0 && a + width <= 1 && b + height <= 1
+  const bottom = Math.max(heightOf(pic), y + h)
+  const fits = ([a, b]) => a >= 0 && b >= 0 && a + width <= 1 && b + height <= bottom
   const opposite = { left: 'right', right: 'left', above: 'below', below: 'above' }[side]
   const [a, b] = [spots[side], spots[opposite], spots.below, spots.above].find((v) => v && fits(v)) || [
     clip(spots[side][0], 0, 1 - width),
-    clip(spots[side][1], 0, 1 - height),
+    clip(spots[side][1], 0, bottom - height),
   ]
   return [a, b, width, height].map((n) => Math.round(n * 10000) / 10000)
 }
@@ -139,20 +142,19 @@ export function nearFor(page, layout, anchor, picked = []) {
   const pic = page?.pic
   if (!pic?.nodes?.length) return
   const { element = 0, side = 'none' } = anchor || {}
-  const node = element > 0 ? pic.nodes[element - 1] : undefined
+  const nodes = elementsOf(pic)
+  const node = element > 0 ? nodes[element - 1] : undefined
   const chosen = element < 0 ? picked[-1 - element] : undefined
   const named = side !== 'none' && (node || chosen)
   const at = named || (!sized(layout) && picked[0])
   if (!at) return
-  const source = at === node ? at.box.map((v, i) => v / (i % 2 ? pic.h : pic.w)) : at.box
-  if (!selectionBox(source)) return
+  const source = at === node ? placeOf(at, pic) : at.box
+  if (!selectionBox(source, heightOf(pic))) return
   const how = named ? side : 'on'
   const hit =
     node && at === node
       ? node
-      : pic.nodes.find((n) =>
-          n.box.every((v, i) => Math.abs(v / (i % 2 ? pic.h : pic.w) - source[i]) < 0.0015),
-        )
+      : nodes.find((n) => placeOf(n, pic).every((v, i) => Math.abs(v - source[i]) < 0.0015))
   return {
     box: besides(source, how, layout, pic),
     near: { side: how, ...(hit && { key: hit.key, label: hit.label, tag: hit.tag }) },
@@ -161,13 +163,13 @@ export function nearFor(page, layout, anchor, picked = []) {
 // A change of something that is on the page already is outlined there. Nothing is drawn over it.
 export const changesInPlace = (q) => q.layout?.near?.side === 'on'
 export function visibleControl(pic, layout) {
-  const matches = pic?.nodes?.filter(
+  return onlyOne(
+    pic,
     (n) =>
       canonical(n.label) === canonical(layout.label) &&
       (controls[layout.kind]?.includes(n.tag) ||
         (layout.kind === 'button' && ['menuitem', 'tab', 'button'].includes(n.role))),
   )
-  return matches?.length === 1 ? matches[0] : undefined
 }
 export function layoutFor(q, page, occupied = [], instruction = '') {
   if (!visual(q)) return {}
@@ -198,7 +200,7 @@ export function layoutFor(q, page, occupied = [], instruction = '') {
           compact ? 0.09 : 0.21,
         ],
   )
-  const box = free(wanted, occupied.filter(inside).slice(0, 35))
+  const box = free(wanted, occupied.filter((b) => inside(b)).slice(0, 35))
   const layout = {
     kind,
     label: String(input.label || q.title)
@@ -218,7 +220,7 @@ export function occupiedFor(p, page, excluded) {
   return p.features
     .filter((f) => f.id !== excluded && visual(f))
     .map((f) => (f.screen === page.id ? f.box : f.links?.find((l) => l.screen === page.id)?.box))
-    .filter(inside)
+    .filter((box) => inside(box))
 }
 // Send only geometry and element types; text typed into live screens stays on the device.
 export function geometry(p) {
@@ -267,12 +269,12 @@ export function renderedBox(q, pic) {
   const names = [clean(q.layout.label), clean(q.title)].filter(Boolean)
   const [left, top, width, height] = q.box
   const matches = []
-  for (const node of pic.nodes) {
+  for (const node of elementsOf(pic)) {
     if (!controls[q.layout.kind]?.includes(node.tag)) continue
     const text = clean(node.label)
     if (!text || !names.some((n) => text === n || (n.length >= 3 && text.includes(n)))) continue
-    const b = node.box.map((a, i) => a / (i % 2 ? pic.h : pic.w))
-    if (!inside(b)) continue
+    const b = placeOf(node, pic)
+    if (!inside(b, heightOf(pic))) continue
     const [x, y, w, h] = b
     const overlap =
       Math.max(0, Math.min(left + width, x + w) - Math.max(x, left)) *

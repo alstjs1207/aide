@@ -1,13 +1,11 @@
+import { elementsOf, onlyOne } from './targets.mjs'
 // Shared with the renderer, so nothing here may touch the disk.
 export const noteSection = (note) => (note.sources ? '운영 정책' : '서비스 기획')
 
 // A capture is replaced whenever the code changes. Find the same element again by its name.
 export function locateElement(page, to) {
-  const nodes = page?.pic?.nodes || []
-  const only = (test) => {
-    const hits = nodes.flatMap((n, i) => (test(n) ? [i] : []))
-    return hits.length === 1 ? hits[0] : -1
-  }
+  const nodes = elementsOf(page?.pic)
+  const only = (test) => nodes.indexOf(onlyOne(page?.pic, test))
   const exact = nodes.findIndex((n) => n.key === to.key && n.label === to.name)
   if (exact >= 0) return exact
   const byId = to.key?.startsWith('#') ? only((n) => n.key === to.key) : -1

@@ -47,6 +47,9 @@ export const maxCount = {
   // Sentences of a plan one analysis compares with the code, in a project of one part and of many.
   compared: 240,
   comparedWide: 400,
+  // The replacements and the files of one change.
+  edits: 200,
+  editFiles: 24,
   // Actions one question about what an analysis left out may name.
   followUps: 16,
   mentions: 40,
@@ -70,6 +73,11 @@ export const pageLimits = {
   state: 60,
   value: 72,
   targets: 160,
+  // How far down the canvas draws a page, in pixels, and how many elements it lists there.
+  // Boxes are kept in heights of the first view, so one further down is larger than 1.
+  tall: 6000,
+  listed: 480,
+  lowest: 16,
   // A longer timer is not waited for.
   timer: 5500,
   // A picture the page made.

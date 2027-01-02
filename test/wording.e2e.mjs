@@ -82,15 +82,13 @@ desktop(
     await page.keyboard.press('Enter')
     await page.locator('.talk .busy').waitFor()
     assert.deepEqual((await faintTexts(page)).rows, [])
-    await page.locator('.talk .primary.block').waitFor({ timeout: 20000 })
-    if (await page.locator('dialog').count()) await page.keyboard.press('Escape')
+    await page.locator('dialog').filter({ hasText: '변경안 검토' }).waitFor({ timeout: 20000 })
+    await page.keyboard.press('Escape')
     await input.focus()
     await page.waitForFunction(
       () => getComputedStyle(document.querySelector('.composeBox')).borderColor === 'rgb(128, 90, 20)',
     )
     await page.keyboard.press('Tab')
-    assert.match(await page.evaluate(() => document.activeElement.textContent), /^변경안 검토 열기/)
-    await page.keyboard.press('Enter')
-    await page.locator('dialog').filter({ hasText: '변경안 검토' }).waitFor()
+    assert.equal(await input.inputValue(), '변경안 적용하고 검증해 줘')
   },
 )

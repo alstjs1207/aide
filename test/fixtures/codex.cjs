@@ -46,6 +46,11 @@ if (args.includes('image_generation')) {
   console.log(JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'DONE' } }))
   return
 }
+// One answer after another, for a flow that asks the AI again by itself.
+if (scenario.answers) {
+  scenario.answer = scenario.answers.shift()
+  fs.writeFileSync(path.join(__dirname, 'scenario.json'), JSON.stringify(scenario))
+}
 const schema = JSON.parse(fs.readFileSync(args[args.indexOf('--output-schema') + 1], 'utf8'))
 const role = ['designs', 'flows', 'reviews'].find((name) => schema.properties[name])
 if (role) {

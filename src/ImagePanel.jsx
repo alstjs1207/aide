@@ -419,7 +419,6 @@ export function ImagePanel() {
                 />
               </div>
             </div>
-            <small className="artCost">이미지 생성과 수정에 OpenAI 사용량이 발생합니다.</small>
           </>
         )}
       </div>

@@ -28,6 +28,7 @@ import { Prototype, canPreview, destinationSelection } from './Prototype'
 import { Sketch } from './Layout'
 import { WorkArea } from './Work'
 import { Surface } from './Surface'
+import { elementsOf, heightOf } from '../desktop/targets.mjs'
 import { fitBox, visual, renderedBox, navPosition, changesInPlace } from '../desktop/layout.mjs'
 // Nothing here runs by itself later, so it does not say that it waits.
 const missing = (p, page) =>
@@ -117,6 +118,7 @@ function ChatRegion({ draft, placement }) {
   const pointer = useRef()
   const [temp, move] = useState()
   const collection = draft.layout.collection
+  const bottom = heightOf(s.pic)
   const startBox = placement || draft.box
   const box = temp || startBox
   const save = async (next) => {
@@ -149,8 +151,9 @@ function ChatRegion({ draft, placement }) {
         move(
           fitBox(
             start.size
-              ? [x, y, Math.min(1 - x, w + dx), Math.min(1 - y, h + dy)]
+              ? [x, y, Math.min(1 - x, w + dx), Math.min(bottom - y, h + dy)]
               : [x + dx, y + dy, w, h],
+            bottom,
           ),
         )
       }}
@@ -182,7 +185,7 @@ function ChatRegion({ draft, placement }) {
         if (!delta) return
         e.preventDefault()
         const [x, y, w, h] = box
-        save(fitBox([x + delta[0] * 0.01, y + delta[1] * 0.01, w, h]))
+        save(fitBox([x + delta[0] * 0.01, y + delta[1] * 0.01, w, h], bottom))
       }}
     >
       {collection ? (
@@ -247,7 +250,7 @@ function AreaMenu({ left, top, w, h, W, H }) {
     </div>
   )
 }
-function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
+function Frame({ page, active, w, h, left, top, kind, useCompare, W, H, show }) {
   const {
     p,
     f,
@@ -270,7 +273,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
   } = useDesk()
   // With a proposal open the goal is the page its code makes, not an area drawn over the old one.
   const pending =
-    active && kind === 'goal' && tab !== 'image' && f?.screen === page.id && outcome ? outcome : null
+    active && kind === 'goal' && tab !== 'image' && outcome?.screen === page.id ? outcome : null
   const scene = pending?.scene
   if (scene) page = { ...page, pic: scene.pic, steps: scene.steps, draft: pending.key, outdated: false }
   else if (active && example?.id === page.id && tab !== 'image') page = example
@@ -280,6 +283,9 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     studio?.preview &&
     page.images?.find((i) => i.id === studio.id && !i.appliedAt)
   const previewBox = proposed?.target?.box
+  const [geometry, setGeometry] = useState(null)
+  const tall = (page.pic && geometry?.bottom) || heightOf(page.pic)
+  const elements = elementsOf(page.pic)
   const pic = page.pic,
     holder = useRef(),
     [draw, setDraw] = useState(null)
@@ -297,7 +303,6 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     canPreview(current, page)
   const named =
     String(i + 1).padStart(2, '0') + ' · ' + page.title + (preview ? ' → ' + current.layout.label : '')
-  const [geometry, setGeometry] = useState(null)
   const selectedLayout = selection?.collectionId && feats.find((q) => q.id === selection.collectionId)
   const keepDraft = selection?.collectionId && selection.collectionId === page.chatDraft?.id
   const draft =
@@ -314,6 +319,10 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
   const collection = item?.layout?.collection
   const measured = collection && geometry?.item === JSON.stringify(collection) && geometry.collection
   const placed = measured && (collection.manual ? item.box : measured)
+  const spot = placed && JSON.stringify(placed)
+  useLayoutEffect(() => {
+    if (spot) show(JSON.parse(spot))
+  }, [spot])
   const slots =
     goal && pic && !collection && !scene
       ? feats.flatMap((q) => {
@@ -325,13 +334,13 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
   const movedBox = (q) => {
     if (!geometry || !q.box) return q.box
     const index = pic.nodes.findIndex((n) =>
-      n.box.every((x, i) => Math.abs(x / (i % 2 ? pic.h : pic.w) - q.box[i]) < 0.00001),
+      normalized(n, pic).every((x, i) => Math.abs(x - q.box[i]) < 0.00001),
     )
     return geometry.moved[index] || q.box
   }
   function click(node, e, feature, target) {
-    const index = target ? (target.index ?? -1) : pic.nodes.indexOf(node)
-    const original = pic.nodes[index]
+    const index = target ? (target.index ?? -1) : elements.indexOf(node)
+    const original = elements[index]
     let box = target?.box || geometry?.moved[index] || normalized(node, pic)
     let sourceBox = original && normalized(original, pic)
     let label = node.label
@@ -366,9 +375,13 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
       // An ambiguous point stays a question. Never pick an arbitrary edit target.
       if (inside.length === 1) match = inside[0]
     } else if (original) {
+      // A place saved by an earlier version ends with the first view.
+      const kept = [sourceBox, normalized({ box: original.box }, pic)]
       match = feats.find(
         (q) =>
-          !q.layout?.collection && q.box && q.box.every((x, i) => Math.abs(x - sourceBox[i]) < 0.025),
+          !q.layout?.collection &&
+          q.box &&
+          kept.some((place) => q.box.every((x, i) => Math.abs(x - place[i]) < 0.025)),
       )
     }
     const area = {
@@ -393,7 +406,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     const r = holder.current.getBoundingClientRect()
     return [
       Math.max(0, Math.min(1, (e.clientX - r.x) / r.width)),
-      Math.max(0, Math.min(1, (e.clientY - r.y) / r.height)),
+      Math.max(0, Math.min(tall, (e.clientY - r.y) / r.height)),
     ]
   }
   function drag(e) {
@@ -411,7 +424,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     (!selection.draftId || selection.draftId === draft?.id) &&
     (!selection.collectionId || selection.collectionId === item?.id) &&
     (!useCompare || !selection.frameKind || selection.frameKind === kind)
-  const targets = collection ? (placed ? geometry.targets : []) : pic?.nodes
+  const targets = collection ? (placed ? geometry.targets : []) : elements
   const pickable =
     pic && active && (!preview || current.prototype.kind !== 'modal') && tool === 'pointer' && targets
   // Behind an open dialog nothing can be seen or pressed.
@@ -424,7 +437,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
     within(node.box, dialog.box)
   const areas = pickable
     ? targets.flatMap((target, n) => {
-        const node = collection ? pic.nodes[target.index] || target : target
+        const node = collection ? elements[target.index] || target : target
         if (behind(node)) return []
         const box = collection ? target.box : geometry?.moved[n] || normalized(node, pic)
         return { rank: 0, box, node, target: collection ? target : null, key: 'n' + n }
@@ -500,7 +513,7 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
   return (
     <div
       className={'frame ' + (active ? 'focused' : 'ghost')}
-      style={{ left, top, width: w, height: h }}
+      style={{ left, top, width: w, height: h * tall }}
     >
       <div className="flabel">
         <button onClick={choose} aria-label={named} title={named}>
@@ -525,122 +538,140 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H }) {
       </div>
       <div
         className={'picture ' + (!pic ? 'nopicture' : '')}
-        ref={holder}
         title={pic ? (scene ? '변경안 실행 · ' : '코드 실행 · ') + stamp(pic.at) : undefined}
       >
         {pic ? (
-          <Surface page={page} slots={slots} collection={collection} onGeometry={setGeometry} />
+          <Surface page={page} slots={slots} collection={collection} onGeometry={setGeometry} whole />
         ) : (
           <Empty page={page} active={active} />
         )}
-        {layers.map(({ node, target, key, q, blank, slot, box }) => {
-          if (!q)
+        {/* Places are kept in heights of the first view, so they are laid out on a sheet of that size. */}
+        <div className="sheet" ref={holder} style={{ height: 100 / tall + '%' }}>
+          {layers.map(({ node, target, key, q, blank, slot, box }) => {
+            if (!q)
+              return (
+                <button
+                  key={key}
+                  className={
+                    'area' + (node.tag === 'img' ? ' imageArea' : node.canvas ? ' canvasPoint' : '')
+                  }
+                  aria-label={'영역 선택 ' + node.label}
+                  title={node.label}
+                  style={pos(box)}
+                  onClick={(e) => click(node, e, null, target)}
+                />
+              )
             return (
               <button
-                key={key}
+                key={q.id}
+                title={q.title}
                 className={
-                  'area' + (node.tag === 'img' ? ' imageArea' : node.canvas ? ' canvasPoint' : '')
+                  'hot ' +
+                  (slot ? 'navDraft ' : '') +
+                  (blank ? (q.layout ? 'blank planned ' : 'blank ') : '') +
+                  (q.id === f?.id && (!selection || preview) ? 'on' : '')
                 }
-                aria-label={'영역 선택 ' + node.label}
-                title={node.label}
+                aria-label={q.title + ' 선택'}
                 style={pos(box)}
-                onClick={(e) => click(node, e, null, target)}
-              />
-            )
-          return (
-            <button
-              key={q.id}
-              title={q.title}
-              className={
-                'hot ' +
-                (slot ? 'navDraft ' : '') +
-                (blank ? (q.layout ? 'blank planned ' : 'blank ') : '') +
-                (q.id === f?.id && (!selection || preview) ? 'on' : '')
-              }
-              aria-label={q.title + ' 선택'}
-              style={pos(box)}
-              onClick={(e) => {
-                const node =
-                  !blank &&
-                  pic.nodes.find((n) =>
-                    normalized(n, pic).every((v, i) => Math.abs(v - q.box[i]) < 0.001),
+                onClick={(e) => {
+                  const node =
+                    !blank &&
+                    elements.find((n) =>
+                      normalized(n, pic).every((v, i) => Math.abs(v - q.box[i]) < 0.001),
+                    )
+                  if (node) return click(node, e, q)
+                  if (!canPreview(q, page))
+                    return inspectArea({
+                      label: q.title,
+                      key: '완료 조건',
+                      box,
+                      pic: pic?.src,
+                      featureId: q.id,
+                      frameKind: kind,
+                    })
+                  pick(
+                    page.id,
+                    q.id,
+                    false,
+                    blank && canPreview(q, page) ? destinationSelection(q) : null,
                   )
-                if (node) return click(node, e, q)
-                if (!canPreview(q, page))
-                  return inspectArea({
-                    label: q.title,
-                    key: '완료 조건',
-                    box,
-                    pic: pic?.src,
-                    featureId: q.id,
-                    frameKind: kind,
-                  })
-                pick(page.id, q.id, false, blank && canPreview(q, page) ? destinationSelection(q) : null)
-              }}
-            >
-              {slot ? <span>{q.layout.label}</span> : blank && q.layout && <Sketch layout={q.layout} />}
-              {blank && !q.layout && (
-                <>
-                  <Plus size={16} />
-                  <Name>{p.demo && q === p.features[1] ? '다시 시도하기' : q.title}</Name>
-                </>
-              )}
-            </button>
-          )
-        })}
-        {active &&
-          !scene &&
-          pic &&
-          !collection &&
-          !preview &&
-          !draft &&
-          tab !== 'image' &&
-          tool === 'pointer' && <ReviewMarkers page={page} />}
-        {draft &&
-          (!collection || placed) &&
-          (draft.prototype && selection?.prototype === draft.id ? (
-            <Prototype page={page} feature={placed ? { ...draft, box: placed } : draft} key={draft.id} />
-          ) : (
-            <ChatRegion draft={draft} placement={placed} key={draft.id} />
-          ))}
-        {preview && (
-          <Prototype
-            page={page}
-            feature={placed ? { ...current, box: placed } : current}
-            key={current.id}
-          />
-        )}
-        {!selected &&
-          changedAt.map((box, n) => <div className="highlight outcomeMark" style={pos(box)} key={n} />)}
-        {selected && (
-          <div
-            key={selection.located}
-            className={'highlight touchOutline' + (selection.located ? ' located' : '')}
-            style={{ ...pos(selection.box), borderRadius: selection.ellipse ? '50%' : undefined }}
-          />
-        )}
-        {marks.map(({ area: a }, n) => (
-          <div className="highlight picked" style={pos(a.box)} key={n + ':' + a.box} />
-        ))}
-        {tab === 'image' && active && pic && studio?.target.box && (
-          <div className="highlight artOutline" style={pos(studio.target.box)} />
-        )}
-        {previewBox &&
-          pic &&
-          ['place', 'replace'].includes(proposed.target.mode) &&
-          proposed.target.anchor.pic === pic.src && (
-            <button
-              className="canvasArt"
-              aria-label="시안 이미지 선택"
-              style={pos(previewBox)}
-              disabled={!!busy}
-              onClick={() => setStudio((prev) => ({ ...prev, review: true }))}
-            >
-              <img draggable="false" src={proposed.src} alt="이미지 시안" />
-              <span>적용 전</span>
-            </button>
+                }}
+              >
+                {slot ? (
+                  <span>{q.layout.label}</span>
+                ) : (
+                  blank && q.layout && <Sketch layout={q.layout} />
+                )}
+                {blank && !q.layout && (
+                  <>
+                    <Plus size={16} />
+                    <Name>{p.demo && q === p.features[1] ? '다시 시도하기' : q.title}</Name>
+                  </>
+                )}
+              </button>
+            )
+          })}
+          {active &&
+            !scene &&
+            pic &&
+            !collection &&
+            !preview &&
+            !draft &&
+            tab !== 'image' &&
+            tool === 'pointer' && <ReviewMarkers page={page} />}
+          {draft &&
+            (!collection || placed) &&
+            (draft.prototype && selection?.prototype === draft.id ? (
+              <Prototype
+                page={page}
+                feature={placed ? { ...draft, box: placed } : draft}
+                key={draft.id}
+              />
+            ) : (
+              <ChatRegion draft={draft} placement={placed} key={draft.id} />
+            ))}
+          {preview && (
+            <Prototype
+              page={page}
+              feature={placed ? { ...current, box: placed } : current}
+              key={current.id}
+            />
           )}
-        {active && <WorkArea feature={current} goal={goal} compare={useCompare} />}
+          {!selected &&
+            changedAt.map((box, n) => (
+              <div className="highlight outcomeMark" style={pos(box)} key={n} />
+            ))}
+          {selected && (
+            <div
+              key={selection.located}
+              className={'highlight touchOutline' + (selection.located ? ' located' : '')}
+              style={{ ...pos(selection.box), borderRadius: selection.ellipse ? '50%' : undefined }}
+            />
+          )}
+          {marks.map(({ area: a }, n) => (
+            <div className="highlight picked" style={pos(a.box)} key={n + ':' + a.box} />
+          ))}
+          {tab === 'image' && active && pic && studio?.target.box && (
+            <div className="highlight artOutline" style={pos(studio.target.box)} />
+          )}
+          {previewBox &&
+            pic &&
+            ['place', 'replace'].includes(proposed.target.mode) &&
+            proposed.target.anchor.pic === pic.src && (
+              <button
+                className="canvasArt"
+                aria-label="시안 이미지 선택"
+                style={pos(previewBox)}
+                disabled={!!busy}
+                onClick={() => setStudio((prev) => ({ ...prev, review: true }))}
+              >
+                <img draggable="false" src={proposed.src} alt="이미지 시안" />
+                <span>적용 전</span>
+              </button>
+            )}
+          {active && <WorkArea feature={current} goal={goal} compare={useCompare} />}
+        </div>
+        {pic?.cut && <span className="pageCut">이 아래는 실행에서 볼 수 있어요</span>}
         {!active && <button aria-label={page.title + ' 화면 열기'} className="cover" onClick={choose} />}
         {active && (tool === 'box' || tool === 'imageBox') && (
           <div
@@ -791,6 +822,8 @@ export function Board() {
     setSelection,
     spot,
     setSpot,
+    f,
+    made,
   } = useDesk()
   const showFlow = p.screens.length > 1 || p.features.some((q) => canPreview(q, s))
   const ref = useRef(),
@@ -827,6 +860,24 @@ export function Board() {
     Math.min((H - 137) / h, (W - (compare ? 68 : 72)) / w / (compare ? 2 : 1), 1.18),
   )
   const z = scale * fit
+  // A place further down that a link, a condition or a change leads to is brought into view.
+  const goal = selection
+    ? selection.located && selection.box
+    : made?.screen === s.id && made.boxes?.length
+      ? made.boxes[0]
+      : f?.screen === s.id && f.box
+  const further = goal && goal[1] + goal[3] > 1 && goal[1] + goal[3] <= heightOf(s.pic) + 0.001
+  const lead = further ? JSON.stringify([s.id, mode, selection?.located, f?.id, goal]) : ''
+  function show(goal) {
+    if (!H || goal[1] + goal[3] <= 1) return
+    const size = h * fit
+    const start = (H - size) / 2 - 14 + goal[1] * size
+    const end = start + goal[3] * size
+    if (end > H - 90) shift([0, Math.max(H - 90 - end - 40, 90 - start)])
+  }
+  useLayoutEffect(() => {
+    if (lead && mode !== 'flow') show(goal)
+  }, [lead, H > 0])
   const inc = (v) => zoom((a) => Math.max(0.28, Math.min(3, a * v)))
   function wheel(e) {
     if (e.ctrlKey || e.metaKey) inc(Math.exp(-e.deltaY * 0.008))
@@ -962,7 +1013,7 @@ export function Board() {
               <Frame
                 useCompare={compare}
                 key={page.id + kind}
-                {...{ page, kind, w, h, W, H }}
+                {...{ page, kind, w, h, W, H, show }}
                 left={W / 2 + x + left}
                 top={(H - h) / 2 - 14 + y}
                 active={page === s}

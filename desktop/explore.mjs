@@ -227,7 +227,24 @@ export function judge(rule, before, after, { condition = '', precise = true, sca
       ? 'number'
       : 'pass'
   })
-  return ['pass', 'number', 'older', 'long', 'row'].find((v) => answers.includes(v)) || 'fail'
+  const verdict = ['pass', 'number', 'older', 'long', 'row'].find((v) => answers.includes(v))
+  return verdict || (namedSince(rule, all, before, after) ? 'pass' : 'fail')
+}
+// A plain 'h2' that was given an id since the check was made is still the same heading. It counts
+// when the very same text appears in one element of that tag, and that element has an id.
+function namedSince(rule, all, before, after) {
+  if (rule.kind !== 'text' || rule.was || rule.nth || !/^[a-z][a-z\d]*$/.test(rule.key)) return false
+  const same = all.filter(
+    (x) =>
+      x.kind === 'text' &&
+      x.value === rule.value &&
+      x.shown === rule.shown &&
+      compareRest(rule.more, x.more) === 'same' &&
+      !x.was &&
+      x.key.startsWith('#') &&
+      after.nodes.some((n) => n.key === x.key && n.tag === rule.key),
+  )
+  return same.length === 1 && !before?.nodes.some((n) => n.key === same[0].key)
 }
 export const meets = (rule, before, after, condition) =>
   judge(rule, before, after, { condition }) === 'pass'

@@ -53,10 +53,12 @@ desktop(
     await dialog.waitFor()
     await page.reload()
     await page.locator('.account i.online').waitFor()
-    await click('변경안 검토 · 파일 1개')
+    const input = page.getByLabel('메시지', { exact: true })
+    await page.getByPlaceholder('변경안 적용하고 검증해 줘').waitFor()
     await changes([{ file: 'index.html', find: '저장', replace: '기록' }], async () => {
-      await click('변경안 적용')
-      await dialog.waitFor({ state: 'hidden' })
+      await input.press('Tab')
+      await input.press('Enter')
+      await page.getByRole('button', { name: /적용한 코드 되돌리기/ }).waitFor()
     })
     assert.match(read('index.html'), /기록/)
     await page.getByRole('button', { name: /적용한 코드 되돌리기/ }).click()
@@ -100,6 +102,6 @@ desktop(
     await click('변경 사항 분석')
     await text('.talk', '적용하지 않은 변경안을 취소했어요')
     await text('.talk', '다시 구현해 줘')
-    await button('변경안 검토 · 파일 1개').waitFor({ state: 'hidden' })
+    assert.equal(await page.getByPlaceholder('변경안 적용하고 검증해 줘').count(), 0)
   },
 )

@@ -72,7 +72,7 @@ export async function playSteps(steps, options = {}, observe) {
     return found
   }
   const label = (el) =>
-    (el.getAttribute('aria-label') || el.innerText || el.id || el.localName)
+    (el.getAttribute('aria-label') || el.alt || el.innerText || el.placeholder || el.id || el.localName)
       .trim()
       .replace(/\s+/g, ' ')
       .slice(0, pageLimits.label)
@@ -100,8 +100,11 @@ export async function playSteps(steps, options = {}, observe) {
   }
   // Also consider the next row below the fold. Never activate an offscreen
   // element until it has scrolled into view and passed the normal visibility check.
-  const buttons = () =>
-    [...document.querySelectorAll('button,[role=button]')].filter((el) => {
+  // A check names its control, so it can press a switch or a box as well. Exploring cannot.
+  const pressables =
+    'button,[role=button],[role=switch],[role=checkbox],[role=radio],[role=tab],[role=menuitem],input[type=checkbox],input[type=radio],summary'
+  const buttons = (selector = 'button,[role=button]') =>
+    [...document.querySelectorAll(selector)].filter((el) => {
       if (visible(el)) return true
       if (!el.id || !el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) return false
       const r = el.getBoundingClientRect()
@@ -161,7 +164,7 @@ export async function playSteps(steps, options = {}, observe) {
     if (step.type === 'click') {
       let el
       for (let retry = 0; retry < 9; retry++) {
-        const targets = buttons().filter((el) => {
+        const targets = buttons(pressables).filter((el) => {
           const c = control(el)
           return c.key === step.key && c.label === step.label && allowed(el)
         })

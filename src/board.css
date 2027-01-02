@@ -266,6 +266,24 @@
     0 5px 20px #37302408,
     0 0 0 1px #342e230c;
 }
+.sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+.pageCut {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 14px;
+  background: #fffffff0;
+  color: #665d50;
+  font-size: 12px;
+  text-align: center;
+}
 .codeSurface {
   display: block;
   box-sizing: border-box;
@@ -293,6 +311,7 @@
 .frameStatus {
   position: absolute;
   inset: 0;
+  height: var(--fold, 100%);
   display: flex;
   align-items: center;
   justify-content: center;

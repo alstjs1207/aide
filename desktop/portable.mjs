@@ -1,3 +1,4 @@
+import { hashOf, screenAddress, withoutHash } from './hash-routes.mjs'
 import { purposes } from './review.mjs'
 import { sceneKey } from './explore.mjs'
 import { validSlot } from './collections.mjs'
@@ -9,7 +10,7 @@ import { expireEvidence, feature, hash, id, safeName, states } from './analyze.m
 import { designData } from './prototype.mjs'
 import { kinds, layoutFor, selectionBox, visual } from './layout.mjs'
 import { redact } from './workspace.mjs'
-import { maxCount, maxText } from './limits.mjs'
+import { maxCount, maxText, pageLimits } from './limits.mjs'
 import { lineRange } from './condition-rules.mjs'
 import { verdicts } from './compare.mjs'
 import { mismatchStates, syncMismatches } from './mismatch.mjs'
@@ -92,7 +93,7 @@ function restoreLinks(p, s, list) {
   for (const v of list.slice(0, 500)) {
     const f = [...p.features, ...(p.archived || [])].find((x) => x.id === v?.feature)
     if (f && f.screen !== s.id && !f.links.some((l) => l.screen === s.id))
-      f.links.push({ screen: s.id, box: selectionBox(v.box) ? v.box : null })
+      f.links.push({ screen: s.id, box: selectionBox(v.box, pageLimits.lowest) ? v.box : null })
   }
 }
 // Pages someone added or renamed. The scan of another Mac does not know them.
@@ -102,8 +103,11 @@ function restorePages(p, pages) {
     if (!title || typeof v.url !== 'string') continue
     const known = p.screens.find((s) => !s.scene && s.url === v.url)
     if (known) known.title = title
-    else if (/^\/(?!\/)[^\\?#]{0,349}$/.test(v.url))
-      p.screens.push({ id: id(), title, url: v.url, kind: 'web', file: '', w: 1280, h: 760 })
+    else if (screenAddress.test(v.url)) {
+      const base = hashOf(v.url) && p.screens.find((s) => !s.scene && s.url === withoutHash(v.url))
+      const { kind, file, w, h } = base || { kind: 'web', file: '', w: 1280, h: 760 }
+      p.screens.push({ id: id(), title, url: v.url, kind, file, w, h })
+    }
   }
 }
 function snapshot(p) {
@@ -439,7 +443,7 @@ export function restorePortable(p) {
         status,
         screen: s.id,
         plan: text(plans.get(v.id)?.plan, maxText.planLog),
-        box: selectionBox(v.box) ? v.box : null,
+        box: selectionBox(v.box, pageLimits.lowest) ? v.box : null,
       })
       f.id = v.id
       if (typeof v.codeElement === 'string' && /^code:[a-f0-9]{20}(?::\d+:\d+)?$/.test(v.codeElement))

@@ -1,5 +1,16 @@
 # Aide 개발 예정
 
+- [x] 채팅 구현 테스트에 사용할 [복잡한 기준 홈페이지 모아](fixtures/maison-market/README.md)를 만들고 로컬 미리보기를 준비했다. [구현 범위](.aide/features/rubric-homepage.md)와 [홈페이지 자체 확인 결과](.aide/verification/rubric-homepage.md)를 기록했다. Aide 루브릭 평가는 시작하지 않았다.
+
+- [x] 사용자 불편을 기준으로 [실사용 개발 루브릭 4.0](docs/품질-루브릭.md)과 [기록 양식](docs/품질-루브릭-기록양식.md)을 새로 작성했다. [설계 결정](.aide/decisions/quality-rubric.md)과 [문서 검증 범위](.aide/verification/quality-rubric-4.0-design.md)를 기록했다. 실제 평가와 제품 구현은 하지 않았다.
+- [x] [모아 전용 4.0](docs/품질-루브릭.md)으로 홈·상품 W1과 주문 관리 W2의 24단계, 주입 반례 6개를 Claude Code로 평가했다. 두 대화 모두 35점으로 [개선 필요](.aide/verification/quality-4.0-R1.md)다. 제품 코드는 고치지 않았고 배포하지 않았다.
+- [x] [4.0 평가에서 찾은 결함](.aide/verification/quality-4.0-R1.md#6-결함과-고칠-순서) 8개를 [고치고](.aide/features/apply-at-once.md) 24단계를 Claude Code로 [다시 검사했다](.aide/verification/quality-4.0-R1-fixes.md). 전체 재채점, 커밋과 배포는 하지 않았다.
+- [x] 최종 코드로 루브릭 4.0의 24단계와 반례 6개를 Claude Code로 처음부터 다시 채점했다. 홈·상품 65점, 주문 관리 70점으로 [개선 필요](.aide/verification/quality-4.0-R2.md)다.
+- [ ] [R2에서 찾은 결함](.aide/verification/quality-4.0-R2.md#6-결함과-고칠-순서)을 고친다. 실행 검사의 잘못된 판정과 재시작 뒤 저장값 유지가 먼저다. 캔버스는 아래 항목에서 마쳤다.
+- [x] 캔버스에서 [첫 화면 아래까지 보고 고를 수 있게](.aide/features/tall-canvas.md) 했다. [검증 범위와 한계](.aide/verification/tall-canvas.md)를 기록했다. 재채점, 커밋과 배포는 하지 않았다.
+
+- [x] 무엇을 고르든 [대기 중인 변경안을 보고 적용](.aide/features/open-proposal.md)할 수 있게 하고, 적용해도 화면이 그대로면 대화에 알린다. [검증 범위와 한계](.aide/verification/open-proposal.md)를 기록했다. 1.29.2 앱을 로컬에서 만들었고 외부 배포는 하지 않았다.
+- [x] 대화창에서 [변경 코드와 검토 버튼, AI 사용량 안내를 없앴다](.aide/features/quiet-chat.md). [검증 범위와 한계](.aide/verification/quiet-chat.md)를 기록했다. 1.29.1 앱을 로컬에서 만들었고 외부 배포는 하지 않았다.
 - [x] 캔버스에서 고른 요소를 작업 위치로 쓰고, [변경안과 구현한 화면을 캔버스에 그리게](.aide/features/outcome-canvas.md) 했다. [검증 범위와 한계](.aide/verification/outcome-canvas.md)를 기록했고 1.29.0으로 main에 올렸다. 배포는 하지 않았다.
 - [ ] 실제 AI가 작업 위치의 요소를 정확히 가리키는지 확인한다.
 - [x] 프로젝트를 연결하면 [기능을 찾는 대로 캔버스를 열고 동작은 뒤에서 확인](.aide/features/first-canvas.md)하게 했다. 제안을 골라 확정하는 화면은 없앴다. [검증 범위와 한계](.aide/verification/first-canvas.md)를 기록했고 배포는 하지 않았다.
@@ -14,7 +25,6 @@
 - [x] [품질 평가 5회차 개선](.aide/verification/quality-5-fixes.md)에서 P1 10건과 P2·P3, 문구를 고치고 반례별로 다시 확인했다. 배포는 하지 않았다.
 - [x] [5회차 개선 후 실제 AI 측정](.aide/verification/quality-5-measure.md)을 Claude Code로 1회 했다. 기준 기능 20개 중 16개를 완전히 찾았다. AI도 함께 바뀌어 개선만의 효과는 아니다.
 - [x] [측정에서 찾은 문제를 고치고 검수를 반복한다](.aide/verification/quality-5-rounds.md). 검수 5회 모두 결함이 나와 0건에는 이르지 못했고, 재현된 결함은 고쳤으며 남은 한계는 기록에 적었다.
-- [ ] 다음 정식 평가는 [3.0](docs/품질-루브릭-3.0.md)에 따라 새 블라인드 그룹에서 각 3회 측정하고 독립 채점한다. API 전용 프로젝트와 실사용자 체감은 별도 과제로 남긴다.
 
 - [x] [프로젝트 연결 해제와 자동 설정 알림](.aide/verification/project-disconnect-1.26.2.md)에서 원본과 기록을 보존하는 연결 해제를 추가하고 노란 진행 알림을 자동 설정 제목과 같은 중심선에 맞췄다.
 

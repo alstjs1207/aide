@@ -1,4 +1,5 @@
 import { maxFile, pageLimits, patterns } from './limits.mjs'
+import { elementsOf, heightOf, placeOf } from './targets.mjs'
 import path from 'node:path'
 import { html, jsx } from './image-tools.mjs'
 import { readText, hash } from './analyze.mjs'
@@ -158,15 +159,15 @@ function locate(file, before, node, rect) {
   return { range: [pos, pos], mode: rect ? 'place' : 'insert', component }
 }
 
-export function validBox(box) {
+export function validBox(box, bottom = 1) {
   if (
     !Array.isArray(box) ||
     box.length !== 4 ||
-    box.some((n) => !Number.isFinite(n) || n < 0 || n > 1) ||
+    box.some((n, i) => !Number.isFinite(n) || n < 0 || n > (i % 2 ? bottom : 1)) ||
     box[2] <= 0 ||
     box[3] <= 0 ||
     box[0] + box[2] > 1.00001 ||
-    box[1] + box[3] > 1.00001
+    box[1] + box[3] > bottom + 0.00001
   )
     throw Error('이미지를 배치하거나 수정할 영역을 다시 선택하세요.')
   return box
@@ -176,12 +177,12 @@ export function targetFor(p, s, request) {
   const pic = s.pic
   const frame = request.pic || null
   const index = request.index ?? null
-  const rect = request.rect ? validBox(request.rect) : null
+  const rect = request.rect ? validBox(request.rect, heightOf(pic)) : null
   if ((index !== null || rect) && (!pic || pic.src !== frame || s.error || s.outdated))
     throw Error('캡처를 갱신한 뒤 이미지를 다시 선택하세요.')
-  const node = Number.isInteger(index) ? pic?.nodes[index] : null
+  const node = Number.isInteger(index) ? elementsOf(pic)[index] : null
   if (index !== null && (!node || rect)) throw Error('한 개의 요소를 선택하세요.')
-  const box = node ? validBox(node.box.map((n, i) => n / (i % 2 ? pic.h : pic.w))) : rect
+  const box = node ? validBox(placeOf(node, pic), heightOf(pic)) : rect
   const anchor = { screen: s.id, pic: frame, index, rect }
   const target = {
     anchor,

@@ -1,0 +1,1 @@
+{"name":"moa-rubric-fixture","version":"1.0.0","private":true,"type":"module","scripts":{"start":"python3 -m http.server 4317 --bind 127.0.0.1"}}

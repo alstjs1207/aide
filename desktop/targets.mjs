@@ -1,16 +1,42 @@
 import { pageLimits } from './limits.mjs'
 // Serialized into both the isolated inspector and the goal preview. Keep element
 // references local to the frame. The original and rearranged views share hit testing.
-export function viewportBox(el) {
+export function viewportBox(el, bottom = innerHeight) {
   const r = el.getBoundingClientRect()
   const x = Math.max(0, r.x),
     y = Math.max(0, r.y)
-  return [x, y, Math.min(innerWidth, r.right) - x, Math.min(innerHeight, r.bottom) - y].map(Math.round)
+  return [x, y, Math.min(innerWidth, r.right) - x, Math.min(bottom, r.bottom) - y].map(Math.round)
+}
+// How far the page reaches below the top of what it shows now. A dialog in front or a page that
+// does not scroll ends with the view.
+export function pageBottom() {
+  const style = (el) => (el ? getComputedStyle(el).overflowY : 'visible')
+  const own = style(document.documentElement)
+  // The page takes over what its body says.
+  const fixed = ['hidden', 'clip'].includes(own === 'visible' ? style(document.body) : own)
+  const dialog = [...document.querySelectorAll('dialog:modal,[role=dialog][aria-modal=true]')]
+  if (fixed || dialog.some((el) => el.checkVisibility({ checkVisibilityCSS: true }))) return innerHeight
+  return Math.max(innerHeight, Math.floor(document.documentElement.scrollHeight - scrollY))
+}
+// Elements of the first view keep their own list, which the analysis and the checks read. The ones
+// further down are only for the canvas and for what the user picks there, and are not listed to the
+// AI. An index counts through both.
+export const elementsOf = (pic) => (pic?.below ? [...pic.nodes, ...pic.below] : pic?.nodes || [])
+// The place of an element on the whole page. `box` ends where the first view does.
+export const placeOf = (node, pic) => (node.whole || node.box).map((v, i) => v / (i % 2 ? pic.h : pic.w))
+export const heightOf = (pic) => (pic?.full > pic?.h ? pic.full / pic.h : 1)
+// One element that fits. A second one further down does not make the one in the first view unclear.
+export function onlyOne(pic, fits) {
+  const top = (pic?.nodes || []).filter(fits)
+  const found = top.length ? top : (pic?.below || []).filter(fits)
+  return found.length === 1 ? found[0] : undefined
 }
 
-export function visibleTargets(bounds) {
+export function visibleTargets(bounds, bottom = innerHeight, most = pageLimits.targets) {
   const listed =
     'button,a[href],input:not([type=password]),textarea,select,[role=button],[role=tab],[role=menuitem],[role=img],[role=progressbar],[role=status],li,label,h1,h2,h3,dialog[open],img,canvas,video,strong[id],output,header,nav,section,form,article,p,[data-feature],#retry-slot'
+  // Words the code gave a name of their own are what a check looks for, whatever tag holds them.
+  const named = ':is(span,small,b,em,i,time,td,dt,dd,div)[id]:not(:is(button,a,label,svg) *)'
   const flat = (text) => text.trim().replace(/\s+/g, ' ')
   const short = (text) => flat(text).slice(0, pageLimits.label)
   // A fingerprint of a text longer than a label: its words, then the whole of it.
@@ -59,8 +85,10 @@ export function visibleTargets(bounds) {
     return words(text).every(said) && (bare || denies(named) === denies(words(text))) ? {} : { text }
   }
   const rows = new Map()
-  const found = [...document.querySelectorAll(listed)]
+  const found = [...document.querySelectorAll(listed + ',' + named)]
     .filter((el) => {
+      if (!el.matches(listed) && ![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()))
+        return false
       // The parent control owns a decorative icon, including drawn thumbnails.
       if (el.localName === 'canvas' && el.closest('button,a,[role=button]')) return false
       const [x, y, w, h] = bounds(el)
@@ -70,13 +98,13 @@ export function visibleTargets(bounds) {
         w > least &&
         h > 8 &&
         y + h > 0 &&
-        y < innerHeight &&
+        y < bottom &&
         x + w > 0 &&
         x < innerWidth &&
         el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })
       )
     })
-    .slice(0, pageLimits.targets)
+    .slice(0, most)
     .map((el) => {
       const label = short(
         el.getAttribute('aria-label') ||
@@ -100,7 +128,7 @@ export function visibleTargets(bounds) {
 
 // Text and small panels the list above leaves out, such as a caption in a span. They can be picked
 // for a conversation only. The analysis and the checks keep reading visibleTargets.
-export function visibleParts(bounds) {
+export function visibleParts(bounds, most = pageLimits.targets) {
   const listed =
     'button,a[href],input,textarea,select,[role=button],[role=tab],[role=menuitem],[role=img],[role=progressbar],[role=status],li,label,h1,h2,h3,img,video,strong[id],output,p'
   const owner =
@@ -109,7 +137,7 @@ export function visibleParts(bounds) {
   const modal = document.querySelector('dialog:modal,[role=dialog][aria-modal=true]')
   const found = []
   for (const el of document.body.querySelectorAll('*')) {
-    if (found.length >= pageLimits.targets) break
+    if (found.length >= most) break
     if (el.matches(listed) || el.matches('script,style,template,noscript,option,br')) continue
     if (el.parentElement.closest(owner + ',svg')) continue
     if (modal?.checkVisibility() && !modal.contains(el)) continue

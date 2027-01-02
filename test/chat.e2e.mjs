@@ -177,7 +177,10 @@ desktop(
     const continued = promptContext(cli.last().raw)
     assert.equal(continued.current.plan, '추천 제공')
     assert.deepEqual(continued.current.prototype, registered.features[0].prototype)
-    await page.locator('.chatDiff').waitFor()
+    // The conditions it touches are listed. The code and a button for the review are not.
+    await page.getByRole('region', { name: '요청한 내용과 확인 방법' }).waitFor()
+    assert.equal(await page.locator('.talk pre').count(), 0)
+    assert.equal(await page.getByRole('button', { name: /변경안 검토/ }).count(), 0)
     assert.equal(read('index.html'), source)
     const f = before.features[0]
     assert.match(

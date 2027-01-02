@@ -51,7 +51,9 @@ desktop(
     await active()
     const image = () => page.locator('.focused .canvasSnapshot').evaluate((el) => el.toDataURL())
     const original = await image()
-    const initial = (await captures()).at(-1)
+    // A long page is captured view by view. Places are measured in the first one.
+    const inspect = async () => (await captures()).filter((v) => v?.y === 0).at(-1)
+    const initial = await inspect()
     assert.equal(initial.y, 0)
     assert.equal(initial.box, null)
     const input = page.getByLabel('메시지', { exact: true })
@@ -72,22 +74,26 @@ desktop(
     assert.equal((await state()).features.length, 0)
     const region = page.locator('.itemRegion')
     await region.waitFor()
-    const inspect = async () => (await captures()).at(-1)
     let view = await inspect()
-    assert.ok(view.y > 0)
+    assert.ok(view.box.y > view.height, 'the page itself is not scrolled to the place')
+    const [board, placed] = [await page.locator('.canvas').boundingBox(), await region.boundingBox()]
+    assert.ok(
+      placed.y > board.y && placed.y + placed.height < board.y + board.height,
+      'the canvas moves to the place',
+    )
     assert.equal(view.box.width, view.card.width)
     assert.equal(view.box.height, view.card.height)
     assert.equal(view.box.x, view.card.x)
     assert.equal(view.box.y, view.card.y + 390)
-    assert.ok(view.box.y + 175 <= view.footer.y && view.box.y + 175 <= view.height)
+    assert.ok(view.box.y + 175 <= view.footer.y)
     async function selectSecond(view) {
       const canvas = await page.locator('.focused .canvasSnapshot').boundingBox()
       const { x, y, width, height } = view.second
       const left = canvas.x + (x * canvas.width) / view.width
-      const top = canvas.y + (y * canvas.height) / view.height
+      const top = canvas.y + (y * canvas.width) / view.width
       await page.mouse.click(
         left + ((width / 2) * canvas.width) / view.width,
-        top + ((height / 2) * canvas.height) / view.height,
+        top + ((height / 2) * canvas.width) / view.width,
       )
       await click('대화에 추가')
       await page.locator('.chiprow .anchor').filter({ hasText: '개인정보1' }).waitFor({ timeout: 2500 })

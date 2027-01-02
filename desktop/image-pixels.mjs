@@ -4,6 +4,7 @@ import { PNG } from './image-tools.mjs'
 import { MAX_IMAGE } from './image-cli.mjs'
 import { hash, sourcePath } from './analyze.mjs'
 import { validBox } from './image-target.mjs'
+import { elementsOf } from './targets.mjs'
 
 export function decode(data) {
   const bad = () => {
@@ -100,7 +101,7 @@ export function loadPNG(folder, url) {
 }
 export function referenceFor(p, s, placement, folder) {
   if (!placement.image) return null
-  const img = s.pic.nodes[placement.anchor.index]
+  const img = elementsOf(s.pic)[placement.anchor.index]
   const src = img.imagePath
   if (src && /\.png$/i.test(src)) {
     const base = src.startsWith('/') ? '' : path.posix.dirname(s.file || '')
@@ -114,6 +115,7 @@ export function referenceFor(p, s, placement, folder) {
       } catch {}
     }
   }
-  if (s.pic.src.startsWith('code-')) return null
+  // The kept picture ends with the first view.
+  if (s.pic.src.startsWith('code-') || placement.box[1] + placement.box[3] > 1.00001) return null
   return remember(folder, crop(loadPNG(folder, s.pic.src), placement.box))
 }

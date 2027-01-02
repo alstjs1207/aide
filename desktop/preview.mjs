@@ -1,5 +1,5 @@
-import { pageLimits, inPage } from './limits.mjs'
-import { visibleTargets, viewportBox } from './targets.mjs'
+import { maxText, pageLimits, inPage } from './limits.mjs'
+import { visibleTargets, viewportBox, pageBottom } from './targets.mjs'
 import {
   traceInput,
   observeTouch,
@@ -14,13 +14,22 @@ import { BrowserWindow, WebContentsView, nativeImage, session, protocol, net } f
 import path from 'node:path'
 import { listPath } from './public-check.mjs'
 import { target } from './locations.mjs'
+import { hashOf } from './hash-routes.mjs'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { hash, id } from './analyze.mjs'
 import { builtFile } from './compiler.mjs'
 import { asset, assetResponse, Surfaces } from './render.mjs'
 import { recipeCode, playSteps, canTouch } from './runtime.mjs'
+import { picture } from './picture.mjs'
 export const surfaces = new Surfaces()
+// '#top' is a place on the page. Only '#/shop' names another screen.
+const withoutQuery = (hash) =>
+  hashOf(
+    decodeURIComponent(hash)
+      .replace(/[?].*$/, '')
+      .replace(/\/$/, ''),
+  )
 
 protocol.registerSchemesAsPrivileged(
   ['sf-shot', 'sf-local', 'sf-render'].map((scheme) => ({
@@ -37,9 +46,43 @@ export function registerShots(folder) {
     return net.fetch(pathToFileURL(path.join(folder, name)).href)
   })
 }
+// Adds the place of one named element to the views a check looks at, such as a row that the
+// pressed button pushed below the fold. An element that is not there, or is there twice, adds none.
+const seekView = ({ key, label }, limit) => {
+  const flat = (text) => text.trim().replace(/\s+/g, ' ').slice(0, limit)
+  const found = [
+    ...document.querySelectorAll(key[0] === '#' ? '#' + CSS.escape(key.slice(1)) : key),
+  ].filter(
+    (el) =>
+      el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) &&
+      flat(el.getAttribute('aria-label') || el.alt || el.innerText || el.placeholder || '') === label,
+  )
+  if (found.length !== 1) return
+  const boxes = []
+  for (let at = found[0].parentElement; at; at = at.parentElement) boxes.push(at)
+  // What a box cuts off stays cut off. The page takes over what its body says.
+  const cuts = (at, axis) => {
+    const own = getComputedStyle(at)[axis]
+    const page = at === document.documentElement && own === 'visible' && document.body
+    return (page ? getComputedStyle(page)[axis] : own) === 'hidden'
+  }
+  const now = () => boxes.map((at) => [at, at.scrollLeft, at.scrollTop])
+  const here = now()
+  found[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+  const there = now().map(([at, left, top], i) => [
+    at,
+    cuts(at, 'overflowX') ? here[i][1] : left,
+    cuts(at, 'overflowY') ? here[i][2] : top,
+  ])
+  for (const [at, left, top] of here) at.scrollTo({ left, top, behavior: 'instant' })
+  const [first = [], ...rest] = globalThis.aideViews || []
+  // The first view is also how the page is put back, so it has to know every box that moves.
+  const start = [...first, ...here.filter(([at]) => !first.some(([x]) => x === at))]
+  globalThis.aideViews = [start, ...rest, there]
+}
 const isErrorPage = (status) => status >= 400
 const inspect =
-  inPage(function (scanCollections, visibleTargets, bounds) {
+  inPage(function (scanCollections, visibleTargets, bounds, pageBottom) {
     const groups = [...document.querySelectorAll('nav,[role=navigation],[role=menubar],[role=tablist]')]
     function navigation(el) {
       const group = el.closest('nav,[role=navigation],[role=menubar],[role=tablist]')
@@ -50,6 +93,21 @@ const inspect =
       return { nav: groups.indexOf(group), order: siblings.indexOf(el) }
     }
     const found = visibleTargets(bounds)
+    // Listed before anything below moves the page, and apart from what the first view shows.
+    const reach = pageBottom()
+    const bottom = Math.min(reach, pageLimits.tall)
+    let below = []
+    if (bottom > innerHeight) {
+      const whole = (el) => bounds(el, bottom)
+      const known = new Set(found.map((n) => n.el))
+      for (const n of found) {
+        const box = whole(n.el)
+        if (box[3] !== n.box[3]) n.whole = box
+      }
+      below = visibleTargets(whole, bottom, pageLimits.listed)
+        .filter((n) => !known.has(n.el))
+        .map(({ row, ...n }) => n)
+    }
     // The button of a check can be further down. The view the page opens with and the one around
     // the button both count, before the action and after it, or scrolling alone would look like a
     // result. The page itself stays where it is.
@@ -75,6 +133,13 @@ const inspect =
       for (const list of Map.groupBy(wide, (n) => n.key).values())
         if (list.length > 1) list.forEach((n, row) => (n.row = row))
     }
+    const pressed = (el) => {
+      if (el.matches('input[type=checkbox],input[type=radio]')) return { pressed: el.checked }
+      const on = ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded']
+        .map((name) => el.getAttribute(name))
+        .find((value) => ['true', 'false'].includes(value))
+      return on ? { pressed: on === 'true' } : {}
+    }
     const read = ({ el, ...target }) => ({
       ...target,
       ...navigation(el),
@@ -98,9 +163,7 @@ const inspect =
             responsive: el.hasAttribute('srcset') || !!el.closest('picture'),
           }
         : {}),
-      ...(el.matches('[aria-pressed=true],[aria-pressed=false]')
-        ? { pressed: el.getAttribute('aria-pressed') === 'true' }
-        : {}),
+      ...pressed(el),
     })
     const nodes = found.map(read)
     const main = [...document.querySelectorAll('main,[role=main]')].find(
@@ -114,7 +177,22 @@ const inspect =
       'button.primary,button[type=submit],[role=tab][aria-selected=true]',
     )
     const accent = primary && getComputedStyle(primary).backgroundColor
+    const links = [...document.querySelectorAll('a[href^="#/"]')].map((el) => ({
+      hash: el
+        .getAttribute('href')
+        .replace(/[?].*$/, '')
+        .replace(/\/$/, ''),
+      label: (el.getAttribute('aria-label') || el.innerText || '').trim().replace(/\s+/g, ' '),
+      nav: !!el.closest('nav,[role=navigation]'),
+    }))
+    // The menu names a screen better than a sentence that happens to lead there.
+    links.sort((a, b) => b.nav - a.nav)
+    const named = new Map()
+    for (const { hash, label } of links)
+      if (hash.length > 2 && hash.length < 120 && label && !named.has(hash))
+        named.set(hash, { hash, label: label.slice(0, 40) })
     const shell = {
+      ...(named.size && { hashes: [...named.values()].slice(0, 30) }),
       collections: scanCollections(),
       top:
         Math.min(
@@ -132,6 +210,9 @@ const inspect =
       w: innerWidth,
       h: innerHeight,
       nodes,
+      ...(bottom > innerHeight && { full: bottom, below: below.map(read) }),
+      ...(reach > bottom && { cut: true }),
+      complete: true,
       ...(wide && { wide: wide.map(read) }),
       readOnly:
         !!document.querySelector('body > [inert]:only-child') ||
@@ -145,6 +226,8 @@ const inspect =
   inPage(visibleTargets) +
   ',' +
   inPage(viewportBox) +
+  ',' +
+  inPage(pageBottom) +
   ')'
 async function deadline(action, ms = 7500) {
   let timer
@@ -306,13 +389,17 @@ export class Preview {
       throw Error('화면을 열 수 없어요. 실행 주소와 페이지 경로를 확인하세요.')
     }
   }
-  async probe(p, s, steps, signal, verify = false, reply) {
+  async probe(p, s, steps, signal, verify = false, reply, seek) {
     if (signal?.aborted) throw Error('요청을 중지했어요.')
     return this.hidden(
       { ...p, probe: true, trace: verify, reply },
       s,
       async (wc) => {
         const run = (code) => wc.executeJavaScriptInIsolatedWorld(347, [{ code }])
+        const look = async () => {
+          if (seek) await run(inPage(seekView) + `(${JSON.stringify(seek)},${pageLimits.label})`)
+          return run(inspect)
+        }
         const abort = () => {
           if (!wc.isDestroyed()) wc.close()
         }
@@ -323,12 +410,12 @@ export class Preview {
           const last = steps.at(-1)
           if (last && (verify || last.type === 'click')) {
             await run(recipeCode(steps.slice(0, -1)))
-            if (verify) before = await run(inspect)
+            if (verify) before = await look()
             // The step itself says why its button cannot be found.
             const scrolled =
               last.type === 'click' && (await run(recipeCode([last], { find: true })).catch(() => {}))
             if (scrolled) {
-              const start = await run(inspect)
+              const start = await look()
               before = { ...(before || start), wide: start.wide }
             }
           }
@@ -340,7 +427,7 @@ export class Preview {
           )
           const probe = this.probes.get(wc.probeKey)
           if (reply) await wait(320)
-          const meta = await run(inspect)
+          const meta = await look()
           if (probe) {
             meta.requests = [...probe.requests]
             meta.replayed = !!probe.replayed
@@ -352,6 +439,7 @@ export class Preview {
             ...meta,
             before,
             controls,
+            errors: [...wc.pageErrors],
             unavailable: [...(this.missing.get(wc.probeKey) || [])],
             ...(this.missing.get(wc.probeKey)?.unlisted && { unlisted: true }),
             at: Date.now(),
@@ -362,6 +450,7 @@ export class Preview {
           throw Object.assign(error, {
             unavailable: [...(this.missing.get(wc.probeKey) || [])],
             readOnly: !!seen?.readOnly,
+            errors: [...wc.pageErrors],
           })
         } finally {
           signal?.removeEventListener('abort', abort)
@@ -510,6 +599,14 @@ export class Preview {
       webPreferences: this.prefs(p),
     })
     const wc = win.webContents
+    // What the page itself could not run. A missing picture or a server out of reach is not that.
+    wc.pageErrors = []
+    wc.on('console-message', (details) => {
+      if (details.level !== 'error' || !/^Uncaught\b/.test(details.message)) return
+      const file = URL.canParse(details.sourceId) ? new URL(details.sourceId).pathname.slice(1) : ''
+      const at = file && ' · ' + decodeURIComponent(file) + ' ' + details.lineNumber + '행'
+      if (wc.pageErrors.length < 5) wc.pageErrors.push(details.message.slice(0, maxText.error) + at)
+    })
     const work = async () => {
       const trace = p.trace && !p.origin
       if (trace) await deadline(wc.loadURL('about:blank'))
@@ -542,8 +639,7 @@ export class Preview {
   async capture(p, s, signal) {
     if (s.scene) throw Error('저장한 장면은 실행 중에 해당 화면으로 이동해 갱신하세요.')
     if (!p.origin && s.file === 'index.html' && builtFile(p.root, s.file)) {
-      const { nodes, w, h, title, state, at, shell } = await this.probe(p, s, [], signal)
-      s.pic = { nodes, w, h, title, state, at, shell, src: 'code-' + id() }
+      s.pic = picture(await this.probe(p, s, [], signal), id())
       delete s.outdated
       return s.pic
     }
@@ -604,11 +700,13 @@ export class Preview {
       throw Error('프로젝트의 실행 화면을 다시 열어 주세요.')
     const pic = await this.snap(wc)
     const file = p.origin ? '' : decodeURIComponent(url.pathname.slice(1)) || 'index.html'
+    const route = withoutQuery(url.hash)
     const sameRoute = (item) =>
-      p.origin
+      (p.origin || hashOf(item.url) === route) &&
+      (p.origin
         ? new URL(item.url, p.origin).pathname === url.pathname
         : item.file?.normalize('NFC') === file.normalize('NFC') ||
-          (item.kind === 'html' && new URL(target(p, item)).pathname === url.pathname)
+          (item.kind === 'html' && new URL(target(p, item)).pathname === url.pathname))
     const current = p.screens.find((item) => item.id === p.selected)
     const base = p.screens.find((item) => !item.scene && sameRoute(item))
     if (replace && (!current?.scene || !sameRoute(current)))
@@ -617,7 +715,7 @@ export class Preview {
     if (scene || !s) {
       s = {
         id: id(),
-        url: base?.url ?? (p.origin ? url.pathname : file === 'index.html' ? '/' : '/' + file),
+        url: base?.url ?? (p.origin ? url.pathname : (file === 'index.html' ? '/' : '/' + file) + route),
         title: pic.title || url.pathname,
         file: base?.file || file,
         kind: base?.kind || (p.origin ? 'web' : 'html'),

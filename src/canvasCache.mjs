@@ -1,7 +1,7 @@
 // Keep decoded pixels only for the current project. An on-screen canvas has its
 // own copy, so dropping a cache entry cannot blank a currently displayed scene.
 export class CanvasCache {
-  constructor(limit = 48 * 1024 * 1024) {
+  constructor(limit = 96 * 1024 * 1024) {
     this.limit = limit
     this.capacity = 32
     this.bytes = 0
@@ -87,8 +87,8 @@ export class CanvasCache {
   }
 }
 
-export function canvasKey(p, page, placement, item) {
-  const { src, at, w, h, state } = page.pic
+export function canvasKey(p, page, placement, item, tall) {
+  const { src, at, w, h, full, state } = page.pic
   return JSON.stringify([
     p.id,
     p.origin,
@@ -102,6 +102,7 @@ export function canvasKey(p, page, placement, item) {
     at,
     w,
     h,
+    (tall && full) || 0,
     state,
     page.outdated,
     page.error,

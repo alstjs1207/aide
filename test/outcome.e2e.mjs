@@ -183,3 +183,77 @@ desktop('outcome · a proposal that cannot be built says so and keeps the page',
   // Nobody said where it belongs, so no area is made up.
   assert.equal(await page.locator('.focused .hot.blank').count(), 0)
 })
+
+desktop(
+  'outcome · an open proposal survives looking elsewhere and is applied from there',
+  async (ctx) => {
+    const { page, write, connect, active, state, read, ipc, button } = ctx
+    const { send, marks, label, ready, input } = helpers(ctx)
+    write('index.html', menu('Opus') + '<a href="/other.html">다른 화면</a>')
+    write('other.html', '<meta charset="utf-8"><h1>다른 화면</h1>')
+    await connect()
+    await active()
+    const edits = [{ file: 'index.html', find: '<h1>대화</h1>', replace: '<h1>새 대화</h1>' }]
+    // The answer names an element, and following that link selects the page, not the condition.
+    const p = await send('제목 바꿔줘', {
+      action: 'implement',
+      criteria,
+      edits,
+      reply: '[[S1.1|대화 제목]]을 바꾸는 변경안이에요.',
+    })
+    const id = p.focus
+    assert.ok(id)
+    await label('변경안 적용 화면')
+    await page
+      .locator('.talk')
+      .getByRole('button', { name: /대화 제목/ })
+      .first()
+      .click()
+    await page.waitForFunction(async () => !(await window.aide.request('boot')).p.focus)
+    await label('변경안 적용 화면')
+    await ready()
+    assert.equal((await marks()).length, 1)
+    assert.equal(await input.getAttribute('placeholder'), '변경안 적용하고 검증해 줘')
+    // Another page shows itself, and the proposal still waits in the chat.
+    const other = p.screens.find((s) => s.file === 'other.html')
+    assert.ok(other, 'the second page is known')
+    await page.locator('.navrow').filter({ hasText: other.title }).first().click()
+    await page.locator('.focused .flabel').filter({ hasText: other.title }).waitFor()
+    assert.equal(await page.locator('.focused .outcomeState').count(), 0)
+    await page.getByPlaceholder('변경안 적용하고 검증해 줘').waitFor()
+    assert.match(read('index.html'), /<h1>대화</)
+    await send('적용해줘', {}, edits)
+    const done = await state()
+    assert.match(read('index.html'), /<h1>새 대화</)
+    assert.deepEqual([done.focus, done.selected], [id, p.selected])
+    assert.equal(await page.getByText('적용할 변경안이 없어요').count(), 0)
+    assert.equal((await ipc('boot')).fileChanges, undefined)
+    assert.equal(await page.getByText('달라진 요소를 찾지 못했어요').count(), 0)
+    assert.equal(await button('목표 시안').count(), 1)
+  },
+)
+
+desktop('outcome · applying a change nobody can see on the canvas says why', async (ctx) => {
+  const { page, write, connect, active, state, ipc } = ctx
+  const { send, label } = helpers(ctx)
+  write('index.html', menu('Opus'))
+  await connect()
+  await active()
+  const edits = [{ file: 'index.html', find: '<h1>대화</h1>', replace: '<h1>대화</h1><!-- 계정 -->' }]
+  const p = await send('계정 이름 보여줘', { action: 'implement', criteria, edits })
+  await label('변경안 적용 화면 · 달라진 요소를 찾지 못함')
+  // Dropping it works from the page as well, and leaves the file alone.
+  await ipc('select', { project: p.id, screen: p.selected })
+  await page.reload()
+  await active()
+  await send('취소해줘', { action: 'cancel' })
+  assert.equal((await ipc('boot')).fileChanges, undefined)
+  await ipc('select', { project: p.id, screen: p.selected, focus: p.focus })
+  await page.reload()
+  await active()
+  await send('다시 만들어줘', { action: 'implement', edits })
+  await send('적용해줘', {}, edits)
+  const f = (await state()).features.find((v) => v.id === p.focus)
+  assert.match(f.messages.at(-1).text, /캔버스 화면에서는 달라진 요소를 찾지 못했어요/)
+  await page.locator('.talk').getByText('달라진 요소를 찾지 못했어요').first().waitFor()
+})

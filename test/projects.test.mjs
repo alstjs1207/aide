@@ -103,18 +103,9 @@ test('rejects incorrect project, malformed identifiers and missing focus before 
   await assert.rejects(call('add', { title: ' ' }), /기능 이름/)
   await assert.rejects(call('select', { screen: 'bad' }), /대상/)
   await assert.rejects(call('noSuchAction'), /지원/)
-  for (const op of [
-    'update',
-    'remove',
-    'decide',
-    'demoEdit',
-    'demoCheck',
-    'proof',
-    'record',
-    'apply',
-    'unlink',
-  ])
+  for (const op of ['update', 'remove', 'decide', 'demoEdit', 'demoCheck', 'proof', 'record', 'unlink'])
     await assert.rejects(call(op), /완료 조건/)
+  await assert.rejects(call('apply'), /변경안/)
   assert.deepEqual(p, before)
 })
 test('rejecting an invalid focus does not partially change the active screen', async (t) => {

@@ -3,7 +3,6 @@ import { maxText } from '../desktop/limits.mjs'
 import { ReviewList, ReviewDetail } from './Review'
 import { reviewKind, reviewIntent, sessionFor } from '../desktop/review.mjs'
 import { describe, edit, mentionOf, picksOf, removeBefore, segments } from './attachments.mjs'
-import { createTwoFilesPatch } from 'diff'
 import React, { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react'
 import { exampleUnmade } from '../desktop/condition-rules.mjs'
 import { unbuilt } from '../desktop/progress.mjs'
@@ -59,6 +58,7 @@ import { StageProgress } from './Progress'
 import { WorkStatus, checkingWork } from './Work'
 import AideJelly from './AideJelly'
 import { visual } from '../desktop/layout.mjs'
+import { elementsOf, onlyOne } from '../desktop/targets.mjs'
 import { phases } from '../desktop/progress.mjs'
 const tabs = [
   ['chat', '대화', MessageCircle],
@@ -324,32 +324,6 @@ function ChatSummary({ draft, rows }) {
     </section>
   )
 }
-const InlineReview = React.memo(function InlineReview({ changes, revisions, requested }) {
-  return (
-    <div className="chatDiff">
-      {requested && <RequestedList requested={requested} />}
-      {revisions?.length > 0 && <RevisionList revisions={revisions} />}
-      {changes.map((c) => (
-        <details open key={c.file}>
-          <summary>{c.file}</summary>
-          <pre>
-            {createTwoFilesPatch(c.file, c.file, c.before || '', c.after, '', '', { context: 1 })
-              .split('\n')
-              .slice(4)
-              .map((line, i) => (
-                <span
-                  key={i}
-                  className={line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : ''}
-                >
-                  {line + '\n'}
-                </span>
-              ))}
-          </pre>
-        </details>
-      ))}
-    </div>
-  )
-})
 function SavedPlan({ id }) {
   const { p } = useDesk()
   const note = p.screenPlans?.find((v) => v.id === id)
@@ -428,6 +402,7 @@ function Conversation() {
     busy,
     job,
     fileChanges,
+    proposedFor,
     diffKey,
     revisions,
     requested,
@@ -541,7 +516,9 @@ function Conversation() {
             local ? direct.doing : 'AI 작업 중',
           )
     if (result) {
-      setDrafts((prev) => ({ ...prev, [key]: { mode: prev[key]?.mode } }))
+      // A proposal is applied or dropped by saying so, which only the automatic mode understands.
+      const proposed = mode === 'edit' && result.fileChanges
+      setDrafts((prev) => ({ ...prev, [key]: proposed ? {} : { mode: prev[key]?.mode } }))
       if (result.chatAction === 'image') openImage(selection, null, text)
       if (
         [
@@ -637,12 +614,10 @@ function Conversation() {
           <ChatSummary draft={proposal || undefined} rows={related} />
         )}
         {!busy && fileChanges && mode === 'chat' && (
-          <InlineReview changes={fileChanges} revisions={revisions} requested={requested} />
-        )}
-        {fileChanges && (
-          <button className="primary block" onClick={() => modalOpen('diff')}>
-            변경안 검토 · 파일 {fileChanges.length}개
-          </button>
+          <>
+            {requested && <RequestedList requested={requested} />}
+            {revisions?.length > 0 && <RevisionList revisions={revisions} />}
+          </>
         )}
         {!busy && !fileChanges && applied && (!f || applied.feature === f.id) && (
           <button className="quick" onClick={() => modalOpen('revert')}>
@@ -653,7 +628,7 @@ function Conversation() {
         )}
         {p.demo && demoBase(p, f) && !busy && <DemoActions />}
         {showing && <PrototypeControls feature={f} />}
-        {f?.layout && !related.length && visual(f) && !busy && !fileChanges && (
+        {f?.layout && !related.length && visual(f) && !busy && proposedFor !== f.id && (
           <button
             className="quick planAction"
             onClick={() => {
@@ -762,7 +737,7 @@ function Conversation() {
                       ? sessionFor(p, f)
                         ? '모두 확인 후 통과, 실패 또는 취소를 입력하세요'
                         : fileChanges
-                          ? '변경안을 검토하고 적용해줘'
+                          ? '변경안을 적용하거나 취소해 달라고 말하세요'
                           : '기획부터 구현, 검증까지 요청하세요'
                       : mode === 'record'
                         ? '결정한 내용과 이유를 기록하세요'
@@ -806,11 +781,6 @@ function Conversation() {
               }}
             />
           </div>
-          {!busy && fileChanges && (
-            <button className="reviewJump" onClick={() => modalOpen('diff')}>
-              변경안 검토 열기 <small>파일 {fileChanges.length}개</small>
-            </button>
-          )}
           {!busy && unanswered > 0 && (
             <button className="reviewJump" onClick={showResult}>
               결과 그림 확인 <small>{unanswered}개</small>
@@ -891,8 +861,7 @@ function Conversation() {
             ? '기획에 저장하려면 완료 조건을 먼저 선택하세요. AI에 보내려면 자동이나 질문을 누르세요.'
             : mode === 'record'
               ? '기획에 저장 · 지금 AI에 보내지 않아요. 이후 AI 요청에 관련 기획이 포함될 수 있어요.'
-              : 'AI로 보내면 구독 사용량이 발생할 수 있어요.' +
-                (mode === 'chat' ? ' 자동일 때는 요청에 따라 AI를 쓸 수 있어요.' : '')}
+              : ''}
         </p>
         <ChatModels local={mode === 'record'} />
       </div>
@@ -1003,9 +972,9 @@ function SourceControls() {
 }
 function ScreenPlans({ area, source }) {
   const { screenPlans = [], s, codeElements = [] } = useDesk()
-  const node = s.pic?.nodes?.[area?.index]
-  const byName = node && s.pic.nodes.filter((n) => n.label === node.label).length === 1
-  const byId = node?.key?.startsWith('#') && s.pic.nodes.filter((n) => n.key === node.key).length === 1
+  const node = elementsOf(s.pic)[area?.index]
+  const byName = node && onlyOne(s.pic, (n) => n.label === node.label) === node
+  const byId = node?.key?.startsWith('#') && onlyOne(s.pic, (n) => n.key === node.key) === node
   const candidates = node ? codeElements.filter((e) => byId && e.selector === node.key) : []
   const named = byName ? codeElements.filter((e) => e.label === node.label) : []
   const controls = candidates.length ? candidates : named

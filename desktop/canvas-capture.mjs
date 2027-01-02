@@ -1,4 +1,5 @@
 import { BrowserWindow, session } from 'electron'
+import { pageLimits } from './limits.mjs'
 
 // Render the whole scene at its own viewport size, even when only one corner is
 // visible on the board. The project still runs in its own sandboxed sf-render
@@ -19,6 +20,26 @@ function loadFrame(url) {
     })
     frame.src = url
     document.body.append(frame)
+  })
+}
+
+// Moves the page in the frame and answers how far it really went.
+function scrollFrame(top) {
+  return new Promise((resolve) => {
+    const frame = document.querySelector('iframe').contentWindow
+    const timer = setTimeout(() => done(null), 3000)
+    function done(at) {
+      clearTimeout(timer)
+      removeEventListener('message', received)
+      if (at === null) return resolve(null)
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(at)))
+    }
+    function received(e) {
+      if (e.source === frame && e.data?.kind === 'aide-scrolled')
+        done(Number.isFinite(e.data.top) ? e.data.top : null)
+    }
+    addEventListener('message', received)
+    frame.postMessage({ kind: 'aide-scroll', top }, '*')
   })
 }
 
@@ -77,7 +98,7 @@ export class CanvasCapture {
   }
 
   async render(url, entry) {
-    const { w, h } = entry.screen.pic
+    const { w, h, full } = entry.screen.pic
     if (![w, h].every((n) => Number.isSafeInteger(n) && n > 0 && n <= 4096) || w * h > 4000000)
       return null
     const win = new BrowserWindow({
@@ -128,7 +149,23 @@ export class CanvasCapture {
           return snapshot()
         })
         if (image.isEmpty()) return null
-        return { png: image.toPNG(), geometry: result.geometry }
+        // What is further down. A view that cannot be reached is left out, the others stay.
+        const more = []
+        const longer = result.geometry?.full
+        const end = full && longer > full ? Math.min(longer, pageLimits.tall) : full
+        const until = Date.now() + 9000
+        for (let top = h; top < end && Date.now() < until && !win.isDestroyed(); top += h) {
+          const at = await wc
+            .executeJavaScriptInIsolatedWorld(347, [
+              { code: '(' + String(scrollFrame) + ')(' + top + ')' },
+            ])
+            .catch(() => null)
+          if (at === null || at <= (more.at(-1)?.top ?? 0)) break
+          const view = await snapshot().catch(() => null)
+          if (!view || view.isEmpty()) break
+          more.push({ top: at, png: view.toPNG() })
+        }
+        return { png: image.toPNG(), more, geometry: result.geometry }
       }
       return await Promise.race([capture(), closed])
     } finally {

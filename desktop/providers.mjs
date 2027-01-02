@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { save, load } from './store.mjs'
 import { providerNames } from './provider-names.mjs'
+import { claudeModels, isClaudeAlias } from './claude-models.mjs'
 
 const run = promisify(execFile)
 export const providers = Object.keys(providerNames)
@@ -82,15 +83,11 @@ export async function account(key = 'codex') {
     }
   }
 }
-const claudeModels = ['Sonnet', 'Opus', 'Haiku', 'Fable'].map((name) => ({
-  id: name.toLowerCase(),
-  name,
-}))
 export function validModel(key, id) {
   if (typeof id !== 'string' || id.length > maxText.model || !providers.includes(key)) return false
   if (!id) return true
   return key === 'claude'
-    ? claudeModels.some((m) => m.id === id) || /^claude-[a-z0-9][a-z0-9._-]*$/.test(id)
+    ? isClaudeAlias(id) || /^claude-[a-z0-9][a-z0-9._-]*$/.test(id)
     : /^(?:gpt-[a-z0-9]|codex-[a-z0-9]|o[1-9])[a-z0-9._-]*$/.test(id)
 }
 

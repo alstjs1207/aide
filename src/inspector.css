@@ -270,6 +270,9 @@ input::placeholder {
   color: var(--sub);
   word-break: keep-all;
 }
+.sendNotice:empty {
+  margin: 0;
+}
 .chatModels {
   display: flex;
   align-items: center;
@@ -586,34 +589,6 @@ input::placeholder {
   color: var(--sub);
   font-size: 12px;
   margin-top: 9px;
-}
-.chatDiff {
-  margin-bottom: 10px;
-  font-size: 12px;
-}
-.chatDiff summary {
-  cursor: pointer;
-  padding: 5px;
-  font-weight: 600;
-}
-.chatDiff pre {
-  overflow: auto;
-  max-height: 150px;
-  font:
-    11px/1.6 ui-monospace,
-    monospace;
-  margin: 0;
-  background: #f7f7f5;
-  padding: 8px;
-  border-radius: 8px;
-}
-.chatDiff .added {
-  color: #137956;
-  background: #e0f5eb;
-}
-.chatDiff .removed {
-  color: #af3838;
-  background: #fce7e7;
 }
 .chatRegion {
   container-type: inline-size;
@@ -1021,7 +996,7 @@ tr.located {
   margin: 0 auto;
 }
 
-/* Seen while the keyboard is on it: the review button above the message box is one Tab away. */
+/* Seen while the keyboard is on it: the button for the results above the message box is one Tab away. */
 .reviewJump {
   color: var(--brand-ink);
   font-weight: 600;

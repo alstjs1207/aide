@@ -1,4 +1,5 @@
-import { maxText, maxCount, patterns } from './limits.mjs'
+import { maxText, maxCount, pageLimits, patterns } from './limits.mjs'
+import { heightOf } from './targets.mjs'
 import { answerLapsed, builtInExample, sameCondition } from './condition-rules.mjs'
 import { reviewIntent } from './review.mjs'
 import { reviewChat } from './review-chat.mjs'
@@ -41,14 +42,17 @@ import {
   holdTest,
   relinkTest,
   revision as projectRevision,
+  picture,
 } from './automation.mjs'
 import { discover, discoveryKey, found } from './discovery.mjs'
 import { startChecks } from './first-check.mjs'
 import { addMismatch, mergeMismatches, resolveMismatch, syncMismatches } from './mismatch.mjs'
 import { planLines } from './compare.mjs'
 import { demoProject, decide, installRetry, demoCheck } from './demo.mjs'
-import { approves, converse, runChecks } from './chat.mjs'
-import { boxesOf, differences, outcomeOf } from './outcome.mjs'
+import { approves, checksFor, converse, runChecks } from './chat.mjs'
+import { hashOf, screenAddress, screenNamed, withoutHash } from './hash-routes.mjs'
+import { addAskedScreens, addHashScreens } from './hash-screens.mjs'
+import { changedBoxes, outcomeOf, unseenNote } from './outcome.mjs'
 import { documentList, readPlaces, withoutMarks } from './places.mjs'
 import { applyChanges, prepare, infer } from './agent.mjs'
 import {
@@ -124,8 +128,8 @@ function row(arr, key) {
 }
 function screenOf(p, input) {
   const url = trim(input, 350) || '/'
-  if (!url.startsWith('/') || url.startsWith('//') || url.includes('\\') || /[?#]/.test(url))
-    throw Error('화면 경로는 / 로 시작하고 쿼리나 해시를 포함하지 않아야 해요.')
+  if (!screenAddress.test(url))
+    throw Error('화면 경로는 / 로 시작하고 쿼리를 포함하지 않아야 해요. 예: /shop, /#/shop')
   const match = p.screens.find((s) => !s.scene && s.url === url)
   if (match) return match
   const s = {
@@ -137,6 +141,9 @@ function screenOf(p, input) {
     w: 1280,
     h: 760,
   }
+  // A route after '#' opens in the file of its page.
+  const base = hashOf(url) && p.screens.find((x) => !x.scene && x.url === withoutHash(url))
+  if (base) Object.assign(s, { kind: base.kind, file: base.file, w: base.w, h: base.h })
   p.screens.push(s)
   return s
 }
@@ -148,7 +155,7 @@ function valuesFor(p, a) {
   const box =
     Array.isArray(a.box) &&
     a.box.length === 4 &&
-    a.box.every((x) => Number.isFinite(x) && x >= 0 && x <= 1)
+    a.box.every((x, i) => Number.isFinite(x) && x >= 0 && x <= (i % 2 ? pageLimits.lowest : 1))
       ? a.box
       : null
   return {
@@ -222,6 +229,17 @@ function registerFound(p) {
   p.discovery.items = []
   return rows.filter((x) => !x.old).length
 }
+const appliedText = ({ query, repairing, revisions }) =>
+  [
+    repairing
+      ? '검사에서 찾은 문제를 고쳐 저장했어요.'
+      : query
+        ? '요청한 변경을 저장했어요. “되돌려줘”라고 하면 이전 코드로 돌아가요.'
+        : '검토한 변경안을 적용했어요.',
+    ...(query && revisions.length
+      ? ['새 동작에 맞춰 바꾼 완료 조건', ...revisions.map((r) => '· ' + r.after.condition)]
+      : []),
+  ].join('\n')
 export class Projects {
   constructor(folder, example, preview, progress, connections = { provider: 'codex' }) {
     this.folder = folder
@@ -243,6 +261,7 @@ export class Projects {
     this.revisions = new WeakMap()
     this.requested = new WeakMap()
     this.drawings = new WeakMap()
+    this.edits = new WeakMap()
     this.outcomes = new WeakMap()
     this.renderRevisions = new WeakMap()
   }
@@ -296,8 +315,9 @@ export class Projects {
     return { ...page, pic: made.pic, steps: made.steps, example: this.p.focus, made: true }
   }
   // The page with a proposal on it, made once for a proposal and the files around it.
-  outcome(key, diffKey) {
+  outcome(focus, diffKey) {
     const { p } = this
+    const key = this.openProposal(focus)
     const f = p.features.find((x) => x.id === key)
     const changes = this.proposals.get(key)
     if (!f || !changes || (diffKey !== undefined && this.review(key).diffKey !== diffKey)) return null
@@ -318,6 +338,20 @@ export class Projects {
     if (f && !this.madeFor.has(changes))
       this.madeFor.set(changes, { condition: f.condition, check: f.check })
     return this.madeFor.get(changes) || {}
+  }
+  // The proposal this conversation waits on. Looking at another page or condition does not put it
+  // away. Work started there afterwards does, and then it stays with its own condition.
+  openProposal(focus) {
+    if (this.proposals.has(focus)) return focus
+    const { p } = this
+    const key = [...this.proposals.keys()].at(-1)
+    const f = p.features.find((x) => x.id === key)
+    if (!f) return undefined
+    const asked = (owner) => owner.messages?.findLast((m) => m.who === 'user' && m.order)?.order ?? 0
+    const other = p.features.find((x) => x.id === focus)
+    const page = p.screens.find((s) => s.id === p.selected)
+    const begun = other ? unfinished(other) && other : page?.chatDraft && page
+    return begun && asked(begun) > asked(f) ? undefined : key
   }
   closeProposal(key) {
     this.proposals.delete(key)
@@ -379,6 +413,7 @@ export class Projects {
   persist(reason, index = this.all) {
     const p = this.p
     if (!p.offline) this.explainDropped(reason)
+    if (!p.offline && !p.codeOnly) addHashScreens(p)
     syncThread(p)
     if (!p.offline) {
       expireEvidence(p)
@@ -595,13 +630,15 @@ export class Projects {
     }
     return changed
   }
-  review(key) {
+  review(focus) {
+    const key = this.openProposal(focus)
     const fileChanges = this.proposals.get(key)
     const forecast = this.forecasts.get(fileChanges)
     const revisions = this.revisions.get(fileChanges)
     const requested = reviewRequested(this.requested.get(fileChanges), this.chatChecks.get(fileChanges))
     return {
       fileChanges,
+      proposedFor: key ?? null,
       forecast,
       revisions,
       requested,
@@ -686,13 +723,18 @@ export class Projects {
     })
   }
   // Links the other conditions of an applied change to its files and checks all of them.
-  async checkApplied({ f, changes, checks, requested, earlier, signal }) {
-    if (!checks) return
+  async checkApplied({ f, changes, checks, requested, earlier, signal, said }) {
+    if (!checks) return []
     const { p } = this
     checks.push(...requested.added)
+    // What passed before and is open again because of this change is pressed once more.
+    const again = p.features
+      .filter((v) => earlier.settled.has(v.id) && v.status !== 'verified' && v.chatCheck)
+      .filter((v) => !checks.some((c) => c.id === v.id) && sameCondition(v, v.chatCheck))
+    checks.push(...again.slice(0, 12).map((v) => ({ ...v.chatCheck, id: v.id, regress: true })))
     for (const c of checks) {
       const v = p.features.find((x) => x.id === c.id)
-      if (!v || v === f || (!c.resolved && v.chatGroup !== f.chatGroup)) continue
+      if (!v || v === f || c.regress || (!c.resolved && v.chatGroup !== f.chatGroup)) continue
       v.files = [...new Set([...v.files, ...changes.map((c) => c.file)])]
       if (unfinished(v)) advance(v, 'check')
       screenMade(v)
@@ -702,9 +744,9 @@ export class Projects {
     }
     // The check results below list every condition of this change.
     delete f.messages.at(-1).links
-    f.messages.at(-1).text = '검토한 변경안을 적용했어요.'
+    f.messages.at(-1).text = said
     this.persist()
-    await runChecks(this, checks, signal, f.messages, true, requested.list, earlier)
+    return runChecks(this, checks, signal, f.messages, true, requested.list, earlier)
   }
   // Moves the planned area to what the change made. The place is part of what a result was
   // recorded for, so it moves before the checks and never under evidence that still counts.
@@ -712,7 +754,7 @@ export class Projects {
     const page = this.p.screens.find((s) => s.id === f.screen)
     if (!before?.nodes || !page?.pic || page.error || page.outdated || renderedBox(f, page.pic)) return
     if (f.implementation && !f.implementation.expired) return
-    const [box] = boxesOf(differences(before.nodes, page.pic.nodes), page.pic)
+    const [box] = changedBoxes(before, page.pic)
     if (box) f.box = box
   }
   // Shows the screen the change made, with what is new on it.
@@ -720,7 +762,7 @@ export class Projects {
     const { p } = this
     const page = p.screens.find((s) => s.id === f.screen)
     if (!page?.pic || page.error || page.outdated || !p.features.includes(f)) return
-    const seen = boxesOf(differences(before?.nodes, page.pic.nodes), page.pic)
+    const seen = changedBoxes(before, page.pic)
     // Something that opens only after a press is shown in that state. The files are already
     // written, so the page before the change is the one that is made again from memory.
     const outcome =
@@ -730,6 +772,8 @@ export class Projects {
           )
         : null
     if (signal?.aborted) return
+    if (outcome?.compared && !outcome.boxes.length)
+      f.messages.push({ who: 'guide', text: unseenNote(outcome) })
     const opened = outcome?.pressed.length && outcome.boxes.length ? outcome : null
     const boxes = opened ? opened.boxes : before?.nodes ? seen : []
     f.made = {
@@ -738,6 +782,269 @@ export class Projects {
       boxes,
       ...(opened && { pic: opened.pic, steps: opened.steps, pressed: opened.pressed }),
     }
+  }
+  // Writes the proposal this conversation waits on, checks it and shows the result.
+  // `query` is the request it was made for, when it is applied right away.
+  async applyProposal(p, a, signal, { consent, query, repairing } = {}) {
+    const f = p.features.find((v) => v.id === this.openProposal(p.focus))
+    const changes = this.proposals.get(f?.id)
+    if (!changes || a.diffKey !== this.review(f.id).diffKey) throw Error('변경안을 다시 요청하세요.')
+    const checks = this.chatChecks.get(changes)
+    const keep = a.keepConditions === true
+    const revisions = keep ? [] : this.revisions.get(changes) || []
+    if (conditionsMoved(p, { checks, revisions })) {
+      this.persist()
+      throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
+    }
+    const view = p.screens.find((s) => s.id === f.screen)
+    const shown = view?.outdated || view?.error ? null : view?.pic
+    const errors = query ? await this.errorsOn(p, view, signal) : []
+    this.progress(query ? '변경한 코드를 저장하고 있어요' : '검토한 코드를 저장하고 있어요')
+    const settled = new Set(p.features.filter((v) => v.status === 'verified').map((v) => v.id))
+    const backup = this.changes.remember(
+      p.id,
+      f,
+      changes,
+      revisions,
+      p.features.filter((v) => v !== f && checks?.some((c) => c.id === v.id)),
+      p.features.filter((v) => v.proof && v.files.some((k) => changes.some((c) => c.file === k))),
+      p.root,
+    )
+    try {
+      applyChanges(p.root, changes)
+    } catch (error) {
+      this.changes.forget(p.id, backup)
+      // The chat says so as well, before the proposal stops being offered.
+      if (changedFiles(p.root, changes).length) this.persist()
+      throw error
+    }
+    if (consent) f.messages.push({ who: 'user', text: consent })
+    this.closeProposal(f.id)
+    if (p.focus !== f.id) select(p, f.screen, f.id)
+    applyRevisions(p, revisions)
+    reword(checks, revisions)
+    const requested = applyRequested(p, this.requested.get(changes), changes, keep)
+    const earlier = { changes, settled, pictures: this.drawings.get(changes) }
+    this.changes.added(p.id, backup, requested.added)
+    // The files are written by now. Whatever ends the check, the conditions and the undo have
+    // to say so.
+    try {
+      await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용', signal)
+      if (query) await this.followRoute(f, [...checks, ...requested.added], query, changes, signal)
+      this.placeApplied(f, shown)
+      const failed = await this.checkApplied({
+        f,
+        changes,
+        checks,
+        requested,
+        earlier,
+        signal,
+        said: appliedText({ query, repairing, revisions }),
+      })
+      await this.settleScene(f, shown, changes, checks, signal)
+      const broken = query ? await this.newErrors(p, f, errors, signal) : []
+      if (broken.length)
+        f.messages.push({
+          who: 'guide',
+          text: '화면을 여는 동안 코드 오류가 났어요.\n' + broken.map((x) => '× ' + x).join('\n'),
+        })
+      if (query && (failed.length || broken.length) && !signal?.aborted) {
+        if (repairing) this.tellLeft(f, failed, broken)
+        else await this.repair(f, { failed, broken, checks, requested, query, signal })
+      }
+    } catch (error) {
+      try {
+        applyScan(p, await analyze(p.root))
+      } catch {
+        /* The conditions of this change are open already. */
+      }
+      for (const v of p.features)
+        if (v.status === 'verified' && v.files.some((k) => changes.some((c) => c.file === k)))
+          needsRecheck(v)
+      f.messages.push({
+        who: 'guide',
+        text:
+          '코드는 저장했지만 검사를 끝내지 못했어요. ' +
+          (signal?.aborted ? '요청을 중지했어요. ' : error.message + ' ') +
+          '다시 검증하거나 적용 전으로 되돌릴 수 있어요.',
+        links: [{ kind: 'condition', id: f.id }],
+      })
+    } finally {
+      this.changes.settle(p, backup)
+    }
+  }
+  // Applies what was just asked for. A file that changed meanwhile is read again, so the request
+  // does not have to be repeated.
+  async applyNow(p, query, signal, extra) {
+    const key = this.openProposal(p.focus)
+    const f = p.features.find((v) => v.id === key)
+    let changes = this.proposals.get(key)
+    try {
+      if (changedFiles(p.root, changes).length) {
+        const next = prepare(p.root, this.edits.get(changes))
+        for (const kept of [
+          this.chatChecks,
+          this.revisions,
+          this.requested,
+          this.drawings,
+          this.madeFor,
+        ])
+          if (kept.has(changes)) kept.set(next, kept.get(changes))
+        this.proposals.set(key, (changes = next))
+      }
+      await this.applyProposal(p, { diffKey: this.review(key).diffKey }, signal, { query })
+      extra.chatAction = 'applied'
+    } catch (error) {
+      if (this.proposals.get(key) === changes) this.closeProposal(key)
+      f.messages.push({ who: 'error', text: '변경을 저장하지 못했어요. ' + error.message })
+    }
+  }
+  // The screen a message names is opened before the request is read.
+  async goToNamed(p, f, query, signal) {
+    const page = screenNamed(p, query)
+    const now = p.screens.find((s) => s.id === p.selected)
+    if (!page || page.url === now.url || this.proposals.size) return f
+    p.selected = page.id
+    p.focus = null
+    if (!page.pic || page.outdated)
+      try {
+        await this.preview.capture(p, page, signal)
+        delete page.error
+      } catch (error) {
+        if (signal?.aborted) throw error
+        page.error = error.message
+      }
+    return undefined
+  }
+  // A new screen is where its own conditions belong, once the change has made it.
+  async followRoute(f, checks, query, changes, signal) {
+    const { p } = this
+    addHashScreens(p)
+    addAskedScreens(p, query, changes)
+    const page = screenNamed(p, query)
+    const now = p.screens.find((s) => s.id === f.screen)
+    if (!page || page === now || page.url === now?.url || page.pic) return
+    for (const v of p.features)
+      if (v === f || checks.some((c) => c.id === v.id && v.screen === f.screen && !v.proof)) {
+        v.screen = page.id
+        v.box = null
+      }
+    select(p, page.id, f.id)
+    try {
+      await this.preview.capture(p, page, signal)
+      delete page.error
+    } catch (error) {
+      if (signal?.aborted) throw error
+      page.error = error.message
+    }
+  }
+  // What the code of a page fails at while it opens.
+  async errorsOn(p, page, signal) {
+    if (!this.preview?.probe || p.origin || p.offline || page?.kind !== 'html') return []
+    const base = page.auto ? p.screens.find((s) => s.id === page.auto.base) || page : page
+    try {
+      return (await this.preview.probe(p, base, page.steps || [], signal)).errors || []
+    } catch (error) {
+      if (signal?.aborted) throw error
+      return error.errors?.length ? error.errors : ['화면이 열리지 않아요. ' + error.message]
+    }
+  }
+  async newErrors(p, f, before, signal) {
+    const plain = (text) => text.replace(/ \d+행$/, '')
+    const known = before.map(plain)
+    const page = p.screens.find((s) => s.id === f.screen)
+    return (await this.errorsOn(p, page, signal)).filter((x) => !known.includes(plain(x)))
+  }
+  tellLeft(f, failed, broken, tried = true) {
+    const titles = failed.map(({ id, note }) => {
+      const v = this.p.features.find((x) => x.id === id)
+      return '× ' + (v ? v.title + ' · ' : '') + note
+    })
+    f.messages.push({
+      who: 'guide',
+      text:
+        (tried
+          ? '자동으로 한 번 고쳤지만 아직 남은 문제가 있어요.\n'
+          : '자동으로 고칠 곳을 찾지 못했어요. 남은 문제예요.\n') +
+        [...titles, ...broken.map((x) => '× ' + x)].join('\n') +
+        '\n실행 화면에서 이 동작을 확인한 뒤 어떻게 보여야 하는지 알려 주거나, 되돌려 달라고 말해 주세요.',
+    })
+  }
+  // A change whose own check failed is corrected once without being asked. It never loosens the
+  // conditions, and what is left after it is told.
+  async repair(f, { failed, broken, checks, requested, query, signal }) {
+    const { p } = this
+    this.progress('검사에서 찾은 문제를 고치고 있어요')
+    const lines = [
+      ...failed.map(({ id, note }) => {
+        const v = p.features.find((x) => x.id === id)
+        return '조건 ' + (p.features.indexOf(v) + 1) + ' “' + v.condition + '” 실패: ' + note
+      }),
+      ...broken.map((x) => '코드 오류: ' + x),
+    ]
+    let out
+    let problem
+    try {
+      out = await infer({
+        provider: this.connections.provider,
+        model: this.connections.model || '',
+        where: { docs: [], recent: this.changes.recent(p.id) },
+        p,
+        mode: 'chat',
+        query:
+          '방금 적용한 변경을 앱이 실제로 실행해 다음 문제를 찾았습니다.\n' +
+          lines.join('\n') +
+          '\n원래 요청: ' +
+          query +
+          '\n실제 코드에서 원인을 찾아 implement로 고치세요. hold=false입니다. 완료 조건이나 테스트의 기대값을 낮추지 말고 requested, revisions, resolves, agreements는 빈 배열로 두세요. 코드는 맞고 검사의 조작이나 문구가 실제 화면과 달랐다면 edits 없이 verify로 tests만 바로잡으세요.',
+        f,
+        data: this.folder,
+        signal,
+        progress: this.progress,
+      })
+      if (out.action === 'implement' && out.edits.length) {
+        const changes = prepare(p.root, out.edits)
+        const features = checks.map((c) => p.features.find((v) => v.id === c.id)).filter(Boolean)
+        const named = checksFor(p, features, out.tests, false, out.units, out.pictures)
+        this.chatChecks.set(
+          changes,
+          named.map((c) => {
+            const old = checks.find((x) => x.id === c.id)
+            return {
+              ...c,
+              test: c.test || old.test,
+              units: c.units.length ? c.units : old.units,
+              resolved: true,
+            }
+          }),
+        )
+        this.requested.set(
+          changes,
+          (requested.list || []).map((r) => ({ ...r, kind: r.id ? 'existing' : 'none' })),
+        )
+        this.edits.set(changes, out.edits)
+        this.proposals.set(f.id, changes)
+        const { diffKey } = this.review(f.id)
+        await this.applyProposal(p, { diffKey }, signal, { query, repairing: true })
+        this.changes.join(p.id)
+        return
+      }
+      if (out.tests.length || out.units.length) {
+        const features = failed.map(({ id }) => p.features.find((v) => v.id === id)).filter(Boolean)
+        // What failed on the screen passes only on the screen. A unit test alone never replaces it.
+        const named = checksFor(p, features, out.tests, false, out.units, out.pictures).filter(
+          (c) => c.test || !checks.find((x) => x.id === c.id)?.test,
+        )
+        const kept = failed.filter(({ id }) => !named.some((c) => c.id === id))
+        if (named.length) failed = [...kept, ...(await runChecks(this, named, signal, f.messages))]
+      }
+    } catch (error) {
+      if (signal?.aborted) throw error
+      problem = error.message
+    }
+    if (!failed.length && !broken.length) return
+    if (problem) f.messages.push({ who: 'guide', text: '자동으로 고치지 못했어요. ' + problem })
+    else this.tellLeft(f, failed, broken, false)
   }
   async ai(p, f, a, signal) {
     const provider = this.connections.provider
@@ -763,14 +1070,17 @@ export class Projects {
     // they stand in the sentence. Anything else is read as the single selection it was before.
     // The sentence is short enough to bound them. This only keeps a forged request small.
     const list = (v) => (Array.isArray(v) ? v.slice(0, maxCount.mentions) : [])
+    // Without a picked element, the address in the message says which screen it is about.
+    if (mode === 'chat' && !trim(a.selection)) f = await this.goToNamed(p, f, query, signal)
     const names = list(a.selections).map((v) => trim(v, 150))
     const boxes = list(a.areas)
+    const bottom = heightOf(row(p.screens, p.selected).pic)
     const marks = list(a.mentions).map((v) => trim(v, maxText.mark))
     const many =
       names.length > 1 &&
       names.length === boxes.length &&
       names.every(Boolean) &&
-      boxes.every(selectionBox)
+      boxes.every((box) => selectionBox(box, bottom))
     const selection = many ? names : trim(a.selection, 150)
     const picked = many ? trim(names.join(' · '), maxText.selection) : selection
     if (mode === 'edit') this.closeProposal(f.id)
@@ -793,29 +1103,53 @@ export class Projects {
       throw Error('패스트 모드 설정이 변경됐어요. 연결을 다시 확인하세요.')
     // Numbers in the reply refer to this list, so it is read once for the question and the answer.
     const docs = ['chat', 'ask', 'edit'].includes(mode) ? documentList(planningDocuments(p)) : []
-    const out = await infer({
-      provider,
-      model,
-      fast,
-      where: { docs, recent: this.changes.recent(p.id) },
-      p,
-      mode,
-      query,
-      f,
-      selection,
-      area: many ? boxes : selectionBox(a.area) ? a.area : undefined,
-      mentions: many && marks.length === names.length ? marks : undefined,
-      data: this.folder,
-      signal,
-      progress: this.progress,
-    })
+    const ask = (text) =>
+      infer({
+        provider,
+        model,
+        fast,
+        where: { docs, recent: this.changes.recent(p.id) },
+        p,
+        mode,
+        query: text,
+        f,
+        selection,
+        area: many ? boxes : selectionBox(a.area, bottom) ? a.area : undefined,
+        mentions: many && marks.length === names.length ? marks : undefined,
+        data: this.folder,
+        signal,
+        progress: this.progress,
+      })
+    let out = await ask(query)
     if (signal.aborted) throw Error('요청을 중지했어요.')
+    // A change that cannot be used is written again once. The user has nothing to add to it.
+    const unusable = (made) => {
+      if (!['chat', 'edit'].includes(mode) || !made.edits?.length) return
+      if (mode === 'chat' && made.action !== 'implement') return
+      try {
+        prepare(p.root, made.edits)
+      } catch (error) {
+        return error
+      }
+    }
+    const wrong = unusable(out)
+    if (wrong?.retry) {
+      this.progress('변경안을 다시 정리하고 있어요')
+      out = await ask(
+        query +
+          '\n\n[앱 안내] 방금 만든 변경안은 다음 이유로 쓰지 못했습니다: ' +
+          wrong.message +
+          ' 같은 요청의 변경안을 파일의 현재 내용에 맞춰 처음부터 다시 작성하세요.',
+      )
+      if (signal.aborted) throw Error('요청을 중지했어요.')
+    }
+    if (unusable(out)) out.reply = '변경안을 만들었지만 그대로 쓸 수 없어서 파일은 바꾸지 않았어요.'
     if (['chat', 'ask', 'edit'].includes(mode)) {
       const { text, places } = readPlaces(p, out.reply.slice(0, maxText.message), docs)
       Object.assign(out, { reply: text, places })
       for (const key of ['title', 'plan', 'reason']) if (out[key]) out[key] = withoutMarks(out[key])
     }
-    const picks = (many ? boxes : selectionBox(a.area) ? [a.area] : []).map((box) => ({ box }))
+    const picks = (many ? boxes : selectionBox(a.area, bottom) ? [a.area] : []).map((box) => ({ box }))
     if (mode === 'chat')
       return converse(
         this,
@@ -867,7 +1201,7 @@ export class Projects {
         .filter((v) => v.title && v.condition)
         .map((v) => {
           const { completion, layout, citation, design, ...content } = v
-          const route = /^\/(?!\/)[^\\?#]*$/.test(v.route) ? v.route : '/'
+          const route = screenAddress.test(v.route) ? v.route : '/'
           const page =
             p.screens.find((s) => s.url === route && s.id === p.selected) ||
             p.screens.find((s) => s.url === route)
@@ -1017,7 +1351,6 @@ export class Projects {
       'proof',
       'record',
       'effort',
-      'apply',
     ]
     if (needsFeature.includes(op) && !f) throw Error('먼저 완료 조건을 선택하세요.')
     if (p.offline && !['scan', 'select', 'thread', 'switch', 'reset', 'connect'].includes(op))
@@ -1042,7 +1375,14 @@ export class Projects {
         }
       }
       if (approves(String(a.text || ''))) {
-        if (!f || !this.proposals.has(f.id)) throw Error('먼저 구현을 요청하고 변경안을 검토하세요.')
+        if (!this.openProposal(p.focus)) {
+          const left = p.features.findLast((v) => this.proposals.has(v.id))
+          throw Error(
+            left
+              ? '변경안은 「' + left.title + '」 조건에 남아 있어요. 그 조건을 고른 뒤 적용하세요.'
+              : '적용할 변경안이 없어요. 먼저 구현을 요청하세요.',
+          )
+        }
         consent = a.text.trim()
         op = 'apply'
         extra.chatAction = 'applied'
@@ -1204,7 +1544,7 @@ export class Projects {
         break
       }
       case 'discard':
-        this.closeProposal(f?.id)
+        this.closeProposal(this.openProposal(p.focus))
         break
       case 'update': {
         if (builtInExample(p, f)) throw Error('기본 예제 조건은 수정할 수 없어요.')
@@ -1290,7 +1630,9 @@ export class Projects {
         if (f.id !== a.id || f.version !== a.version) throw Error('조건이 바뀌었어요. 다시 확인하세요.')
         const reposition = a.box !== undefined
         const demo = builtInExample(p, f)
-        if (reposition && (!inside(a.box) || demo)) throw Error('시안 위치를 다시 확인하세요.')
+        const page = p.screens.find((x) => x.id === f.screen)
+        if (reposition && (!inside(a.box, heightOf(page?.pic)) || demo))
+          throw Error('시안 위치를 다시 확인하세요.')
         const previous = score(f)
         saveEffort(f, a, demo)
         if (a.assessed) {
@@ -1377,7 +1719,11 @@ export class Projects {
       }
       case 'approve': {
         const v = row(p.proposals, a.id)
-        if (a.box !== undefined && !inside(a.box)) throw Error('시안 위치를 다시 확인하세요.')
+        const known = p.screens.find((x) =>
+          v.screen ? x.id === v.screen : !x.scene && x.url === v.route,
+        )
+        if (a.box !== undefined && !inside(a.box, heightOf(known?.pic)))
+          throw Error('시안 위치를 다시 확인하세요.')
         const t = v.screen ? row(p.screens, v.screen) : screenOf(p, v.route)
         if (t.title === t.url) t.title = v.title
         const newFeature = add(p, { ...v, box: a.box || v.box, screen: t.id, plan: v.reason })
@@ -1437,6 +1783,18 @@ export class Projects {
         await this.refresh()
         break
       case 'capture':
+        // A scene is its steps, so it can be made again at another size.
+        if (s.scene && Array.isArray(s.steps) && s.kind === 'html' && !p.origin && a.width) {
+          const base = p.screens.find((x) => x.id === s.auto?.base) || s
+          const size = [390, 768, 1280].includes(a.width) ? a.width : s.w
+          const h = size === s.w ? s.h : size === 390 ? 794 : 800
+          const meta = await this.preview.probe(p, { ...base, w: size, h }, s.steps, signal)
+          Object.assign(s, { w: size, h, pic: picture(meta, id()) })
+          delete s.outdated
+          delete s.error
+          expireEvidence(p)
+          break
+        }
         if (s.scene) throw Error('저장한 장면을 갱신하려면 실행에서 같은 상태로 이동하세요.')
         if (!p.demo && [390, 768, 1280].includes(a.width)) {
           s.w = a.width
@@ -1524,81 +1882,21 @@ export class Projects {
         break
       case 'ai':
         extra = await this.ai(p, f, a, signal)
+        if (extra?.apply) {
+          delete extra.apply
+          await this.applyNow(p, trim(a.text, maxText.message), signal, extra)
+        }
         break
       case 'moveDraft':
-        if (!s.chatDraft || a.id !== s.chatDraft.id || !inside(a.box))
+        if (!s.chatDraft || a.id !== s.chatDraft.id || !inside(a.box, heightOf(s.pic)))
           throw Error('제안 영역을 다시 확인하세요.')
         s.chatDraft.box = a.box
         if (s.chatDraft.layout.collection) s.chatDraft.layout.collection.manual = true
         delete s.chatDraft.layout.anchor
         break
-      case 'apply': {
-        const changes = this.proposals.get(f.id)
-        if (!changes || a.diffKey !== this.review(f.id).diffKey) throw Error('변경안을 다시 요청하세요.')
-        const checks = this.chatChecks.get(changes)
-        const keep = a.keepConditions === true
-        const revisions = keep ? [] : this.revisions.get(changes) || []
-        if (conditionsMoved(p, { checks, revisions })) {
-          this.persist()
-          throw Error('완료 조건이 바뀌었어요. 구현을 다시 요청하세요.')
-        }
-        const view = p.screens.find((s) => s.id === f.screen)
-        const shown = view?.outdated || view?.error ? null : view?.pic
-        this.progress('검토한 코드를 저장하고 있어요')
-        const settled = new Set(p.features.filter((v) => v.status === 'verified').map((v) => v.id))
-        const backup = this.changes.remember(
-          p.id,
-          f,
-          changes,
-          revisions,
-          p.features.filter((v) => v !== f && checks?.some((c) => c.id === v.id)),
-          p.features.filter((v) => v.proof && v.files.some((k) => changes.some((c) => c.file === k))),
-          p.root,
-        )
-        try {
-          applyChanges(p.root, changes)
-        } catch (error) {
-          this.changes.forget(p.id, backup)
-          // The chat says so as well, before the proposal stops being offered.
-          if (changedFiles(p.root, changes).length) this.persist()
-          throw error
-        }
-        if (consent) f.messages.push({ who: 'user', text: consent })
-        this.closeProposal(f.id)
-        applyRevisions(p, revisions)
-        reword(checks, revisions)
-        const requested = applyRequested(p, this.requested.get(changes), changes, keep)
-        const earlier = { changes, settled, pictures: this.drawings.get(changes) }
-        this.changes.added(p.id, backup, requested.added)
-        // The files are written by now. Whatever ends the check, the conditions and the undo have
-        // to say so.
-        try {
-          await this.updated(f, changes, label(this.connections.provider) + ' 변경안 적용', signal)
-          this.placeApplied(f, shown)
-          await this.checkApplied({ f, changes, checks, requested, earlier, signal })
-          await this.settleScene(f, shown, changes, checks, signal)
-        } catch (error) {
-          try {
-            applyScan(p, await analyze(p.root))
-          } catch {
-            /* The conditions of this change are open already. */
-          }
-          for (const v of p.features)
-            if (v.status === 'verified' && v.files.some((k) => changes.some((c) => c.file === k)))
-              needsRecheck(v)
-          f.messages.push({
-            who: 'guide',
-            text:
-              '코드는 저장했지만 검사를 끝내지 못했어요. ' +
-              (signal?.aborted ? '요청을 중지했어요. ' : error.message + ' ') +
-              '다시 검증하거나 적용 전으로 되돌릴 수 있어요.',
-            links: [{ kind: 'condition', id: f.id }],
-          })
-        } finally {
-          this.changes.settle(p, backup)
-        }
+      case 'apply':
+        await this.applyProposal(p, a, signal, { consent })
         break
-      }
       case 'revert': {
         const entry = this.changes.revert(p, a.id)
         const target = p.features.find((x) => x.id === entry.feature)

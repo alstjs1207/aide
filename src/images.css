@@ -358,14 +358,9 @@
   font-size: 11px;
   gap: 3px;
 }
-.artSend small,
-.artCost {
+.artSend small {
   font-size: 11px;
   color: var(--sub);
-}
-.artCost {
-  display: block;
-  margin: 10px 3px 2px;
 }
 .artBusy {
   font-size: 12.5px;
@@ -454,9 +449,6 @@
   }
   .artPhoto {
     height: 162px;
-  }
-  .artCost {
-    margin-top: 6px;
   }
   .artCaption {
     margin-bottom: 6px;

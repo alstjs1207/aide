@@ -4,6 +4,7 @@ import { builtFile, buildModule, prepareModules } from './compiler.mjs'
 import { hash } from './analyze.mjs'
 import { picture, revision } from './automation.mjs'
 import { selectionBox } from './layout.mjs'
+import { elementsOf, heightOf, placeOf } from './targets.mjs'
 
 export async function overlayFor(p, changes) {
   const files = new Map(changes.map((c) => [c.file, c.after]))
@@ -15,6 +16,7 @@ export async function overlayFor(p, changes) {
 }
 
 const area = ([, , w, h]) => w * h
+const extent = (n) => n.whole || n.box
 const holds = ([x, y, w, h], [a, b, c, d]) =>
   a >= x - 1 && b >= y - 1 && a + c <= x + w + 1 && b + d <= y + h + 1
 const sign = (n) => JSON.stringify([n.tag, n.key, n.label, n.more, n.pressed])
@@ -30,18 +32,28 @@ export function differences(before = [], after = []) {
     else fresh.push(n)
   }
   const resized = kept
-    .filter(([old, n]) => [2, 3].some((i) => Math.abs(old.box[i] - n.box[i]) > 2))
+    .filter(([old, n]) => [2, 3].some((i) => Math.abs(extent(old)[i] - extent(n)[i]) > 2))
     .map(([, n]) => n)
   const list = fresh.length ? fresh : resized
   return list.filter(
-    (n) => !list.some((m) => m !== n && holds(n.box, m.box) && area(m.box) < area(n.box)),
+    (n) =>
+      !list.some((m) => m !== n && holds(extent(n), extent(m)) && area(extent(m)) < area(extent(n))),
   )
 }
 export const boxesOf = (nodes, pic) =>
   nodes
-    .map((n) => n.box.map((v, i) => v / (i % 2 ? pic.h : pic.w)))
-    .filter(selectionBox)
+    .map((n) => placeOf(n, pic))
+    .filter((box) => selectionBox(box, heightOf(pic)))
     .slice(0, 8)
+// Where two pictures of a page differ. One kept by an earlier version ends with the first view, so
+// nothing further down can be compared with it.
+export function changedBoxes(before, pic) {
+  const first = ({ whole, ...n }) => n
+  const [old, now] = before?.complete
+    ? [elementsOf(before), elementsOf(pic)]
+    : [before?.nodes, pic.nodes.map(first)]
+  return boxesOf(differences(old, now), pic)
+}
 
 const steps = (list) =>
   (list || []).filter((s) => s.key && s.label).map(({ key, label }) => ({ type: 'click', key, label }))
@@ -74,11 +86,14 @@ export async function outcomeOf(p, f, changes, { preview, checks, applied, signa
         : changes,
     )
   } catch {
-    throw Error('변경안의 코드를 빌드하지 못했어요. 변경안을 검토하거나 다시 요청해 주세요.')
+    throw Error('변경안의 코드를 빌드하지 못했어요. 다시 요청해 주세요.')
   }
   const other = { ...p, draft }
   const [old, changed] = applied ? [other, p] : [p, other]
   const entry = page.steps || []
+  const tried = []
+  const missing = new Set()
+  let compared = true
   let first
   for (const way of waysTo(f, page, checks)) {
     const path = [...entry, ...way]
@@ -88,14 +103,34 @@ export async function outcomeOf(p, f, changes, { preview, checks, applied, signa
     ])
     if (signal?.aborted) throw Error('요청을 중지했어요.')
     if (!next) {
-      if (!first) throw Error('변경안을 적용한 화면이 열리지 않아요. 변경안을 검토해 주세요.')
+      if (!first) throw Error('변경안을 적용한 화면이 열리지 않아요. 다시 요청해 주세요.')
       continue
     }
+    if (!now) compared = false
+    if (way.length) tried.push(way.map((s) => s.label).join(' → '))
+    for (const url of next.unavailable || []) missing.add(url)
     const pic = picture(next, 'draft-' + hash(JSON.stringify([changes, path])))
-    const boxes = boxesOf(differences((now || first?.pic || page.pic).nodes, next.nodes), pic)
+    const boxes = changedBoxes(now || first?.pic || page.pic, pic)
     const found = { draft, screen: page.id, steps: path, pressed: way.map((s) => s.label), pic, boxes }
     first ??= found
     if (boxes.length) return found
   }
-  return first
+  return { ...first, tried, missing: [...missing], compared }
+}
+
+// Said in the chat after applying when the canvas looks the same, so nobody has to guess whether
+// the code arrived. Only what was tried and what did not answer is stated as a fact.
+export function unseenNote({ tried = [], missing = [] }) {
+  return [
+    '코드는 저장했지만 캔버스 화면에서는 달라진 요소를 찾지 못했어요.',
+    tried.length
+      ? '화면을 열고 ' + tried.map((t) => '‘' + t + '’').join(', ') + '까지 눌러 비교했어요.'
+      : '화면을 처음 연 상태만 비교했어요.',
+    missing.length
+      ? '이 화면이 ' +
+        missing.slice(0, 3).join(', ') +
+        ' 응답을 받지 못해, 그 값으로 바뀌는 부분은 보이지 않아요.'
+      : '캔버스는 로그인이나 계정 연결 없이 화면을 열어요. 연결한 뒤에 보이거나, 다른 조작이 필요하거나, 색만 바뀐 변경일 수 있어요.',
+    '실제로 쓰는 환경에서 직접 확인해 주세요.',
+  ].join(' ')
 }

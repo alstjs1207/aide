@@ -32,6 +32,16 @@ const drawn = /배지|이미지|그림|아이콘|위치|크기|badge|image|icon|
 export const keeps = /유지|그대로|바뀌지|달라지지|변하지|깨지지|keep|stay|unchanged/i
 export const looks = (text) => appearance.test(text) || (drawn.test(text) && keeps.test(text))
 
+// What happens on an action is shown only by doing it: a test of the function behind a button
+// passes while nothing calls it.
+export const acted =
+  /클릭|누르|눌러|눌렀|탭하|드래그|끌어|끌면|끌고|끌 때|스와이프|키보드|방향키|Esc(?:ape)?\b|Enter\b|호버|포커스|초점|스크롤|켜고|끄고|켜거나|켜진다|꺼진다|토글(?:하|을 (?:켜|끄))|선택하면|선택 시|\b(?:click|press|drag|swipe|hover|scroll|toggl(?:es|ed|ing))/i
+
+// A check in a conversation only clicks. What needs typing, dragging, a key or a pointer that
+// rests somewhere is left for a person, however much of the sentence the click shows.
+export const beyondClicks =
+  /(?:입력|작성|기입)(?:한|했|하고|하면|하여|해)|(?:적어|써) ?(?:두|둔|놓)|드래그|끌어|끌면|끌고|스와이프|키보드|방향키|Esc(?:ape)?\b|Enter\b|호버|마우스를 올|포커스|초점|스크롤|\b(?:typed|typing|drag|swipe|hover|scroll|keyboard)/i
+
 const line = (text) =>
   String(text || '')
     .replace(/\s+/g, ' ')

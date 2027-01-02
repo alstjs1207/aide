@@ -3,6 +3,7 @@ import React, { useState, useRef } from 'react'
 import { unbuilt } from '../desktop/progress.mjs'
 import { Sparkles, Grip, ArrowUpRight, Move } from 'lucide-react'
 import { fitBox, navPosition } from '../desktop/layout.mjs'
+import { heightOf } from '../desktop/targets.mjs'
 
 import { useDesk, pos, steps } from './ui'
 
@@ -34,6 +35,8 @@ export function Sketch({ layout: q }) {
 }
 // Editing stays in the preview until the proposal is accepted.
 export function Position({ page, box, set, layout, others = [] }) {
+  // The first view is enough to place something in it, and shows it larger.
+  const [bottom] = useState(() => (box && box[1] + box[3] > 1 ? heightOf(page?.pic) : 1))
   const drag = useRef(null)
   const [geometry, measure] = useState(null)
   const slot = layout.anchor && navPosition(page?.pic, '', layout.label, layout.anchor)
@@ -45,13 +48,14 @@ export function Position({ page, box, set, layout, others = [] }) {
     set(
       fitBox(
         scale
-          ? [b[0], b[1], Math.min(1 - b[0], b[2] + a), Math.min(1 - b[1], b[3] + d)]
+          ? [b[0], b[1], Math.min(1 - b[0], b[2] + a), Math.min(bottom - b[1], b[3] + d)]
           : [b[0] + a, b[1] + d, b[2], b[3]],
+        bottom,
       ),
     )
   }
   const w = page?.pic?.w || page?.w || 1280,
-    h = page?.pic?.h || page?.h || 760
+    h = (page?.pic?.h || page?.h || 760) * bottom
   return (
     <>
       <div
@@ -59,7 +63,12 @@ export function Position({ page, box, set, layout, others = [] }) {
         style={{ aspectRatio: w + '/' + h, maxWidth: Math.min(620, (310 * w) / h) }}
       >
         {page?.pic ? (
-          <Surface page={page} slots={slot && !slot.existing ? [slot] : []} onGeometry={measure} />
+          <Surface
+            page={page}
+            slots={slot && !slot.existing ? [slot] : []}
+            onGeometry={measure}
+            whole={bottom > 1}
+          />
         ) : (
           <div className="emptyPreview">
             <i />
@@ -67,63 +76,65 @@ export function Position({ page, box, set, layout, others = [] }) {
             <i />
           </div>
         )}
-        {!slot &&
-          others
-            .filter((q) => q.box && q.layout)
-            .map((q) => (
-              <span key={q.id} style={pos(q.box)} className="previewOther">
-                <Sketch layout={q.layout} />
+        <div className="sheet" style={{ height: 100 / bottom + '%' }}>
+          {!slot &&
+            others
+              .filter((q) => q.box && q.layout)
+              .map((q) => (
+                <span key={q.id} style={pos(q.box)} className="previewOther">
+                  <Sketch layout={q.layout} />
+                </span>
+              ))}
+          {slot ? (
+            geometry?.boxes[0] && (
+              <span className="hot blank planned navDraft" style={pos(geometry.boxes[0])}>
+                <span>{layout.label}</span>
               </span>
-            ))}
-        {slot ? (
-          geometry?.boxes[0] && (
-            <span className="hot blank planned navDraft" style={pos(geometry.boxes[0])}>
-              <span>{layout.label}</span>
-            </span>
-          )
-        ) : (
-          <button
-            type="button"
-            className="positionHandle"
-            aria-label="시안 위치 조정"
-            aria-description="화살표로 이동하고 Shift와 화살표로 크기를 바꿉니다."
-            style={pos(box)}
-            onPointerDown={(e) => {
-              const { width, height } = e.currentTarget.parentElement.getBoundingClientRect()
-              drag.current = {
-                b: box,
-                x: e.clientX,
-                y: e.clientY,
-                width,
-                height,
-                scale: !!e.target.closest('.resizeGrip'),
-              }
-              e.currentTarget.setPointerCapture(e.pointerId)
-            }}
-            onPointerMove={move}
-            onLostPointerCapture={() => (drag.current = null)}
-            onKeyDown={(e) => {
-              const delta = {
-                ArrowLeft: [-0.01, 0],
-                ArrowRight: [0.01, 0],
-                ArrowUp: [0, -0.01],
-                ArrowDown: [0, 0.01],
-              }[e.key]
-              if (!delta) return
-              e.preventDefault()
-              const next = [...box],
-                j = e.shiftKey ? 2 : 0
-              next[j] += delta[0]
-              next[j + 1] += delta[1]
-              set(fitBox(next))
-            }}
-          >
-            <Sketch layout={layout} />
-            <span className="resizeGrip">
-              <Grip size={13} />
-            </span>
-          </button>
-        )}
+            )
+          ) : (
+            <button
+              type="button"
+              className="positionHandle"
+              aria-label="시안 위치 조정"
+              aria-description="화살표로 이동하고 Shift와 화살표로 크기를 바꿉니다."
+              style={pos(box)}
+              onPointerDown={(e) => {
+                const { width, height } = e.currentTarget.parentElement.getBoundingClientRect()
+                drag.current = {
+                  b: box,
+                  x: e.clientX,
+                  y: e.clientY,
+                  width,
+                  height,
+                  scale: !!e.target.closest('.resizeGrip'),
+                }
+                e.currentTarget.setPointerCapture(e.pointerId)
+              }}
+              onPointerMove={move}
+              onLostPointerCapture={() => (drag.current = null)}
+              onKeyDown={(e) => {
+                const delta = {
+                  ArrowLeft: [-0.01, 0],
+                  ArrowRight: [0.01, 0],
+                  ArrowUp: [0, -0.01],
+                  ArrowDown: [0, 0.01],
+                }[e.key]
+                if (!delta) return
+                e.preventDefault()
+                const next = [...box],
+                  j = e.shiftKey ? 2 : 0
+                next[j] += delta[0]
+                next[j + 1] += delta[1]
+                set(fitBox(next, bottom))
+              }}
+            >
+              <Sketch layout={layout} />
+              <span className="resizeGrip">
+                <Grip size={13} />
+              </span>
+            </button>
+          )}
+        </div>
       </div>
       {slot ? (
         <div className="coords">

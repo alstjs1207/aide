@@ -1,4 +1,5 @@
 import { maxText, maxCount } from './limits.mjs'
+import { elementsOf, onlyOne } from './targets.mjs'
 import { id } from './analyze.mjs'
 import { planningDocuments } from './planning-documents.mjs'
 
@@ -48,11 +49,12 @@ export function saveScreenPlan(p, s, out, selection, codeKey) {
   const plan = out.plan?.trim().slice(0, maxText.plan)
   if (!plan) return
   const title = out.title?.trim().slice(0, maxText.title) || s.title + ' 기획'
-  const nodes = codeKey ? [] : s.pic?.nodes || []
+  const nodes = codeKey ? [] : elementsOf(s.pic)
   const requested = new Set(out.layout?.items || [])
   const elements = new Set(codeKey ? [codeKey] : [])
   const picked = new Set([].concat(selection || []))
-  for (const { key, label } of nodes) {
+  for (const node of nodes) {
+    const { key, label } = node
     if (!label) continue
     const attached = picked.has(key + ' ' + label)
     const byId = key?.startsWith('#') && (attached || requested.has(key))
@@ -64,7 +66,7 @@ export function saveScreenPlan(p, s, out, selection, codeKey) {
       !(requested.size === 0 && label.length >= 3 && plan.includes(label))
     )
       continue
-    if (nodes.filter((node) => (byId ? node.key : node.label) === ref).length === 1) elements.add(ref)
+    if (onlyOne(s.pic, (n) => (byId ? n.key : n.label) === ref) === node) elements.add(ref)
     if (elements.size === 40) break
   }
   const notes = (p.screenPlans ??= [])
