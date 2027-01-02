@@ -34,7 +34,7 @@ export function onlyOne(pic, fits) {
 
 export function visibleTargets(bounds, bottom = innerHeight, most = pageLimits.targets, extra = []) {
   const listed =
-    'button,a[href],input:not([type=password]),textarea,select,[role=button],[role=tab],[role=menuitem],[role=img],[role=progressbar],[role=status],li,label,h1,h2,h3,dialog[open],img,canvas,video,strong[id],output,header,nav,section,form,article,p,[data-feature],#retry-slot'
+    'button,a[href],input:not([type=password]),textarea,select,[role=button],[role=tab],[role=menuitem],[role=img],[role=progressbar],[role=status],li,label,legend,h1,h2,h3,dialog[open],img,canvas,video,strong[id],output,header,nav,section,form,article,p,[data-feature],#retry-slot'
   // Words the code gave a name of their own are what a check looks for, whatever tag holds them.
   const named = ':is(span,small,b,em,i,time,td,dt,dd,div)[id]:not(:is(button,a,label,svg) *)'
   const flat = (text) => text.trim().replace(/\s+/g, ' ')
@@ -171,16 +171,23 @@ export function visibleParts(bounds, most = pageLimits.targets) {
     if (el.parentElement.closest(owner + ',svg')) continue
     if (modal?.checkVisibility() && !modal.contains(el)) continue
     const panel = el.matches('aside,footer,figure,svg,[role=group],[role=region]')
+    const mark = el.hasAttribute('data-anchor') || (!!el.id && el.closest('[data-anchor]'))
     // A styled word belongs to its sentence.
     const word =
       el.parentElement !== document.body &&
       text(el.parentElement) &&
       getComputedStyle(el).display.startsWith('inline')
-    if (!panel && (!text(el) || word)) continue
+    if (!mark && !panel && (!text(el) || word)) continue
     const box = bounds(el)
-    if (box[2] <= 8 || box[3] <= 8) continue
+    if (mark ? box[2] <= 0 || box[3] <= 0 : box[2] <= 8 || box[3] <= 8) continue
     if (!el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) continue
-    const label = (el.getAttribute('aria-label') || el.innerText || el.id || el.localName)
+    const label = (
+      el.getAttribute('aria-label') ||
+      el.innerText ||
+      el.id ||
+      el.getAttribute('data-anchor') ||
+      el.localName
+    )
       .trim()
       .replace(/\s+/g, ' ')
       .slice(0, pageLimits.label)

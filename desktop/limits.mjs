@@ -93,6 +93,14 @@ pageLimits.moment = [
   String.raw`\d{1,2}월|\d{4}년|\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?|\d{1,2}시(?!간)(?:\s?\d{1,2}분)?`,
   String.raw`\d+\s?(?:초|분|시간|일|주|개월|달|년)\s?전|\d+\s?\w+ ago\b`,
 ].join('|')
+pageLimits.testSearch = {
+  name: String.raw`검색|필터|\bsearch\b|\bfilter\b`,
+  query: String.raw`^[\p{L}\p{N} _-]{1,40}$`,
+}
+pageLimits.testScope = {
+  attribute: '^data-[a-z][a-z0-9-]{0,34}$',
+  value: String.raw`^[\p{L}\p{N}_-]{1,64}$`,
+}
 export const inPage = (fn) => '((pageLimits)=>' + String(fn) + ')(' + JSON.stringify(pageLimits) + ')'
 
 export const patterns = {

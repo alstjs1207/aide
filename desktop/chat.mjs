@@ -1,5 +1,5 @@
 import { hasResult } from './progress.mjs'
-import { maxText, maxCount, pageLimits, patterns } from './limits.mjs'
+import { maxText, patterns } from './limits.mjs'
 import { heightOf } from './targets.mjs'
 import { enoughUnits, sameCondition, unitProves, unitVerdict } from './condition-rules.mjs'
 import { saveScreenPlan } from './screen-plans.mjs'
@@ -20,6 +20,7 @@ import {
 import { widely } from './explore.mjs'
 import { compareText, movedAgainst, movedAsSaid, movement } from './readings.mjs'
 import { isBlocked } from './runtime.mjs'
+import { recordedEntry, testScope, testSteps, validTestSteps } from './chat-steps.mjs'
 import { bundlePicture, inspectEarlier, inspectTests } from './checks.mjs'
 import { runOf } from './impact.mjs'
 import { prepare } from './agent.mjs'
@@ -166,40 +167,32 @@ function designFor(target, out, provider) {
 
 // The assistant can only nominate literal observations. It cannot submit a pass,
 // a selector, executable code, or a request to write a file through this path.
-function observable(f, test) {
-  if (reviewKind(f)) return false
-  if (
-    !test?.key ||
-    !test.label.trim() ||
-    test.label.length > pageLimits.label ||
-    test.steps.length > maxCount.steps
-  )
-    return false
-  if (
-    ![...test.steps, test].every(
-      (x) =>
-        /^(?:#[\w가-힣:-]+|[a-z][a-z0-9-]*)$/.test(x.key) &&
-        x.label.trim() &&
-        x.label.length <= pageLimits.label,
-    )
-  )
-    return false
+function visibleClaim(text) {
   // "저장된 기록이 없으면 …" names the empty state every preview starts in, not a save whose
   // result the page cannot show. A stored value the preview would have to be given stays out.
   const stored = /저장(?:된|한|해 둔|되어 있는|돼 있는)/g
-  const condition = /저장(?:된|한|해 둔|되어 있는|돼 있는)[^.,·]{0,24}없/.test(f.condition)
-    ? f.condition.replace(stored, '')
-    : f.condition
+  const condition = /저장(?:된|한|해 둔|되어 있는|돼 있는)[^.,·]{0,24}없/.test(text)
+    ? text.replace(stored, '')
+    : text
   if (
     /다운로드|업로드|결제|회원가입|로그인|저장|전송|재생|음량|소리(?:가|를)|음질|애니메이션|서버|새로고침|유지된다|persist|audio|payment|database/i.test(
       condition,
     )
   )
     return false
+  return true
+}
+function observable(f, test) {
+  if (reviewKind(f) || !test?.key || !validTestSteps(test)) return false
+  if (
+    !visibleClaim(f.condition) &&
+    !test.covers?.some((part) => f.condition.includes(part) && visibleClaim(part))
+  )
+    return false
   if (test.kind === 'toggle')
     return (
       test.steps.length === 2 &&
-      test.steps.every((x) => x.key === test.key) &&
+      test.steps.every((x) => x.key === test.key && x.type !== 'input') &&
       test.steps[0].label === test.label &&
       /토글|켜고|반대|끄기|전환|toggle/i.test(f.title + ' ' + f.condition)
     )
@@ -258,6 +251,7 @@ export function checksFor(p, features, tests, fromDraft = false, units = [], pic
       test: observable(v, test) ? test : null,
       units: linkable(v, chosen) ? chosen : [],
       ...(drawing(code) && !reviewKind(v) && { picture: code }),
+      ...(test === saved?.test && saved?.startState && { startState: saved.startState }),
       condition: v.condition,
       check: v.check,
     }
@@ -338,8 +332,13 @@ function partsOf(f, c, r) {
         )
     return rest.length || !acted.test(f.condition) ? rest : ['화면에서 직접 조작한 결과']
   }
-  const rest = c.test?.covers ? leftOver(f.condition, provedByScreen(f.condition, c.test)) : []
-  return rest.length || !beyondClicks.test(f.condition)
+  const rest = c.test?.covers
+    ? leftOver(f.condition, provedByScreen(f.condition, c.test).filter(visibleClaim), visibleClaim)
+    : []
+  const condition = c.test?.steps.some((step) => step.type === 'input')
+    ? f.condition.replace(/(?:입력|작성|기입)(?:한|했|하고|하면|하여|해)|\b(?:typed|typing)\b/gi, '')
+    : f.condition
+  return rest.length || !beyondClicks.test(condition)
     ? rest
     : ['직접 입력하거나 키보드·포인터로 조작한 결과']
 }
@@ -350,7 +349,7 @@ export async function runChecks(
   messages,
   afterApply = false,
   requested,
-  { pictures: before, changes, settled } = {},
+  { pictures: before, changes, settled, screenBefore } = {},
 ) {
   const p = service.p
   const results = []
@@ -363,30 +362,82 @@ export async function runChecks(
   let held = 0
   // Why a condition stays unverified, by its ID.
   const why = new Map()
+  const changedStarts = new Set()
   // Conditions a check confirmed only in part.
   const partial = new Map()
-  const observe = async (f, c, t, page, base) => {
-    const steps = [
-      ...(page.auto || page.scene ? page.steps || [] : []),
-      ...t.steps.map(({ key, label }) => ({ type: 'click', key, label })),
-    ]
+  const pressed = (meta) =>
+    (widely(meta)?.nodes || []).filter((n) => n.key?.startsWith('#') && typeof n.pressed === 'boolean')
+  const defaults = (meta) => pressed(meta).filter((n) => !n.inDialog)
+  const observe = async (f, c, t, page, base, entry) => {
+    const steps = [...entry, ...testSteps(t)]
+    const scope = testScope(t)
+    const probeOptions = { scope, startAt: entry.length }
+    const within = (n) => !scope || n.scoped
+    const same = (n) =>
+      within(n) &&
+      n.key === t.key &&
+      (n.label === t.label || (t.kind === 'visible' && n.text === t.label))
+    const testStart = (meta) => {
+      if (!meta) return
+      const now = pressed(meta)
+      const expected = t.initial?.length
+        ? t.initial
+        : c.regress
+          ? c.startState || defaults(screenBefore?.get(page.id))
+          : []
+      return expected.find((n) => {
+        const found = now.find((item) => item.key === n.key)
+        return found ? found.pressed !== n.pressed : !!t.initial?.length
+      })
+    }
+    const newStart = (changed) => ({
+      undecided:
+        '검사 시작 상태가 달라졌어요. ' +
+        changed.key +
+        '의 초기 상태가 이 검사에 필요한 값과 달라요. 현재 상태에 맞는 조작 경로를 확인해 주세요.',
+      changedStart: true,
+    })
+    const verdict = (pass, note) => ({ f, pass, note, check: c, steps, example: null })
     let meta
     try {
       const seek = t.kind === 'visible' ? { key: t.key, label: t.label } : undefined
-      meta = await service.preview.probe(p, base, steps, signal, true, undefined, seek)
+      meta = await service.preview.probe(p, base, steps, signal, true, undefined, seek, probeOptions)
     } catch (error) {
       // What nobody can press does not work, unless an API this Mac cannot reach is in the way.
       if (isReadOnly(error)) return { undecided: doubts.readOnly }
+      const firstStep = t.steps[0]
+      if (
+        !entry.length &&
+        recordedEntry(page).length &&
+        firstStep &&
+        /찾지 못했어요/.test(error.message) &&
+        !widely(error.start)?.nodes.some((n) => n.key === firstStep.key && n.label === firstStep.label)
+      )
+        return observe(f, c, t, page, base, recordedEntry(page))
+      if (!error.unavailable?.length) {
+        if (error.errors?.length) return verdict(false, error.errors[0])
+        const changed = testStart(error.start)
+        if (changed && t.initial?.length) return newStart(changed)
+        const initial = widely(error.start)?.nodes.find(same)
+        const middle = widely(error.before)?.nodes.find(same)
+        if (
+          t.kind === 'toggle' &&
+          initial &&
+          middle &&
+          initial.pressed === middle.pressed &&
+          typeof initial.pressed === 'boolean'
+        )
+          return verdict(false, '「' + t.label + '」 클릭 뒤 눌림 상태가 바뀌지 않았어요.')
+        if (changed && /찾지 못했어요/.test(error.message)) return newStart(changed)
+      }
       if (!isBlocked(error) || error.unavailable?.length) throw error
-      return { f, pass: false, note: error.message, check: c, steps, example: null }
+      return verdict(false, error.message)
     }
     if (isReadOnly(meta)) return { undecided: doubts.readOnly }
-    const same = (n) =>
-      n.key === t.key && (n.label === t.label || (t.kind === 'visible' && n.text === t.label))
     // Before it is called missing, it is looked for on the rest of the page, before the action too.
     if (t.kind !== 'visible' && t.steps.length && !widely(meta).nodes?.some(same))
       meta = await service.preview
-        .probe(p, base, steps, signal, true, undefined, { key: t.key, label: t.label })
+        .probe(p, base, steps, signal, true, undefined, { key: t.key, label: t.label }, probeOptions)
         .catch(() => meta)
     const [first, seen] = [widely(meta.before), widely(meta)]
     // An accessible name that says something else than the text on the screen proves nothing.
@@ -399,6 +450,9 @@ export async function runChecks(
       for (const k of gaps) blocked.add(k)
       return
     }
+    if (meta.errors?.length) return verdict(false, meta.errors[0])
+    const changed = testStart(meta.start)
+    if (changed && t.initial?.length) return newStart(changed)
     // A switch keeps its name and changes only its state, so it is there before the press as well.
     const switched = t.kind === 'toggle' && t.steps.at(-1).label === t.label
     if (hits(seen) > 1 || (t.steps.length && (!first || hits(first) > (switched ? 1 : 0)))) return
@@ -409,7 +463,9 @@ export async function runChecks(
       const near = (m) =>
         (m?.nodes || []).flatMap((n) => {
           const answer =
-            n.key === t.key ? compareText(t.label, n.label, f.title + '\n' + f.condition) : 'other'
+            within(n) && n.key === t.key
+              ? compareText(t.label, n.label, f.title + '\n' + f.condition)
+              : 'other'
           return answer === 'other' ? [] : [{ n, answer }]
         })
       const found = near(seen)
@@ -435,7 +491,9 @@ export async function runChecks(
     }
     // The right number does not stand for a rise when it was reached by going down.
     if (target && t.kind === 'visible' && !detail) {
-      const from = (first?.nodes || []).filter((n) => n.key === t.key && movement(n.label, target.label))
+      const from = (first?.nodes || []).filter(
+        (n) => within(n) && n.key === t.key && movement(n.label, target.label),
+      )
       const change = from.length === 1 && movement(from[0].label, target.label)
       if (change && movedAgainst(change, f.title + '\n' + f.condition, target.label)) {
         detail = ' · 관찰 「' + from[0].label + '」 → 「' + target.label + '」'
@@ -460,12 +518,22 @@ export async function runChecks(
       }
     let pass = !!target
     const last = t.steps.at(-1)
-    const match = (m, step) => m?.nodes?.find((n) => n.key === step.key && n.label === step.label)
+    const match = (m, step) =>
+      m?.nodes?.find((n) => within(n) && n.key === step.key && n.label === step.label)
     if (t.kind === 'toggle') {
-      // Further down than the picture of the page reaches, the state before is read by going there.
-      let initial = match(page.pic, t)
+      // The start value comes from this run, before the first action, rather than last capture.
+      let initial = match(widely(meta.start), t)
       if (typeof initial?.pressed !== 'boolean') {
-        const start = await service.preview.probe(p, base, steps.slice(0, -1), signal, true)
+        const start = await service.preview.probe(
+          p,
+          base,
+          steps.slice(0, -1),
+          signal,
+          true,
+          undefined,
+          { key: t.key, label: t.label },
+          probeOptions,
+        )
         initial = match(widely(start.before), t)
       }
       const middle = match(first, last)
@@ -474,7 +542,7 @@ export async function runChecks(
         typeof middle?.pressed !== 'boolean' ||
         typeof target?.pressed !== 'boolean'
       )
-        return
+        return changed ? newStart(changed) : undefined
       pass =
         initial.pressed !== middle.pressed &&
         middle.pressed !== target.pressed &&
@@ -510,8 +578,9 @@ export async function runChecks(
       for (const k of gaps) blocked.add(k)
       return
     }
+    if (!pass && changed) return newStart(changed)
     const note = [
-      ...t.steps.map((v) => '「' + v.label + '」 클릭'),
+      ...t.steps.map((v) => '「' + v.label + '」 ' + (v.type === 'input' ? '입력' : '클릭')),
       t.key +
         ' 「' +
         t.label +
@@ -524,10 +593,18 @@ export async function runChecks(
       f,
       pass,
       note,
-      check: c,
+      check: {
+        ...c,
+        ...(meta.start && {
+          startState: defaults(meta.start)
+            .slice(0, 32)
+            .map(({ key, pressed }) => ({ key, pressed })),
+        }),
+      },
       steps,
       run: runOf(p, base, meta),
       example: pass && t.steps.length ? picture(meta, id()) : null,
+      missingTarget: !target && !scope && !gaps.length,
     }
   }
   // Each named test has to be one the app can read and run by itself, and to import the code
@@ -601,11 +678,15 @@ export async function runChecks(
         const before = held
         service.progress('실행 검사 · ' + f.title)
         try {
-          result = await observe(f, c, t, page, base)
+          const entry = page.auto || page.scene ? page.steps || [] : []
+          result = await observe(f, c, t, page, base, entry)
+          if (!t.steps.length && result?.missingTarget && !entry.length && recordedEntry(page).length)
+            result = await observe(f, c, t, page, base, recordedEntry(page))
         } catch {
           /* Ambiguous and unavailable actions remain unverified. */
         }
         const undecided = result?.undecided
+        if (result?.changedStart) changedStarts.add(f.id)
         if (undecided) result = null
         why.set(
           f.id,
@@ -632,7 +713,8 @@ export async function runChecks(
         )
         partial.set(f.id, { rest, note: noteOf(result) })
         // Remember the behavior already observed even when other parts need a person.
-        if (!result.unit && result.pass && t?.steps.length) f.chatCheck = { ...c, observed: true }
+        if (!result.unit && result.pass && t?.steps.length)
+          f.chatCheck = { ...result.check, observed: true }
         result = null
       }
       if (result) results.push(result)
@@ -708,6 +790,11 @@ export async function runChecks(
         rest
           .slice(0, 6)
           .map((r) => '\n' + (r.pass ? '✓ ' : '× ') + (requested ? r.f.title + ' · ' : '') + noteOf(r))
+          .join('') +
+        checks
+          .filter((c) => changedStarts.has(c.id) && !asked.has(c.id))
+          .slice(0, 6)
+          .map((c) => '\n? ' + p.features.find((f) => f.id === c.id)?.title + ' · ' + why.get(c.id))
           .join('') +
         (checks.some((c) => !asked.has(c.id) && !results.some((r) => r.f.id === c.id))
           ? '\n재현할 수 없거나 화면만으로 판단하기 어려운 조건은 확인 필요로 남겼어요.'
@@ -827,6 +914,14 @@ export async function converse(service, p, f, s, out, query, selection, name, si
     return result
   }
   if (action === 'verify') {
+    const errors = await service.errorsOn?.(p, s, signal)
+    if (errors?.length) {
+      guide(
+        messages,
+        '실행 검사 · 화면을 여는 데 실패했어요.\n' + errors.map((error) => '× ' + error).join('\n'),
+      )
+      return result
+    }
     const targets = out.remaining
       ? p.features.filter((v) => v.status !== 'verified')
       : f

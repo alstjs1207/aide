@@ -1,4 +1,4 @@
-# Aide 1.22.0
+# Aide 1.30.2
 
 AI로 웹앱을 만드는 분을 위한 앱이에요. 만든 화면이 기획대로 동작하는지 알기 어려울 때, 기능마다 기획과 코드를 대조하고 실행해 본 결과를 보여 줘요.
 
@@ -6,9 +6,20 @@ AI로 웹앱을 만드는 분을 위한 앱이에요. 만든 화면이 기획대
 
 <img src="public/aide-icon.png" alt="Aide 젤리 캐릭터 아이콘" width="104" />
 
-[1.22.0 설치용 ZIP](release/Aide-1.22.0-mac-arm64.zip) · [연결 및 검토](#연결-시-ai-기능-분석) · [판단 근거](docs/screens/1.4/evidence.png) · [연결 분석 검증](docs/1.5.1-검증.md) · [1.5 전체 검증](docs/1.5-검증.md)
+[1.30.2 설치용 ZIP](https://github.com/alstjs1207/aide/releases/download/v1.30.2/Aide-1.30.2-mac-arm64.zip) · [최신 버전](https://github.com/alstjs1207/aide/releases/latest) · [연결 및 검토](#연결-시-ai-기능-분석) · [판단 근거](docs/screens/1.4/evidence.png) · [연결 분석 검증](docs/1.5.1-검증.md) · [1.5 전체 검증](docs/1.5-검증.md)
 
 ![상단 중앙의 연한 민트 타원형 메뉴와 버터 옐로 작업 공간](docs/screens/aide-mint-nav.png)
+
+## 1.30.2 캔버스와 자동진단 개선
+
+- 구현한 상세·패널과 검색어를 입력한 화면을 재생해 캔버스에 표시합니다. 캡처가 실패하면 다시 시도하고 이전 화면은 오래된 상태로 구분합니다.
+- 명시된 작은 표식을 실제 크기의 영역으로 선택할 수 있습니다.
+- 자동 검사가 토글의 실제 상태, 대상 주문 행, 장바구니 수량 변화와 검색 입력을 확인합니다. 검사 초기 필터가 달라진 경우 확인하지 못한 내용을 안내합니다.
+- 변경 위치가 모호하거나 현재 파일과 달라졌을 때 더 구체적인 위치 근거를 사용해 다시 준비합니다.
+
+[변경과 확인 범위](.aide/verification/canvas-doctor-regression.md) · [1.30.2 빌드·설치 파일 검증](.aide/verification/release-1.30.2.md) · [모아 테스트 프로젝트](fixtures/maison-market/README.md) · [현행 루브릭 4.1](docs/품질-루브릭.md)
+
+최근 4.1 전체 평가는 70점·개선 필요이며, 이번 보완 뒤 전체 24단계를 다시 채점한 결과는 아닙니다. 모듈 오류의 자동 복구 등 남은 범위는 확인 기록에 적었습니다.
 
 ## 1.22.0 실사용 점검 보완과 문장 속 요소
 
@@ -236,7 +247,7 @@ JS·TS 화면의 정적 메뉴와 컴포넌트, 버튼이 요청한 작업과 �
 
 ## 첫 실행
 
-[Aide.app](release/1.22.0/Aide-darwin-arm64/Aide.app)을 열면 예제 상점 Morrow Store가 나타납니다. 왼쪽 위 프로젝트 이름을 누르면 다른 프로젝트로 전환할 수 있습니다.
+[최신 설치용 ZIP](https://github.com/alstjs1207/aide/releases/latest)을 열면 예제 상점 Morrow Store가 나타납니다. 왼쪽 위 프로젝트 이름을 누르면 다른 프로젝트로 전환할 수 있습니다.
 
 1. **나란히**를 눌러 [현재 화면과 목표 시안](docs/screens/compare.png)을 비교합니다. 목표 시안의 보라색 점선이 아직 없는 버튼입니다.
 2. 오른쪽 대화에서 재시도 방식을 고르고 **예제에 버튼 구현하기**를 누릅니다. 예제용으로 준비된 코드가 이 Mac에 복사된 예제에만 적용됩니다. [구현 직후](docs/screens/implemented.png)에는 완료 조건 1개만 확인된 상태입니다.

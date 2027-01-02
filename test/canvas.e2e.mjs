@@ -5,6 +5,28 @@ import assert from 'node:assert/strict'
 import { desktop } from './session.mjs'
 import { condition, layout } from './canvas-flow.mjs'
 import { inside } from '../desktop/layout.mjs'
+
+desktop('canvas · a tiny named marker can be picked at its recorded size', async (ctx) => {
+  const { button, write, connect, active, state, page } = ctx
+  write(
+    'index.html',
+    `<meta charset="utf-8"><h1>주문</h1><p>상태
+<span data-anchor="status"><i id="marker" style="display:inline-block;width:3px;height:3px;background:#080"></i></span></p>`,
+  )
+  await connect()
+  await active()
+  const marker = button('영역 선택 marker')
+  await marker.waitFor()
+  const { w, h } = (await state()).screens[0].pic
+  const [width, height] = await marker.evaluate((el) => [
+    parseFloat(el.style.width),
+    parseFloat(el.style.height),
+  ])
+  assert.deepEqual([Math.round((w * width) / 100), Math.round((h * height) / 100)], [3, 3])
+  await marker.click()
+  await page.getByRole('toolbar', { name: 'marker 요소 메뉴' }).waitFor()
+})
+
 desktop(
   'canvas · missing route, drag and resize, two AI blocks, apply no source before review, reopen layout',
   async ({ page, cli, connect, click, button, write, read, text, done, state, see, dimensions }) => {

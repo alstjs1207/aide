@@ -122,14 +122,43 @@ test('asking to see the change first keeps the files, whatever the AI decided', 
   ])
     assert.ok(!holds(text), text)
 })
-test('a change that cannot be placed is asked for once more, and a second failure is told', async (t) => {
-  const { say, page, texts } = await setup(t)
-  cli.set({ answer: answer([{ ...rename, find: '없는 문구' }]) })
-  await say('기록으로 바꿔줘')
-  assert.match(cli.last().raw, /\[앱 안내\].*한 곳으로 특정할 수 없어요/)
-  assert.equal(page(), '<button>저장</button>')
-  assert.match(texts(), /그대로 쓸 수 없어서 파일은 바꾸지 않았어요/)
-  assert.doesNotMatch(texts(), /바꿀게요/)
+test('a rejected batch reports its anchor and leaves files, agreements and conditions intact', async (t) => {
+  const { p, say, page, write } = await setup(t)
+  const original = '<button>저장</button>\n<button>저장</button>'
+  write('app/index.html', original)
+  const existing = p.features.length
+  cli.set({ answer: answer([rename], { agreements: [{ text: '검증되지 않은 변경', replaces: [] }] }) })
+  assert.equal((await say('첫 번째 저장 버튼을 기록으로 바꿔줘')).chatAction, 'answer')
+  assert.match(cli.last().raw, /1행과 2행에 일치/)
+  assert.match(cli.last().raw, /위치 검사 결과/)
+  assert.equal(page(), original)
+  assert.equal(p.features.length, existing)
+  assert.deepEqual(agreementsFor(p), [])
+  const last = p.screens[0].messages.map((message) => message.text).join('\n')
+  assert.match(last, /안전하게 저장할 위치를 확인하지 못했어요/)
+  assert.doesNotMatch(last, /바꿀게요/)
+})
+test('the final placement retry can apply a uniquely anchored change without a second user message', async (t) => {
+  const { say, page, write } = await setup(t)
+  write('app/index.html', '<button id="first">저장</button>\n<button id="second">저장</button>')
+  cli.set({
+    answers: [
+      answer([rename]),
+      answer([{ ...rename, find: '없음' }]),
+      answer([{ ...rename, find: 'id="first">저장', replace: 'id="first">기록' }]),
+    ],
+  })
+  assert.equal((await say('첫 번째 저장 버튼을 기록으로 바꿔줘')).chatAction, 'applied')
+  assert.equal(page(), '<button id="first">기록</button>\n<button id="second">저장</button>')
+})
+test('a verification request reports an existing load error before claiming any checks ran', async (t) => {
+  const { p, say, write } = await setup(t)
+  write('app/index.html', '<button>저장</button><script>' + broken + '</script>')
+  cli.set({ answer: answer([], { action: 'verify', requested: [] }) })
+  await say('지금 화면이 열리는지 검사해줘')
+  const last = p.screens[0].messages.map((message) => message.text).join('\n')
+  assert.match(last, /화면을 여는 데 실패했어요[\s\S]*Uncaught Error/)
+  assert.doesNotMatch(last, /통과/)
 })
 test('an agreement reaches later conversations, and a new one takes its place', async (t) => {
   const { p, repo, say, texts } = await setup(t)

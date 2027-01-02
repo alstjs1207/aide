@@ -53,6 +53,7 @@ import { approves, checksFor, converse, runChecks } from './chat.mjs'
 import { hashOf, screenAddress, screenNamed, withoutHash } from './hash-routes.mjs'
 import { addAskedScreens, addHashScreens } from './hash-screens.mjs'
 import { changedBoxes, outcomeOf, unseenNote } from './outcome.mjs'
+import { recordedEntry } from './chat-steps.mjs'
 import { documentList, readPlaces, withoutMarks } from './places.mjs'
 import { applyChanges, prepare, infer } from './agent.mjs'
 import {
@@ -625,6 +626,7 @@ export class Projects {
         } catch (e) {
           if (signal?.aborted) throw e
           s.error = e.message
+          if (s.pic) s.outdated = true
         }
       }
     }
@@ -657,7 +659,7 @@ export class Projects {
     if (forecast) Object.assign(f, reviewed(f, forecast))
     else advance(f, f.issues?.shift() || 'check')
     p.focus = f.id
-    this.progress('코드를 저장했어요 · 영향받는 화면과 조건을 검사하고 있어요')
+    this.progress('코드를 저장했어요 · 화면을 갱신하고 있어요')
     const { progress } = this
     this.progress = (text) => progress('코드를 저장했어요 · ' + text)
     try {
@@ -759,6 +761,7 @@ export class Projects {
   // recorded for, so it moves before the checks and never under evidence that still counts.
   placeApplied(f, before) {
     const page = this.p.screens.find((s) => s.id === f.screen)
+    if (before?.imported) return
     if (!before?.nodes || !page?.pic || page.error || page.outdated || renderedBox(f, page.pic)) return
     if (f.implementation && !f.implementation.expired) return
     const [box] = changedBoxes(before, page.pic)
@@ -769,11 +772,13 @@ export class Projects {
     const { p } = this
     const page = p.screens.find((s) => s.id === f.screen)
     if (!page?.pic || page.error || page.outdated || !p.features.includes(f)) return
-    const seen = changedBoxes(before, page.pic)
+    const seen = before?.imported ? [] : changedBoxes(before, page.pic)
     // Something that opens only after a press is shown in that state. The files are already
     // written, so the page before the change is the one that is made again from memory.
     const outcome =
-      !seen.length && before?.nodes && this.preview?.probe
+      (!seen.length || recordedEntry(page).length || checks?.some((c) => c.test?.steps?.length)) &&
+      before?.nodes &&
+      this.preview?.probe
         ? await outcomeOf(p, f, changes, { preview: this.preview, checks, applied: true, signal }).catch(
             () => null,
           )
@@ -805,6 +810,11 @@ export class Projects {
     }
     const view = p.screens.find((s) => s.id === f.screen)
     const shown = view?.outdated || view?.error ? null : view?.pic
+    const screenBefore = new Map(
+      p.screens
+        .filter((s) => s.pic && !s.outdated && !s.error && !s.scene && !s.pic.imported)
+        .map((s) => [s.id, s.pic]),
+    )
     const errors = query ? await this.errorsOn(p, view, signal) : []
     this.progress(query ? '변경한 코드를 저장하고 있어요' : '검토한 코드를 저장하고 있어요')
     const settled = new Set(p.features.filter((v) => v.status === 'verified').map((v) => v.id))
@@ -831,7 +841,7 @@ export class Projects {
     applyRevisions(p, revisions)
     reword(checks, revisions)
     const requested = applyRequested(p, this.requested.get(changes), changes, keep)
-    const earlier = { changes, settled, pictures: this.drawings.get(changes) }
+    const earlier = { changes, settled, pictures: this.drawings.get(changes), screenBefore }
     this.changes.added(p.id, backup, requested.added)
     // The files are written by now. Whatever ends the check, the conditions and the undo have
     // to say so.
@@ -1131,7 +1141,7 @@ export class Projects {
       })
     let out = await ask(query)
     if (signal.aborted) throw Error('요청을 중지했어요.')
-    // A change that cannot be used is written again once. The user has nothing to add to it.
+    // Rebuild a rejected batch from the latest source before registering conditions or writing.
     const unusable = (made) => {
       if (!['chat', 'edit'].includes(mode) || !made.edits?.length) return
       if (mode === 'chat' && made.action !== 'implement') return
@@ -1141,18 +1151,28 @@ export class Projects {
         return error
       }
     }
-    const wrong = unusable(out)
-    if (wrong?.retry) {
+    let wrong = unusable(out)
+    for (let attempt = 0; wrong?.retry && attempt < 2; attempt++) {
       this.progress('변경안을 다시 정리하고 있어요')
       out = await ask(
         query +
           '\n\n[앱 안내] 방금 만든 변경안은 다음 이유로 쓰지 못했습니다: ' +
           wrong.message +
-          ' 같은 요청의 변경안을 파일의 현재 내용에 맞춰 처음부터 다시 작성하세요.',
+          (wrong.editHint ? '\n위치 검사 결과: ' + JSON.stringify(wrong.editHint) : '') +
+          '\n관련 파일의 최신 원문을 다시 읽으세요. 같은 파일의 여러 변경이 서로의 찾을 문장을 바꾸면 해당 함수나 이어진 구간을 한 번만 교체하세요. 각 find가 그 변경 직전 문자열에 정확히 한 번 나오는지 확인하고, 기존 합의와 검사 기대값을 유지해 같은 요청의 전체 변경안을 다시 작성하세요.',
       )
       if (signal.aborted) throw Error('요청을 중지했어요.')
+      wrong = unusable(out)
     }
-    if (unusable(out)) out.reply = '변경안을 만들었지만 그대로 쓸 수 없어서 파일은 바꾸지 않았어요.'
+    if (wrong && mode === 'chat')
+      out = {
+        ...out,
+        action: 'answer',
+        reply: '안전하게 저장할 위치를 확인하지 못했어요. ' + wrong.message,
+        target: 0,
+        agreements: [],
+      }
+    else if (wrong) out.reply = '저장할 위치를 확인하지 못했어요. ' + wrong.message
     if (['chat', 'ask', 'edit'].includes(mode)) {
       const { text, places } = readPlaces(p, out.reply.slice(0, maxText.message), docs)
       Object.assign(out, { reply: text, places })

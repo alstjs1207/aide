@@ -237,10 +237,19 @@ schema.chat = obj({
     obj({
       kind: { type: 'string', enum: ['visible', 'toggle', 'return'] },
       number: { type: 'integer' },
-      steps: list(obj({ key: string, label: string })),
+      steps: list(
+        obj({
+          key: string,
+          label: string,
+          type: { type: 'string', enum: ['click', 'input'] },
+          value: string,
+        }),
+      ),
       key: string,
       label: string,
       covers: list(string),
+      initial: list(obj({ key: string, pressed: { type: 'boolean' } })),
+      within: obj({ attribute: string, value: string }),
     }),
   ),
   units: list(
@@ -269,6 +278,8 @@ const scopeGuide =
   '개입니다. 한 파일에서 바꿀 곳이 많으면 이어진 큰 부분을 한 번에 교체하세요.'
 const workGuide =
   '구현은 요청한 동작이 끝까지 작동해야 합니다. 해당하는 것을 빠짐없이 확인하세요. 값을 바꾸거나 지우는 기능은 합의한 저장소에 저장하고 새로고침과 화면 이동 뒤에도 같은 결과를 불러오며, 저장 실패를 알립니다. 범위가 정해진 입력은 키보드로 직접 입력한 값도 검사하고 경계 밖 값을 막으며, 끝에 닿은 증감 버튼은 비활성으로 만듭니다. 팝오버·메뉴·툴팁은 화면 가장자리와 스크롤 영역에서 잘리지 않게 위치를 뒤집거나 옮깁니다. 배경을 막는 모달과 편집 패널은 열려 있는 동안 배경 스크롤을 잠그고 닫으면 되돌립니다. 겹쳐 열린 것은 Escape 한 번에 맨 위 하나만 닫습니다. 추가한 이벤트는 화면을 다시 그린 뒤에도 연결돼 있어야 합니다.'
+const browserGuide =
+  'Aide 실행 화면은 새 창을 열지 않습니다. 미리보기는 현재 화면에 표시하고 닫기와 선택 파일 교체를 지원하세요. 접힌 섹션 제목에서 여는 레이어는 섹션의 접힌 내용 밖에 두고 접힌 상태에서도 실제로 보이는지 확인하세요. 로컬 첨부 대기열은 같은 파일을 다시 골라도 중복 항목을 만들지 않습니다. 사용자가 삭제를 되돌릴 수 있다고 안내할 때는 실행 창을 닫았다가 다시 열어도 직전 삭제와 복구에 필요한 데이터가 남게 구현하세요. 기존 동작도 바뀔 수 있으면 실행 검사에서 그 동작의 실제 클릭 전후 상태와 대상 ID를 확인하세요.'
 const requestedGuide =
   'implement에서는 이번 사용자 요청을 확인할 수 있는 내용별로 나눠 requested에 빠짐없이 적으세요. title은 요청한 내용의 짧은 이름, condition은 적용 후 관찰할 수 있는 완료 조건, check는 재현 절차와 기대 결과입니다. 요청한 내용이 기존 조건의 condition이나 이번 revisions로 고친 condition에 문장으로 이미 들어 있을 때만 number에 그 targets 번호를 적으세요. 같은 기능을 다루더라도 요청한 내용이 문장에 없으면 number는 0이며, 앱이 새 완료 조건으로 추가합니다. 기존 조건의 수치나 문구를 바꾸는 요청이면 고친 문장을 revisions에도 넣으세요. number가 0인 항목의 tests와 units는 number에 requested의 순번을 음수로 적습니다(첫 항목은 -1). 이때 tests의 최종 label은 condition이나 check에 그대로 포함하세요. tests로 확인할 수 없는 내용(캔버스나 이미지에 그리는 문구, 계산, 저장할 값)은 비워 두지 말고 이번 edits에 단위 테스트를 함께 넣어 units에 적으세요. 새 테스트 파일에서 구현 파일의 함수를 직접 import하고, 그림은 그리기 호출의 인자를 배열에 기록하는 작은 객체를 넘겨 요청한 값이 그려졌는지 단언합니다. 다른 값도 하나 넣어 고정된 문구가 아닌지 확인하세요. 구현이 불러올 수 없는 구조이면 그 부분만 내보내는 함수로 나눕니다. 사용자가 파일을 추가하지 말라고 했으면 테스트를 넣지 않습니다. 값·문구처럼 테스트로 단언할 내용과 배경·배지·글꼴·배치처럼 보아야 아는 내용은 한 condition에 섞지 말고 서로 다른 항목으로 나누세요. 사용자가 요청하지 않은 내용은 condition에 넣지 말고, 기존 모습을 유지해야 하는 변경이면 “기존 모습 유지”를 별도 항목 하나로 적습니다. 로그인·결제·실제 공유·기기 권한처럼 앱 밖에서만 확인되는 내용만 비워 두며, 앱이 확인 필요로 알립니다. 등록되지 않은 draft를 구현하거나 대상 조건이 없으면 criteria에 적고 requested는 빈 배열입니다.'
 function matches(value, spec) {
@@ -489,10 +500,12 @@ export function promptFor(p, mode, query, f, selection, area, mentions, where) {
       agreementGuide,
       scopeGuide,
       workGuide,
-      '검증 요청은 verify, 구현 후 검증 요청은 implement입니다. 미검증 전체를 요청하면 remaining=true. implement와 verify에서는 tests에 조건마다 실제 DOM으로 전부 확인 가능한 검사만 작성합니다. number는 targets의 해당 번호(초안이면 criteria의 1부터 시작하는 순번). steps는 0~4회 안전한 클릭이며 button 외에 switch, checkbox, radio, tab, menuitem, summary도 누를 수 있습니다. key는 #id 또는 소문자 태그, label은 aria-label 우선 아니면 정확한 표시 문구입니다. 최종 key와 label은 화면에 보이는 button, h1~3, p, output, section, role=status 등의 요소 하나를 정확히 지정합니다. 동작 조건에는 반드시 steps와 마지막 클릭으로 새로 나타나는 결과가 필요합니다. 단순 표시로 입증 못하는 저장·음향·영상·외부처리·복합 조건 등의 검사는 생략합니다. 검사 화면은 저장된 데이터가 없는 상태로 열리므로, 저장된 값이 없을 때 보이는 문구는 그 화면에 처음부터 보이면 steps 없이 검사할 수 있습니다. 저장된 값이 있어야 하는 조건은 생략합니다. 실행을 추측하지 마세요.',
+      browserGuide,
+      '검증 요청은 verify, 구현 후 검증 요청은 implement입니다. 미검증 전체를 요청하면 remaining=true. implement와 verify에서는 tests에 실제 DOM으로 확인 가능한 검사만 작성합니다. number는 targets의 해당 번호(초안이면 criteria의 1부터 시작하는 순번). steps는 0~4회 안전한 클릭 또는 예시 검색 입력이며 button 외에 switch, checkbox, radio, tab, menuitem, summary도 누를 수 있습니다. key는 #id 또는 소문자 태그, label은 aria-label 우선 아니면 정확한 표시 문구입니다. 최종 key와 label은 화면에 보이는 button, legend, h1~3, p, output, section, role=status 등의 요소 하나를 정확히 지정합니다. 동작 조건에는 steps와 조작으로 달라진 문구나 상태가 필요합니다. 저장·음향·영상·외부처리는 화면 검사 범위에서 제외하고 확인할 수 있는 구절만 covers에 적습니다. 검사 화면은 저장된 데이터가 없는 상태로 열리므로, 저장된 값이 없을 때 보이는 문구는 그 화면에 처음부터 보이면 steps 없이 검사할 수 있습니다. 실행을 추측하지 마세요.',
       '검사는 해당 조건의 scene에서 시작하며 entry는 자동 실행되므로 steps에 반복하지 않습니다. 일반 표시는 kind visible입니다. 두 번 눌러 aria-pressed 상태와 버튼 이름이 반전 후 복원되는 조건은 kind toggle로 두 번의 클릭을 각각 바뀐 label로 적고 최종 key와 label에 원래 버튼을 지정합니다. 이름은 그대로이고 aria-pressed나 aria-checked만 바뀌는 스위치도 kind toggle로 같은 label을 두 번 적습니다. 조작하면 일어나는 일은 단위 테스트만으로 통과하지 않으므로, 누를 수 있는 조작이면 그 조작을 하는 tests를 units와 함께 반드시 적으세요. 목록 복귀 조건은 kind return으로 뒤로 가는 버튼 한 번을 steps에, 복귀한 첫 화면의 h1 key와 정확한 텍스트를 최종값에 넣습니다. 이때 앱에서 목록 진입 버튼 복원과 뒤로가기 버튼 소멸도 확인합니다. 검증 과정을 설명할 때는 검사할 내용만 한 문장으로 쓰고 불확실한 결과는 예단하지 마세요. 클릭 검사에서는 앱이 마지막 클릭 전 대상 문구가 보이지 않는지도 확인합니다.',
       'implement와 verify에서 화면만으로 확인할 수 없는 계산·판정·상태 규칙을 프로젝트의 단위 테스트가 직접 단언하면 units에 적습니다. number는 tests와 같은 조건 번호, file은 테스트 파일의 상대 경로, name은 test()나 it()에 적힌 정확한 이름입니다(describe 안에 있으면 바깥 이름부터 " > "로 연결). 조건당 최대 4개이며, 이번 edits로 새로 추가하는 테스트도 적을 수 있습니다. 앱이 그 테스트를 패키지·네트워크·파일 쓰기가 없는 격리 환경에서 직접 실행해 통과했을 때만 근거로 기록하므로 결과를 예단하지 마세요. 근거가 되려면 파일 최상위나 최상위 describe 안에 고정된 문자열 이름으로 선언하고, assert 또는 expect로 시작하는 400자 이내의 단언문이 하나 이상 있으며, 조건을 구현한 파일을 직접 import해야 합니다. mock·fake·stub·harness·globalThis·fetch를 쓰는 파일의 테스트는 근거로 쓰지 않으므로, 검증용 단위 테스트를 요청받으면 그런 파일과 분리한 새 테스트 파일에 전역 객체를 바꾸지 않는 테스트로 작성하세요. 테스트가 단언하지 않는 화면 표시와 로그인·서버·공유·기기 같은 외부 성공은 units에서 제외하고, 없으면 빈 배열입니다.',
       'tests와 units에는 그 검사가 조건의 어느 부분을 확인하는지 covers에 적습니다. 조건 문장을 확인할 내용별로 나눈 구절을 한 글자도 바꾸지 않고 옮기고, units에서는 그 구절을 직접 단언하는 단언문 하나를 assert에 그대로 적습니다. 단언하지 않는 구절은 적지 마세요. 앱이 실제 단언과 대조하고, 남은 구절이 있으면 조건 전체를 확인 필요로 둡니다.',
+      'tests.steps에서 버튼을 누르는 단계는 type click과 빈 value를 사용합니다. 검색창에 예시 검색어를 입력해야 하면 실제 검색 필드의 #id와 표시 이름, type input, 짧은 공개 예시 검색어를 value에 적습니다. 현재 scene의 entry에 없는 상세·패널·탭은 여는 단계를 포함하세요. 지정한 버튼이 특정 행 안에 있어야 하면 실제 해당 행의 data-* 속성 이름과 값으로 within을 지정하세요. 다른 ID의 버튼이나 다른 행 전체를 검사한 것으로 기록하지 마세요. 필터나 토글이 특정 상태에서 시작해야 하면 initial에 해당 #id와 실제 눌림 기대값 pressed를 함께 적으세요. 쓰지 않는 initial은 [], within의 두 값은 빈 문자열입니다. 장바구니 담기 같은 기존 동작은 새 수량·상태가 나오는 조작과 화면에서 읽을 결과를 묶어 검사하세요. 입력·클릭으로 확인한 화면 결과와 실제 저장·재시작 성공은 각각 분리하세요.',
       'implement와 verify에서 조건의 결과가 캔버스나 이미지로 그려지고 tests나 units로 전부 확인할 수 없으면 pictures에 결과를 그리는 코드를 적습니다. 앱이 그 그림을 적용 전후로 보여 주고 사용자가 통과나 실패를 고릅니다. numbers에는 그 그림으로 확인할 조건을 units와 같은 번호로 모두 적습니다. 요청한 내용과 기존 모습 유지가 한 그림에 보이면 둘 다 적고 코드는 한 번만 씁니다. code는 6000자 이내의 ES 모듈로, 실제 구현 함수를 프로젝트 루트 기준 상대 경로로 import하고(예: import { draw } from "./src/card.mjs") export default async function이 완성된 canvas 또는 PNG Blob을 반환합니다. 그리는 함수를 흉내 내지 말고 반드시 프로젝트의 함수를 부르세요. 필요한 이미지는 new Image()에 프로젝트의 실제 상대 경로를 넣고 decode()를 기다립니다. 실제와 같은 예시 값을 쓰고 요청한 내용이 드러나게 합니다. 네트워크·저장소·파일 쓰기·패키지는 쓸 수 없습니다. 구현이 함수를 내보내지 않아 부를 수 없거나 그림이 아니면 빈 배열입니다.',
     ].join('\n'),
     assess:
@@ -712,6 +725,18 @@ export function infer({
         if (mode === 'chat')
           for (const check of [parsed?.tests, parsed?.units].flat())
             if (check && typeof check === 'object' && !Object.hasOwn(check, 'covers')) check.covers = []
+        if (mode === 'chat' && Array.isArray(parsed?.tests))
+          for (const check of parsed.tests) {
+            if (!check || typeof check !== 'object') continue
+            check.initial ??= []
+            check.within ??= { attribute: '', value: '' }
+            if (Array.isArray(check.steps))
+              for (const step of check.steps) {
+                if (!step || typeof step !== 'object') continue
+                step.type ??= 'click'
+                step.value ??= ''
+              }
+          }
         if (mode === 'chat' && parsed && !Object.hasOwn(parsed, 'requested')) parsed.requested = []
         if (inventory || mode === 'chat') {
           if (!matches(parsed, schema[mode])) throw Error()
@@ -860,6 +885,27 @@ function checkFile(root, rel) {
 
 // A change that was only written down wrongly can be written again without asking the user.
 const again = (message) => Object.assign(Error(message), { retry: true })
+function anchorError(file, source, find) {
+  const first = find && source ? source.indexOf(find) : -1
+  const last = first < 0 ? first : source.lastIndexOf(find)
+  const line = (pos) => source.slice(0, pos).split('\n').length
+  const locations = first < 0 ? '' : ' (' + line(first) + '행과 ' + line(last) + '행에 일치)'
+  const reason =
+    first < 0 ? '현재 변경 단계의 파일에 찾을 문자열이 없어요.' : '찾을 문자열이 여러 번 나와요.'
+  const error = again(file + locations + ' · ' + reason)
+  error.editHint = {
+    file,
+    reason,
+    find: redact(find).slice(0, 240),
+    ...(first >= 0 && {
+      matches: [first, last].map((pos) => ({
+        line: line(pos),
+        column: pos - source.lastIndexOf('\n', pos - 1),
+      })),
+    }),
+  }
+  return error
+}
 export function prepare(root, edits) {
   if (!edits.length || edits.length > maxCount.edits)
     throw again('한 번에 1~' + maxCount.edits + '개의 변경을 제안할 수 있습니다.')
@@ -886,7 +932,7 @@ export function prepare(root, edits) {
         !change.after.includes(find) ||
         change.after.indexOf(find) !== change.after.lastIndexOf(find)
       )
-        throw again('변경할 위치를 한 곳으로 특정할 수 없어요. 다시 요청하세요. ' + file)
+        throw anchorError(file, change.after, find)
       change.after = change.after.replace(find, () => replace)
     }
     if (!change.after.trim() || Buffer.byteLength(change.after) > maxFile)

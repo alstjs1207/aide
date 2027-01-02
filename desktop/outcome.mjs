@@ -5,6 +5,7 @@ import { hash } from './analyze.mjs'
 import { picture, revision } from './automation.mjs'
 import { selectionBox } from './layout.mjs'
 import { elementsOf, heightOf, placeOf } from './targets.mjs'
+import { recordedEntry, testSteps } from './chat-steps.mjs'
 
 export async function overlayFor(p, changes) {
   const files = new Map(changes.map((c) => [c.file, c.after]))
@@ -55,18 +56,29 @@ export function changedBoxes(before, pic) {
   return boxesOf(differences(old, now), pic)
 }
 
-const steps = (list) =>
-  (list || []).filter((s) => s.key && s.label).map(({ key, label }) => ({ type: 'click', key, label }))
-// The state a result shows in: the page as it opens, what the checks of this change press, and
-// the element the user picked, since a menu shows its items only once it is open.
-function waysTo(f, page, checks) {
+// Start with the current change's checks and the state the user opened in Run.
+function waysTo(p, f, page, checks) {
   const near = f.layout?.near
+  const entry = recordedEntry(page)
+  const scenarios = (checks || [])
+    .filter(
+      (c) =>
+        !c.regress &&
+        (c.id === f.id || !c.resolved) &&
+        c.test?.steps?.length &&
+        !p.features.some((condition) => condition.id === c.id && condition.screen !== page.id),
+    )
+    .map((c) => testSteps(c.test))
+  if (near?.tag === 'button') scenarios.push([{ type: 'click', key: near.key, label: near.label }])
   const ways = [
-    [],
-    ...(checks || []).filter((c) => c.id === f.id || !c.resolved).map((c) => steps(c.test?.steps)),
-    near?.tag === 'button' ? steps([near]) : [],
+    ...scenarios.map((steps) => [...entry, ...steps]),
+    ...(entry.length ? [entry] : []),
+    ...(!page.scene && !page.auto && entry.length ? scenarios : []),
+    ...(!page.scene && !page.auto ? [[]] : []),
   ]
-  return [...new Map(ways.map((w) => [JSON.stringify(w), w])).values()].slice(0, 4)
+  // Keep the base and the user's entry among candidates even with many new conditions.
+  const unique = [...new Map(ways.map((w) => [JSON.stringify(w), w])).values()]
+  return unique.length <= 6 ? unique : [...unique.slice(0, 3), ...unique.slice(-3)]
 }
 
 // With `applied` the project already holds the change and the overlay is what was there before.
@@ -90,31 +102,28 @@ export async function outcomeOf(p, f, changes, { preview, checks, applied, signa
   }
   const other = { ...p, draft }
   const [old, changed] = applied ? [other, p] : [p, other]
-  const entry = page.steps || []
   const tried = []
   const missing = new Set()
   let compared = true
   let first
-  for (const way of waysTo(f, page, checks)) {
-    const path = [...entry, ...way]
+  for (const path of waysTo(p, f, page, checks)) {
     const [now, next] = await Promise.all([
       preview.probe(old, base, path, signal).catch(() => null),
       preview.probe(changed, base, path, signal).catch(() => null),
     ])
     if (signal?.aborted) throw Error('요청을 중지했어요.')
-    if (!next) {
-      if (!first) throw Error('변경안을 적용한 화면이 열리지 않아요. 다시 요청해 주세요.')
-      continue
-    }
+    if (!next) continue
     if (!now) compared = false
-    if (way.length) tried.push(way.map((s) => s.label).join(' → '))
+    const pressed = path.map((s) => (s.type === 'input' ? s.label + ' 입력' : s.label || s.key))
+    if (path.length) tried.push(pressed.join(' → '))
     for (const url of next.unavailable || []) missing.add(url)
     const pic = picture(next, 'draft-' + hash(JSON.stringify([changes, path])))
     const boxes = changedBoxes(now || first?.pic || page.pic, pic)
-    const found = { draft, screen: page.id, steps: path, pressed: way.map((s) => s.label), pic, boxes }
+    const found = { draft, screen: page.id, steps: path, pressed, pic, boxes }
     first ??= found
     if (boxes.length) return found
   }
+  if (!first) throw Error('변경안을 적용한 화면이 열리지 않아요. 다시 요청해 주세요.')
   return { ...first, tried, missing: [...missing], compared }
 }
 

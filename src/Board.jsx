@@ -481,7 +481,11 @@ function Frame({ page, active, w, h, left, top, kind, useCompare, W, H, show }) 
       ? made.boxes
       : []
   const pressed = scene?.pressed || (page.made && made?.pressed) || []
-  const opened = pressed.length ? ' · ‘' + pressed.join(' → ') + '’ 누른 상태' : ''
+  const opened = pressed.length
+    ? ' · ‘' +
+      pressed.join(' → ') +
+      (pressed.some((label) => label.endsWith(' 입력')) ? '’ 조작한 상태' : '’ 누른 상태')
+    : ''
   const status = scene
     ? {
         text: '변경안 적용 화면' + (scene.boxes.length ? opened : ' · 달라진 요소를 찾지 못함'),

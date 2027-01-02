@@ -291,6 +291,7 @@ function instrument(html, s) {
   const script = recipeCode(s.steps || [], {
     wait: true,
     requireContent: true,
+    localInput: s.localInput,
     expected: s.pic?.state || '',
   }).replace(/<\/script/gi, '<\\/script')
   // Stop the animation clock at the chosen scene. The live, interactive player has no such hook.
@@ -352,6 +353,7 @@ export class Surfaces {
       draft,
       path: u.pathname,
       screen: {
+        localInput: !p.origin,
         collection: collection && {
           index: collection.index,
           count: collection.count,

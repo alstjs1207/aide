@@ -21,6 +21,7 @@ import { hash, id } from './analyze.mjs'
 import { builtFile } from './compiler.mjs'
 import { asset, assetResponse, Surfaces } from './render.mjs'
 import { recipeCode, playSteps, canTouch } from './runtime.mjs'
+import { testScope } from './chat-steps.mjs'
 import { picture } from './picture.mjs'
 export const surfaces = new Surfaces()
 // '#top' is a place on the page. Only '#/shop' names another screen.
@@ -148,6 +149,12 @@ const inspect =
     const read = ({ el, ...target }) => ({
       ...target,
       ...navigation(el),
+      ...(globalThis.aideTestScope && {
+        scoped:
+          el
+            .closest('[' + globalThis.aideTestScope.attribute + ']')
+            ?.getAttribute(globalThis.aideTestScope.attribute) === globalThis.aideTestScope.value,
+      }),
       ...(el.closest('dialog[open],[role=dialog][aria-modal=true]') ? { inDialog: true } : {}),
       ...(el.hasAttribute('role') ? { role: el.getAttribute('role').slice(0, 40) } : {}),
       ...(el.localName === 'canvas' && el.width > 0 && el.height > 0
@@ -394,7 +401,7 @@ export class Preview {
       throw Error('화면을 열 수 없어요. 실행 주소와 페이지 경로를 확인하세요.')
     }
   }
-  async probe(p, s, steps, signal, verify = false, reply, seek) {
+  async probe(p, s, steps, signal, verify = false, reply, seek, { startAt, scope } = {}) {
     if (signal?.aborted) throw Error('요청을 중지했어요.')
     return this.hidden(
       { ...p, probe: true, trace: verify, reply },
@@ -409,9 +416,16 @@ export class Preview {
           if (!wc.isDestroyed()) wc.close()
         }
         signal?.addEventListener('abort', abort, { once: true })
+        let start, before
         try {
           if (signal?.aborted) throw Error('요청을 중지했어요.')
-          let before
+          if (testScope({ within: scope }))
+            await run('globalThis.aideTestScope = ' + JSON.stringify(scope))
+          if (Number.isInteger(startAt)) {
+            await run(recipeCode(steps.slice(0, startAt)))
+            start = await run(inspect)
+            steps = steps.slice(startAt)
+          }
           const last = steps.at(-1)
           if (last && (verify || last.type === 'click')) {
             await run(recipeCode(steps.slice(0, -1)))
@@ -443,6 +457,7 @@ export class Preview {
           return {
             ...meta,
             before,
+            ...(start && { start }),
             controls,
             errors: [...wc.pageErrors],
             unavailable: [...(this.missing.get(wc.probeKey) || [])],
@@ -456,6 +471,8 @@ export class Preview {
             unavailable: [...(this.missing.get(wc.probeKey) || [])],
             readOnly: !!seen?.readOnly,
             errors: [...wc.pageErrors],
+            start,
+            before,
           })
         } finally {
           signal?.removeEventListener('abort', abort)
@@ -574,13 +591,16 @@ export class Preview {
     )
     const meta = await deadline(wc.executeJavaScriptInIsolatedWorld(347, [{ code: inspect }]))
     const capture = () => deadline(wc.capturePage(undefined, { stayHidden: true, stayAwake: true }))
-    const image = await capture().catch(async (error) => {
-      // Chromium can lose the first frame of a newly created hidden window.
-      if (wc.isDestroyed() || !error.message?.includes('UnknownVizError')) throw error
+    const frame = async () => {
+      const image = await capture()
+      if (image.isEmpty()) throw Error('화면 캡처에 실패했어요. 다시 시도해 주세요.')
+      return image
+    }
+    const image = await frame().catch(async (error) => {
+      if (wc.isDestroyed()) throw error
       await wait(120)
-      return capture()
+      return frame()
     })
-    if (image.isEmpty()) throw Error('화면 캡처에 실패했어요. 다시 시도해 주세요.')
     const png = (image.getSize().width > 1500 ? image.resize({ width: 1500 }) : image).toPNG()
     const name = hash(png) + '.png'
     fs.writeFileSync(path.join(this.folder, name), png, { mode: 0o600 })
@@ -750,6 +770,8 @@ export class Preview {
     }
     const steps = await wc.executeJavaScriptInIsolatedWorld(347, [{ code: 'globalThis.aideSteps||[]' }])
     if (s.scene || steps.length) s.steps = steps
+    else delete s.steps
+    if (steps.length) pic.imported = true
     s.pic = pic
     delete s.outdated
     if (!scene) this.close()

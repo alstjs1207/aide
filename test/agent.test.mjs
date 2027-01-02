@@ -659,7 +659,7 @@ test('empty edits, malformed suggestions and rejected replacements do not modify
   cli.set({ answer: { reply: 'proposal', edits: [{ ...edits[0], find: '없음' }] } })
   assert.equal((await request('edit')).diffKey, null)
   assert.equal(f.messages.at(-1).who, 'error')
-  assert.match(f.messages.at(-1).text, /위치/)
+  assert.match(f.messages.at(-1).text, /찾을 문자열이 없어요/)
   assert.equal(read('app/index.html'), '<button>저장</button>')
 })
 test('CLI parser accepts a final JSON line without a trailing newline', async (t) => {

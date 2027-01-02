@@ -1,14 +1,21 @@
 # Aide 개발 예정
 
+- [x] 캔버스·자동진단 개선과 루브릭 기록을 1.30.2로 정리하고 설치 파일을 검증했다. main 반영과 설치 링크는 1.30.2 릴리스로 제공한다. [검증 범위와 한계](.aide/verification/release-1.30.2.md)를 기록했다.
+
 - [x] 채팅 구현 테스트에 사용할 [복잡한 기준 홈페이지 모아](fixtures/maison-market/README.md)를 만들고 로컬 미리보기를 준비했다. [구현 범위](.aide/features/rubric-homepage.md)와 [홈페이지 자체 확인 결과](.aide/verification/rubric-homepage.md)를 기록했다. Aide 루브릭 평가는 시작하지 않았다.
 
-- [x] 사용자 불편을 기준으로 [실사용 개발 루브릭 4.0](docs/품질-루브릭.md)과 [기록 양식](docs/품질-루브릭-기록양식.md)을 새로 작성했다. [설계 결정](.aide/decisions/quality-rubric.md)과 [문서 검증 범위](.aide/verification/quality-rubric-4.0-design.md)를 기록했다. 실제 평가와 제품 구현은 하지 않았다.
-- [x] [모아 전용 4.0](docs/품질-루브릭.md)으로 홈·상품 W1과 주문 관리 W2의 24단계, 주입 반례 6개를 Claude Code로 평가했다. 두 대화 모두 35점으로 [개선 필요](.aide/verification/quality-4.0-R1.md)다. 제품 코드는 고치지 않았고 배포하지 않았다.
+- [x] 사용자 불편을 기준으로 [실사용 개발 루브릭 4.0](docs/품질-루브릭-4.0.md)과 기록 양식을 새로 작성했다. [설계 결정](.aide/decisions/quality-rubric.md)과 [문서 검증 범위](.aide/verification/quality-rubric-4.0-design.md)를 기록했다. 실제 평가와 제품 구현은 하지 않았다.
+- [x] [모아 전용 4.0](docs/품질-루브릭-4.0.md)으로 홈·상품 W1과 주문 관리 W2의 24단계, 주입 반례 6개를 Claude Code로 평가했다. 두 대화 모두 35점으로 [개선 필요](.aide/verification/quality-4.0-R1.md)다. 제품 코드는 고치지 않았고 배포하지 않았다.
 - [x] [4.0 평가에서 찾은 결함](.aide/verification/quality-4.0-R1.md#6-결함과-고칠-순서) 8개를 [고치고](.aide/features/apply-at-once.md) 24단계를 Claude Code로 [다시 검사했다](.aide/verification/quality-4.0-R1-fixes.md). 전체 재채점, 커밋과 배포는 하지 않았다.
 - [x] 최종 코드로 루브릭 4.0의 24단계와 반례 6개를 Claude Code로 처음부터 다시 채점했다. 홈·상품 65점, 주문 관리 70점으로 [개선 필요](.aide/verification/quality-4.0-R2.md)다.
 - [x] R2의 재시작 뒤 저장값 손실, 화면 검사에서 접근성 이름과 보이는 글자를 구분하지 못한 문제, 브라우저 조작 조건의 단위 테스트 오판정을 보완했다. [1.30.1 로컬 재검증](.aide/verification/quality-4.0-r3-local.md)
 - [x] 캔버스에서 [첫 화면 아래까지 보고 고를 수 있게](.aide/features/tall-canvas.md) 했다. [검증 범위와 한계](.aide/verification/tall-canvas.md)를 기록했고 1.30.0으로 main에 올렸다.
-- [ ] [R2에서 실패한 단계](.aide/verification/quality-4.0-R2.md#6-결함과-고칠-순서)와 영향을 받는 이전 동작을 실제 AI로 다시 확인한다. 실행으로 확인한 적 없는 기존 동작의 회귀 감지와 직접 조작이 필요한 조건의 자동 검증 범위도 확인한다.
+- [x] [R3 Codex 재검사](.aide/verification/quality-4.0-r3-codex.md)로 R2 이후 변경이 영향을 주는 9단계와 모아 기존 동작을 확인했다.
+- [x] Codex로 루브릭 4.0의 24단계와 고장 주입 6종을 평가했다. 홈·상품 55점, 주문 관리 35점으로 [종합 35점 · 개선 필요](.aide/verification/quality-4.0-r4-codex.md)다.
+- [x] [루브릭 4.1](docs/품질-루브릭.md)에서 실사용 필수 조건을 유지하고 픽셀 정밀도, 진척, doctor 보충 근거와 독립 결함 집계를 정리했다. 4.0에서 드러난 변경안 재시도와 실행·캔버스 검사 문제를 보완했다.
+- [x] Codex로 개선본의 루브릭 4.1 전체 24단계와 지정 고장 6종을 검증했다. 홈·상품 85점, 주문 관리 70점으로 [종합 70점 · 개선 필요](.aide/verification/quality-4.1-codex.md)다.
+- [x] [캔버스와 자동진단 개선](.aide/verification/canvas-doctor-regression.md)에서 상세 진입과 검색 입력을 재생하고, 표식의 실제 영역과 토글의 상태·주문 행을 확인한다. 시작 필터가 달라진 기존 검사에는 달라진 요소를 안내한다.
+- [ ] 모아의 실제 주문 화면에서 1px 표식의 기준 위치와 추천이 열린 상태의 첫 필터 클릭을 재검사한다.
 
 - [x] 무엇을 고르든 [대기 중인 변경안을 보고 적용](.aide/features/open-proposal.md)할 수 있게 하고, 적용해도 화면이 그대로면 대화에 알린다. [검증 범위와 한계](.aide/verification/open-proposal.md)를 기록했다. 1.29.2 앱을 로컬에서 만들었고 외부 배포는 하지 않았다.
 - [x] 대화창에서 [변경 코드와 검토 버튼, AI 사용량 안내를 없앴다](.aide/features/quiet-chat.md). [검증 범위와 한계](.aide/verification/quiet-chat.md)를 기록했다. 1.29.1 앱을 로컬에서 만들었고 외부 배포는 하지 않았다.

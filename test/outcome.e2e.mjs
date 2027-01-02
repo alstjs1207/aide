@@ -58,6 +58,216 @@ const menu = (name) =>
 <h1>대화</h1><div id="bar"><ul id="list" hidden><li>${name}</li></ul><button id="model" onclick="document.getElementById('list').hidden=false">모델 선택</button></div>`
 
 desktop(
+  'outcome · applying with a captured detail open keeps that detail on the canvas',
+  async (ctx) => {
+    const { write, connect, active, live, inPreview, finish, page } = ctx
+    const { send, marks, ready } = helpers(ctx)
+    write(
+      'index.html',
+      '<meta charset="utf-8"><h1>상품 목록</h1><button id="open" onclick="details.showModal()">상품 상세</button><dialog id="details"><fieldset><legend>기존 안내</legend></fieldset></dialog>',
+    )
+    await connect()
+    await active()
+    await live()
+    await inPreview("document.getElementById('open').click()")
+    await finish()
+    await ready()
+    const edits = [
+      { file: 'index.html', find: '상품 목록', replace: '새 상품 목록' },
+      { file: 'index.html', find: '기존 안내', replace: '방문 수령 안내' },
+    ]
+    const result = await send(
+      '열어 둔 상품 상세에 방문 수령 안내를 표시해 줘',
+      {
+        action: 'implement',
+        hold: false,
+        criteria: [{ title: '방문 수령 안내', condition: '방문 수령 안내가 표시된다', check: '' }],
+        edits,
+        tests: [
+          {
+            kind: 'visible',
+            number: 1,
+            steps: [],
+            key: 'legend',
+            label: '방문 수령 안내',
+            covers: ['방문 수령 안내가 표시된다'],
+          },
+        ],
+      },
+      edits,
+    )
+    await ready()
+    await page
+      .locator('.focused .flabel')
+      .filter({ hasText: /구현한 화면|검증한 장면/ })
+      .waitFor()
+    assert.match(JSON.stringify(result.features[0].made.pic.nodes), /방문 수령 안내/)
+    assert.deepEqual(result.features[0].made.steps, [
+      { type: 'click', key: '#open', label: '상품 상세' },
+    ])
+    assert.equal(result.features[0].status, 'verified')
+    assert.equal((await marks()).length >= 1 || !!result.features[0].chatReplay, true)
+  },
+)
+
+desktop(
+  'outcome · a sample search input is replayed in both the checker and the canvas',
+  async (ctx) => {
+    const { write, connect, active, page } = ctx
+    const { send, ready } = helpers(ctx)
+    write(
+      'index.html',
+      `<meta charset="utf-8"><h1>상품 목록</h1><input id="search" type="search" aria-label="상품 검색">
+<output id="suggestion" hidden></output><script>const query=document.getElementById('search');
+query.oninput=()=>{suggestion.hidden=query.value!=='의자';suggestion.textContent='상품 추천';};</script>`,
+    )
+    await connect()
+    await active()
+    const edits = [{ file: 'index.html', find: "'상품 추천'", replace: "'의자 추천'" }]
+    const result = await send(
+      '의자를 검색하면 의자 추천이 보이게 해줘',
+      {
+        action: 'implement',
+        hold: false,
+        criteria: [
+          { title: '의자 추천', condition: '의자를 입력하면 의자 추천이 표시된다', check: '의자 추천' },
+        ],
+        edits,
+        tests: [
+          {
+            kind: 'visible',
+            number: 1,
+            key: '#suggestion',
+            label: '의자 추천',
+            steps: [{ type: 'input', key: '#search', label: '상품 검색', value: '의자' }],
+            covers: ['의자를 입력하면 의자 추천이 표시된다'],
+          },
+        ],
+      },
+      edits,
+    )
+    await ready()
+    await page
+      .locator('.focused .flabel')
+      .filter({ hasText: /구현한 화면|검증한 장면/ })
+      .waitFor()
+    assert.match(JSON.stringify(result.features[0].made.pic.nodes), /의자 추천/)
+    assert.equal(result.features[0].made.steps[0].type, 'input')
+    assert.equal(result.features[0].status, 'verified')
+  },
+)
+
+desktop('outcome · doctor catches an inert switch and a switch in the wrong order row', async (ctx) => {
+  const { write, connect, active, read } = ctx
+  const { send } = helpers(ctx)
+  const onClick = `this.setAttribute('aria-pressed', this.textContent === '알림 꺼짐');this.textContent=this.textContent==='알림 꺼짐'?'알림 켜짐':'알림 꺼짐'`
+  const switchButton = (handler) =>
+    `<button id="alert" aria-pressed="false" onclick="${handler}">알림 꺼짐</button>`
+  const html = (first, second) => `<meta charset="utf-8"><h1>주문</h1><ul>
+<li data-order-id="ORDER-1">첫 주문 ${first}</li><li data-order-id="ORDER-2">둘째 주문 ${second}</li></ul>`
+  write('index.html', html(switchButton(''), ''))
+  await connect()
+  await active()
+  const tests = [
+    {
+      kind: 'toggle',
+      number: 1,
+      key: '#alert',
+      label: '알림 꺼짐',
+      within: { attribute: 'data-order-id', value: 'ORDER-1' },
+      covers: ['알림 꺼짐을 누르면 알림 켜짐으로 전환되고 다시 누르면 복원된다'],
+      steps: [
+        { key: '#alert', label: '알림 꺼짐' },
+        { key: '#alert', label: '알림 켜짐' },
+      ],
+    },
+  ]
+  const edits = [{ file: 'index.html', find: switchButton(''), replace: switchButton(onClick) }]
+  const result = await send(
+    '첫 주문의 알림 토글을 구현해 줘',
+    {
+      action: 'implement',
+      hold: false,
+      criteria: [
+        {
+          title: '주문 알림 토글',
+          condition: '알림 꺼짐을 누르면 알림 켜짐으로 전환되고 다시 누르면 복원된다',
+          check: '',
+        },
+      ],
+      edits,
+      tests,
+    },
+    edits,
+  )
+  const id = result.features[0].id
+  assert.equal(result.features[0].status, 'verified')
+
+  for (const [source, message] of [
+    [html(switchButton(''), ''), /눌림 상태가 바뀌지 않았어요/],
+    [html('', switchButton(onClick)), /지정한 영역에 없어 누를 수 없어요/],
+  ]) {
+    write('index.html', source)
+    const check = await send('주문 알림 토글을 다시 검증해줘', { action: 'verify', tests })
+    const feature = check.features.find((x) => x.id === id)
+    assert.equal(feature.status, 'failed')
+    assert.match(feature.proof.note, message)
+    assert.equal(read('index.html'), source, 'running the check does not write the project')
+  }
+})
+
+desktop('outcome · doctor checks the cart count and leaves reload persistence open', async (ctx) => {
+  const { write, connect, active, page } = ctx
+  const { send } = helpers(ctx)
+  const html = (onClick) => `<meta charset="utf-8"><h1>상품</h1>
+<button id="add" onclick="${onClick}">담기</button><output id="count">장바구니 0개</output>`
+  const broken = html('')
+  write('index.html', broken)
+  await connect()
+  await active()
+  const shown = '담기를 누르면 장바구니 1개가 표시된다'
+  const persisted = '새로고침 뒤에도 장바구니 1개가 유지된다'
+  const tests = [
+    {
+      kind: 'visible',
+      number: 1,
+      key: '#count',
+      label: '장바구니 1개',
+      steps: [{ key: '#add', label: '담기' }],
+      covers: [shown],
+    },
+  ]
+  const edits = [
+    {
+      file: 'index.html',
+      find: broken,
+      replace: html("document.getElementById('count').textContent='장바구니 1개'"),
+    },
+  ]
+  const result = await send(
+    '담기를 고쳐 줘',
+    {
+      action: 'implement',
+      hold: false,
+      criteria: [{ title: '장바구니 담기', condition: shown + '. ' + persisted, check: '' }],
+      edits,
+      tests,
+    },
+    edits,
+  )
+  assert.equal(result.features[0].status, 'check')
+  await page
+    .getByText('남은 내용: ' + persisted, { exact: false })
+    .first()
+    .waitFor()
+
+  write('index.html', broken)
+  const check = await send('장바구니 담기를 다시 검증해줘', { action: 'verify', tests })
+  assert.equal(check.features[0].status, 'failed')
+  assert.match(check.features[0].proof.note, /표시되지 않음/)
+})
+
+desktop(
   'outcome · the picked button is the place, the proposal runs on the canvas and the applied screen replaces it',
   async (ctx) => {
     const { page, write, connect, active, screenshot, read } = ctx

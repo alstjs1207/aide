@@ -69,6 +69,108 @@ test('chat · only a direct instruction can approve a pending diff', () => {
     assert.equal(approves(s), false, s)
 })
 
+test('chat · a broken toggle and a toggle moved into another row both fail the screen check', async (ctx) => {
+  const { root } = fixture(ctx)
+  for (const moved of [false, true]) {
+    const f = feature({
+      screen: 's',
+      files: [],
+      title: '알림 토글',
+      condition: '알림 꺼짐을 누르면 알림 켜짐으로 전환된다',
+      check: '알림 꺼짐과 알림 켜짐을 확인한다',
+      status: 'check',
+    })
+    const p = {
+      root,
+      activity: [],
+      features: [f],
+      screens: [{ id: 's', kind: 'html' }],
+      scan: { files: {} },
+    }
+    const test = {
+      number: 1,
+      kind: 'toggle',
+      key: '#alert',
+      label: '알림 꺼짐',
+      within: { attribute: 'data-order-id', value: 'ORDER-1' },
+      steps: [
+        { key: '#alert', label: '알림 꺼짐' },
+        { key: '#alert', label: '알림 켜짐' },
+      ],
+    }
+    const checks = checksFor(p, [f], [test])
+    const node = { key: test.key, label: test.label, pressed: false, scoped: !moved }
+    const service = {
+      p,
+      progress() {},
+      async refresh() {},
+      preview: {
+        async probe(_, __, steps) {
+          assert.deepEqual(
+            steps.map((step) => step.scope),
+            [test.within, test.within],
+          )
+          if (moved) throw Error('알림 꺼짐 버튼이 지정한 영역에 없어 누를 수 없어요.')
+          throw Object.assign(Error('알림 켜짐 버튼을 찾지 못했어요.'), {
+            start: { nodes: [node] },
+            before: { nodes: [node] },
+          })
+        },
+      },
+    }
+    const messages = []
+    await runChecks(service, checks, new AbortController().signal, messages)
+    assert.equal(f.status, 'failed')
+    assert.match(messages.at(-1).text, moved ? /지정한 영역/ : /눌림 상태가 바뀌지/)
+  }
+})
+
+test('chat · the same regression recipe distinguishes a changed start from a broken action', async (ctx) => {
+  const { root } = fixture(ctx)
+  for (const pressed of [true, false]) {
+    const f = feature({
+      screen: 's',
+      files: [],
+      title: '필터',
+      condition: '준비를 누르면 6건이 표시된다',
+      check: '준비를 누른 뒤 6건',
+      status: 'check',
+    })
+    const p = {
+      root,
+      activity: [],
+      features: [f],
+      screens: [{ id: 's', kind: 'html' }],
+      scan: { files: {} },
+    }
+    const t = {
+      number: 1,
+      kind: 'visible',
+      key: '#result',
+      label: '6건',
+      steps: [{ key: '#ready', label: '준비' }],
+    }
+    const checks = checksFor(p, [f], [t])
+    checks[0].regress = true
+    const start = { nodes: [{ key: '#ready', label: '준비', pressed }] }
+    const service = {
+      p,
+      progress() {},
+      preview: {
+        async probe() {
+          return { start, before: start, nodes: start.nodes }
+        },
+      },
+    }
+    const messages = []
+    await runChecks(service, checks, new AbortController().signal, messages, true, undefined, {
+      screenBefore: new Map([['s', { nodes: [{ key: '#ready', pressed: false }] }]]),
+    })
+    assert.equal(f.status, pressed ? 'check' : 'failed')
+    assert.match(messages.at(-1).text, pressed ? /시작 상태가 달라졌어요/ : /실패 1/)
+  }
+})
+
 test('chat · recipes require a relevant observable and cannot claim audio, storage or click results from initial text', () => {
   const f = { id: 'case', condition: '추천을 누르면 비가 표시된다', check: '추천 후 비' }
   const p = { features: [f] }

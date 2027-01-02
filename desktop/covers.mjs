@@ -37,8 +37,8 @@ export const looks = (text) => appearance.test(text) || (drawn.test(text) && kee
 export const acted =
   /클릭|누르|눌러|눌렀|탭하|드래그|끌어|끌면|끌고|끌 때|스와이프|키보드|방향키|Esc(?:ape)?\b|Enter\b|호버|포커스|초점|스크롤|켜고|끄고|켜거나|켜진다|꺼진다|토글(?:하|을 (?:켜|끄))|선택하면|선택 시|\b(?:click|press|drag|swipe|hover|scroll|toggl(?:es|ed|ing))/i
 
-// A check in a conversation only clicks. What needs typing, dragging, a key or a pointer that
-// rests somewhere is left for a person, however much of the sentence the click shows.
+// A click does not prove typing, dragging, keyboard or pointer behavior. Only an explicit
+// sample search step can cover its input, and the other interactions still need their own observations.
 export const beyondClicks =
   /(?:입력|작성|기입)(?:한|했|하고|하면|하여|해)|(?:적어|써) ?(?:두|둔|놓)|드래그|끌어|끌면|끌고|드롭|떨구|스와이프|쓸어|키보드|방향키|Esc(?:ape)?\b|Enter\b|호버|마우스를 올|포커스|초점|스크롤|잘림|잘리지|뷰포트|화면 밖|\b(?:typed|typing|drag|drop|swipe|hover|scroll|keyboard|clipp(?:ed|ing)|viewport)/i
 
@@ -63,7 +63,7 @@ function needed(part, others) {
 const claimsOf = (condition) =>
   condition.split(separators).filter((part) => part && wordsOf(part.replace(situation, '')).length)
 // The parts of the condition nothing has proved.
-export function leftOver(condition, phrases) {
+export function leftOver(condition, phrases, canCover = () => true) {
   const proved = phrases.map(canonical).filter((text) => text && canonical(condition).includes(text))
   const words = phrases.filter((text) => proved.includes(canonical(text))).flatMap(wordsOf)
   const known = new Set(words.flatMap((word) => [word, stem(word)]))
@@ -72,6 +72,7 @@ export function leftOver(condition, phrases) {
   if (!claims.length) return proved.includes(canonical(condition)) ? [] : [condition.trim()]
   return claims
     .filter((part, i) => {
+      if (!canCover(part)) return true
       if (proved.some((text) => text.includes(canonical(part)))) return false
       const others = claims.filter((_, k) => k !== i)
       return !needed(part, others).every((word) => {

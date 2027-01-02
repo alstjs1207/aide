@@ -85,7 +85,7 @@ export async function playSteps(steps, options = {}, observe) {
       return (
         !el.matches(':disabled') &&
         !el.closest('a,[inert],[contenteditable],[aria-disabled=true]') &&
-        (!el.closest('form') || el.type === 'button') &&
+        (!el.closest('form') || ['button', 'checkbox', 'radio'].includes(el.type)) &&
         !/로그인|로그아웃|가입|계정|인증|결제|구독|공유|초대|광고|이메일|다운로드|업로드|탈퇴|sign.?(?:in|up|out)|log.?(?:in|out)|account|auth|payment|checkout|\bpay\b|subscribe|share|invite|download|upload|\bads?\b/i.test(
           text,
         )
@@ -182,8 +182,9 @@ export async function playSteps(steps, options = {}, observe) {
   for (const step of steps) {
     if (step.type === 'click') {
       let el
+      let outside = false
       for (let retry = 0; retry < 9; retry++) {
-        const targets = [...document.querySelectorAll(pressables)].filter((el) => {
+        const candidates = [...document.querySelectorAll(pressables)].filter((el) => {
           const c = control(el)
           return (
             c.key === step.key &&
@@ -192,12 +193,23 @@ export async function playSteps(steps, options = {}, observe) {
             el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })
           )
         })
+        const targets = step.scope
+          ? candidates.filter((el) => {
+              const { attribute, value } = step.scope
+              return (
+                new RegExp(pageLimits.testScope.attribute).test(attribute) &&
+                el.closest('[' + attribute + ']')?.getAttribute(attribute) === value
+              )
+            })
+          : candidates
+        outside = candidates.length === 1 && !targets.length
         if (targets.length === 1) {
           el = targets[0]
           break
         }
         await wait(85)
       }
+      if (outside && !el) throw Error(step.label + ' 버튼이 지정한 영역에 없어 누를 수 없어요.')
       if (!el) throw Error(step.label + ' 버튼을 찾지 못했어요.')
       // The first scroll of a page leaves the view people start from. Results can show in both.
       const scroll = () => {
@@ -237,6 +249,32 @@ export async function playSteps(steps, options = {}, observe) {
         return true
       }
       el.click()
+      await wait(290)
+      await settle()
+    } else if (step.type === 'input') {
+      const el = document.getElementById(step.key?.slice(1))
+      // Only a sample query in the isolated local preview. Never type into an account or a form
+      // field that happens to be capable of receiving arbitrary text.
+      if (
+        !(
+          location.protocol === 'sf-local:' ||
+          (location.protocol === 'sf-render:' && options.localInput)
+        ) ||
+        !step.key?.startsWith('#') ||
+        !(el instanceof HTMLInputElement) ||
+        !['search', 'text'].includes(el.type) ||
+        !new RegExp(pageLimits.testSearch.name, 'i').test([el.id, label(el), el.name].join(' ')) ||
+        el.disabled ||
+        el.readOnly ||
+        el.closest('[inert],[aria-disabled=true]') ||
+        !new RegExp(pageLimits.testSearch.query, 'u').test(step.value || '') ||
+        !reachable(el)
+      )
+        throw Error('격리 화면에서 이 검색 입력을 재현할 수 없어요.')
+      if (!visible(el)) bring(el)
+      el.focus({ preventScroll: true })
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, step.value)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
       await wait(290)
       await settle()
     } else if (step.type === 'select') {
