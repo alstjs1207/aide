@@ -618,7 +618,7 @@ export class Projects {
     if (!p.demo && (!p.automation || p.automation.checking)) await prepareModules(p, projectRevision(p))
     if (capture) {
       const s = row(p.screens, p.selected)
-      if (!s.scene && (s.kind === 'html' || p.origin)) {
+      if ((!s.scene || s.outdated) && (s.kind === 'html' || p.origin)) {
         try {
           await this.preview.capture(p, s, signal)
           delete s.error
@@ -728,8 +728,15 @@ export class Projects {
     const { p } = this
     checks.push(...requested.added)
     // What passed before and is open again because of this change is pressed once more.
+    const edited = new Set(changes.map((c) => c.file))
     const again = p.features
-      .filter((v) => earlier.settled.has(v.id) && v.status !== 'verified' && v.chatCheck)
+      .filter(
+        (v) =>
+          v.chatCheck &&
+          v.status !== 'verified' &&
+          (earlier.settled.has(v.id) ||
+            (v.chatCheck.observed && v.files.some((file) => edited.has(file)))),
+      )
       .filter((v) => !checks.some((c) => c.id === v.id) && sameCondition(v, v.chatCheck))
     checks.push(...again.slice(0, 12).map((v) => ({ ...v.chatCheck, id: v.id, regress: true })))
     for (const c of checks) {
@@ -922,14 +929,16 @@ export class Projects {
     addHashScreens(p)
     addAskedScreens(p, query, changes)
     const page = screenNamed(p, query)
-    const now = p.screens.find((s) => s.id === f.screen)
-    if (!page || page === now || page.url === now?.url || page.pic) return
+    const from = f.screen
+    const now = p.screens.find((s) => s.id === from)
+    if (!page || page === now || page.url === now?.url) return
     for (const v of p.features)
-      if (v === f || checks.some((c) => c.id === v.id && v.screen === f.screen && !v.proof)) {
+      if (v === f || checks.some((c) => c.id === v.id && v.screen === from && !v.proof)) {
         v.screen = page.id
         v.box = null
       }
     select(p, page.id, f.id)
+    if (page.pic && !page.outdated && !page.error) return
     try {
       await this.preview.capture(p, page, signal)
       delete page.error
@@ -1783,13 +1792,12 @@ export class Projects {
         await this.refresh()
         break
       case 'capture':
-        // A scene is its steps, so it can be made again at another size.
-        if (s.scene && Array.isArray(s.steps) && s.kind === 'html' && !p.origin && a.width) {
-          const base = p.screens.find((x) => x.id === s.auto?.base) || s
+        if (s.scene && Array.isArray(s.steps) && s.kind === 'html' && !p.origin) {
           const size = [390, 768, 1280].includes(a.width) ? a.width : s.w
           const h = size === s.w ? s.h : size === 390 ? 794 : 800
-          const meta = await this.preview.probe(p, { ...base, w: size, h }, s.steps, signal)
-          Object.assign(s, { w: size, h, pic: picture(meta, id()) })
+          const next = { ...s, w: size, h }
+          await this.preview.capture(p, next, signal)
+          Object.assign(s, { w: size, h, pic: next.pic })
           delete s.outdated
           delete s.error
           expireEvidence(p)

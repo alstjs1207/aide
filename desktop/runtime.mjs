@@ -125,11 +125,30 @@ export async function playSteps(steps, options = {}, observe) {
     )
   if (options.record) {
     globalThis.aideSteps = []
+    const record = (step) => {
+      if (globalThis.aideSteps.length < 16) globalThis.aideSteps.push(step)
+    }
     document.addEventListener(
       'click',
       (e) => {
         const el = e.target.closest('button,[role=button]')
-        if (el && allowed(el) && globalThis.aideSteps.length < 16) globalThis.aideSteps.push(control(el))
+        if (el && allowed(el)) record(control(el))
+      },
+      true,
+    )
+    document.addEventListener(
+      'change',
+      (e) => {
+        const el = e.target
+        if (
+          location.protocol === 'sf-local:' &&
+          el instanceof HTMLSelectElement &&
+          el.id &&
+          !el.multiple &&
+          allowed(el) &&
+          el.value.length <= pageLimits.label
+        )
+          record({ type: 'select', key: '#' + el.id, value: el.value })
       },
       true,
     )
@@ -164,9 +183,14 @@ export async function playSteps(steps, options = {}, observe) {
     if (step.type === 'click') {
       let el
       for (let retry = 0; retry < 9; retry++) {
-        const targets = buttons(pressables).filter((el) => {
+        const targets = [...document.querySelectorAll(pressables)].filter((el) => {
           const c = control(el)
-          return c.key === step.key && c.label === step.label && allowed(el)
+          return (
+            c.key === step.key &&
+            c.label === step.label &&
+            allowed(el) &&
+            el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })
+          )
         })
         if (targets.length === 1) {
           el = targets[0]
@@ -214,6 +238,22 @@ export async function playSteps(steps, options = {}, observe) {
       }
       el.click()
       await wait(290)
+      await settle()
+    } else if (step.type === 'select') {
+      const el = document.getElementById(step.key?.slice(1))
+      if (
+        location.protocol !== 'sf-local:' ||
+        !step.key?.startsWith('#') ||
+        !(el instanceof HTMLSelectElement) ||
+        el.multiple ||
+        !allowed(el) ||
+        !reachable(el) ||
+        ![...el.options].some((option) => !option.matches(':disabled') && option.value === step.value)
+      )
+        throw Error('저장한 선택값을 적용할 수 없어요. 실행에서 장면을 다시 저장해 주세요.')
+      el.value = step.value
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      el.dispatchEvent(new Event('change', { bubbles: true }))
       await settle()
     } else if (['tap', 'hold', 'long'].includes(step.type)) {
       const start = state(),

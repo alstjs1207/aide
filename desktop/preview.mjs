@@ -55,9 +55,12 @@ const seekView = ({ key, label }, limit) => {
   ].filter(
     (el) =>
       el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) &&
-      flat(el.getAttribute('aria-label') || el.alt || el.innerText || el.placeholder || '') === label,
+      [el.getAttribute('aria-label'), el.alt, el.innerText, el.placeholder].some(
+        (text) => typeof text === 'string' && flat(text) === label,
+      ),
   )
-  if (found.length !== 1) return
+  globalThis.aideSeek = found.length === 1 ? found[0] : null
+  if (!globalThis.aideSeek) return
   const boxes = []
   for (let at = found[0].parentElement; at; at = at.parentElement) boxes.push(at)
   // What a box cuts off stays cut off. The page takes over what its body says.
@@ -117,11 +120,13 @@ const inspect =
         for (const [at, left, top] of places) at.scrollTo({ left, top, behavior: 'instant' })
       }
       const here = globalThis.aideViews[0].map(([at]) => [at, at.scrollLeft, at.scrollTop])
-      const known = new Set(found.map((n) => n.el))
-      wide = [...found]
+      const sought = globalThis.aideSeek
+      const extra = sought ? [sought] : []
+      wide = found.filter((n) => n.el !== sought)
+      const known = new Set(wide.map((n) => n.el))
       for (const places of globalThis.aideViews) {
         move(places)
-        for (const n of visibleTargets(bounds))
+        for (const n of visibleTargets(bounds, innerHeight, pageLimits.targets, extra))
           if (!known.has(n.el)) {
             known.add(n.el)
             wide.push(n)
@@ -252,9 +257,9 @@ export class Preview {
     this.probes = new Map()
   }
   prefs(p) {
-    const key = p.id + p.origin + (p.probe ? '-isolated' : '')
+    const key = JSON.stringify([p.id, p.root, p.origin, !!p.probe])
     if (!this.partitions.has(key)) {
-      const ses = session.fromPartition('aide-' + id())
+      const ses = session.fromPartition(p.probe ? 'aide-probe-' + id() : 'persist:aide-' + hash(key))
       const root = p.root,
         origin = p.origin
       ses.setPermissionRequestHandler((wc, perm, answer) => answer(false))
@@ -637,7 +642,17 @@ export class Preview {
     }
   }
   async capture(p, s, signal) {
-    if (s.scene) throw Error('저장한 장면은 실행 중에 해당 화면으로 이동해 갱신하세요.')
+    if (s.scene) {
+      if (p.origin || s.kind !== 'html' || !Array.isArray(s.steps))
+        throw Error('저장한 장면은 실행 중에 해당 화면으로 이동해 갱신하세요.')
+      const base = p.screens.find((page) => page.id === s.auto?.base) || s
+      const meta = await this.probe(p, { ...base, w: s.w, h: s.h }, s.steps, signal)
+      if (s.auto?.state && meta.state !== s.auto.state) throw Error('저장한 상태에 도달하지 못했어요.')
+      s.pic = picture(meta, id())
+      delete s.outdated
+      delete s.error
+      return s.pic
+    }
     if (!p.origin && s.file === 'index.html' && builtFile(p.root, s.file)) {
       s.pic = picture(await this.probe(p, s, [], signal), id())
       delete s.outdated
@@ -743,6 +758,7 @@ export class Preview {
   close() {
     if (this.view) {
       if (!this.host.isDestroyed()) this.host.contentView.removeChildView(this.view)
+      this.view.webContents.session.flushStorageData()
       this.view.webContents.close()
       this.view = null
     }

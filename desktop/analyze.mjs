@@ -18,6 +18,7 @@ import {
 import { completed, hasResult } from './progress.mjs'
 import { readOnlyGit } from './git.mjs'
 import { runStands } from './impact.mjs'
+import { requiresBrowser } from './covers.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -718,6 +719,11 @@ export const resultStands = (p, f, scope = scopeOf(p, f)) =>
   hasResult(f) &&
   proofIsCurrent(p, f, scope) &&
   f.proof.pass === (f.status === 'verified') &&
+  !(
+    f.proof.pass &&
+    f.proof.method === '격리 단위 테스트' &&
+    requiresBrowser(f.title + ' ' + f.condition)
+  ) &&
   (f.status === 'failed' || filesPresent(p, f))
 export const pinStands = (pin, scope) => !!pin && !pin.expired && pin.scope?.key === scope.key
 

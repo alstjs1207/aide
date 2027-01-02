@@ -5,8 +5,8 @@ const source = `<!doctype html><meta charset="utf-8"><title>목록</title>
 <style>body{margin:0}button{height:40px}#box{height:60px;overflow:hidden}.tall{height:3000px}</style>
 <button id="more">더 보기</button><button id="cut">안내 열기</button>
 <div id="list"></div><div id="box"><div id="inner"></div></div><script>
-more.onclick = () => { list.innerHTML = '<div class="tall"></div><p id="last">열 번째 주문</p>' }
-cut.onclick = () => { inner.innerHTML = '<div class="tall"></div><p id="lost">가려진 안내</p>' }
+more.onclick = () => { list.innerHTML = '<div class="tall"></div><aside id="last" aria-label="목록의 끝">열 번째 주문</aside>' }
+cut.onclick = () => { inner.innerHTML = '<div class="tall"></div><aside id="lost">가려진 안내</aside>' }
 </script>`
 
 desktop(

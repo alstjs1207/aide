@@ -32,7 +32,7 @@ export function onlyOne(pic, fits) {
   return found.length === 1 ? found[0] : undefined
 }
 
-export function visibleTargets(bounds, bottom = innerHeight, most = pageLimits.targets) {
+export function visibleTargets(bounds, bottom = innerHeight, most = pageLimits.targets, extra = []) {
   const listed =
     'button,a[href],input:not([type=password]),textarea,select,[role=button],[role=tab],[role=menuitem],[role=img],[role=progressbar],[role=status],li,label,h1,h2,h3,dialog[open],img,canvas,video,strong[id],output,header,nav,section,form,article,p,[data-feature],#retry-slot'
   // Words the code gave a name of their own are what a check looks for, whatever tag holds them.
@@ -85,9 +85,38 @@ export function visibleTargets(bounds, bottom = innerHeight, most = pageLimits.t
     return words(text).every(said) && (bare || denies(named) === denies(words(text))) ? {} : { text }
   }
   const rows = new Map()
-  const found = [...document.querySelectorAll(listed + ',' + named)]
+  // A literal check can name a wrapper or a control beyond the general inspection limit.
+  // Require some of that specific element to actually be inside every clipping ancestor.
+  const reachable = (el) => {
+    const rect = el.getBoundingClientRect()
+    let left = Math.max(0, rect.left),
+      top = Math.max(0, rect.top),
+      right = Math.min(innerWidth, rect.right),
+      bottomEdge = Math.min(innerHeight, rect.bottom)
+    for (let at = el.parentElement; at && at !== document.documentElement; at = at.parentElement) {
+      const { overflowX, overflowY } = getComputedStyle(at)
+      const edge = at.getBoundingClientRect()
+      const x = edge.left + at.clientLeft,
+        y = edge.top + at.clientTop
+      if (overflowX !== 'visible') {
+        left = Math.max(left, x)
+        right = Math.min(right, x + at.clientWidth)
+      }
+      if (overflowY !== 'visible') {
+        top = Math.max(top, y)
+        bottomEdge = Math.min(bottomEdge, y + at.clientHeight)
+      }
+    }
+    return right > left && bottomEdge > top
+  }
+  const found = [...new Set([...extra, ...document.querySelectorAll(listed + ',' + named)])]
     .filter((el) => {
-      if (!el.matches(listed) && ![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()))
+      if (extra.includes(el) && !reachable(el)) return false
+      if (
+        !extra.includes(el) &&
+        !el.matches(listed) &&
+        ![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())
+      )
         return false
       // The parent control owns a decorative icon, including drawn thumbnails.
       if (el.localName === 'canvas' && el.closest('button,a,[role=button]')) return false

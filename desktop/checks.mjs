@@ -131,11 +131,23 @@ function statementsOf(body) {
 
 export function tapStatus(stdout, name) {
   if (!/^1\.\.\d+$/m.test(stdout) || !/^# tests \d+$/m.test(stdout)) return 'unavailable'
-  const matches = stdout
-    .split('\n')
-    .map((line) => /^(\s*)(not ok|ok) \d+ - (.+)$/.exec(line))
-    .filter((m) => m && m[3] === (m[1] ? name.split(' > ').at(-1) : name))
-  return matches.length !== 1 ? 'unavailable' : matches[0][2] === 'ok' ? 'pass' : 'fail'
+  const groups = new Map()
+  const matches = []
+  for (const line of stdout.split('\n')) {
+    const heading = /^( *)# Subtest: (.+)$/.exec(line)
+    if (heading) {
+      groups.set(heading[1].length, heading[2])
+      continue
+    }
+    const result = /^( *)(not ok|ok) \d+ - (.+)$/.exec(line)
+    if (!result) continue
+    const depth = result[1].length
+    for (const key of groups.keys()) if (key >= depth) groups.delete(key)
+    const title = [...groups.values(), result[3]].join(' > ')
+    if (title === name && !/ # (?:SKIP|TODO)\b/i.test(result[3]))
+      matches.push(result[2] === 'ok' ? 'pass' : 'fail')
+  }
+  return matches.length === 1 ? matches[0] : 'unavailable'
 }
 
 // Only files of the scanned project go into a bundle. Packages, settings and anything that
@@ -230,7 +242,7 @@ async function bundleTest(p, file, folder) {
 
 // Runs the tests of a change against the code before it. A test that already passed there
 // does not say that the change did anything.
-export async function inspectEarlier(p, changes, signal) {
+export async function inspectEarlier(p, changes, signal, namedFiles) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aide-earlier-')))
   try {
     const files = {}
@@ -243,7 +255,7 @@ export async function inspectEarlier(p, changes, signal) {
       fs.writeFileSync(path.join(root, name), text, { mode: 0o600 })
       files[name] = { ...info, hash: hash(text) }
     }
-    return await inspectTests({ ...p, root, scan: { ...p.scan, files } }, signal)
+    return await inspectTests({ ...p, root, scan: { ...p.scan, files } }, signal, namedFiles)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }
@@ -251,10 +263,10 @@ export async function inspectEarlier(p, changes, signal) {
 
 // Use a fixed system runtime with both macOS sandboxing and Node permissions.
 // No package scripts, project binaries, user env, credentials, subprocesses or network.
-export async function inspectTests(p, signal) {
-  const files = Object.keys(p.scan.files)
-    .filter((f) => p.scan.files[f].type === 'test')
-    .sort()
+export async function inspectTests(p, signal, namedFiles) {
+  const files = (namedFiles || Object.keys(p.scan.files).sort()).filter(
+    (f) => p.scan.files[f]?.type === 'test',
+  )
   const suites = []
   for (const file of files.slice(0, 100)) {
     try {

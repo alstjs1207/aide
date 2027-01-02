@@ -6,8 +6,9 @@
 - [x] [모아 전용 4.0](docs/품질-루브릭.md)으로 홈·상품 W1과 주문 관리 W2의 24단계, 주입 반례 6개를 Claude Code로 평가했다. 두 대화 모두 35점으로 [개선 필요](.aide/verification/quality-4.0-R1.md)다. 제품 코드는 고치지 않았고 배포하지 않았다.
 - [x] [4.0 평가에서 찾은 결함](.aide/verification/quality-4.0-R1.md#6-결함과-고칠-순서) 8개를 [고치고](.aide/features/apply-at-once.md) 24단계를 Claude Code로 [다시 검사했다](.aide/verification/quality-4.0-R1-fixes.md). 전체 재채점, 커밋과 배포는 하지 않았다.
 - [x] 최종 코드로 루브릭 4.0의 24단계와 반례 6개를 Claude Code로 처음부터 다시 채점했다. 홈·상품 65점, 주문 관리 70점으로 [개선 필요](.aide/verification/quality-4.0-R2.md)다.
-- [ ] [R2에서 찾은 결함](.aide/verification/quality-4.0-R2.md#6-결함과-고칠-순서)을 고친다. 실행 검사의 잘못된 판정과 재시작 뒤 저장값 유지가 먼저다. 캔버스는 아래 항목에서 마쳤다.
-- [x] 캔버스에서 [첫 화면 아래까지 보고 고를 수 있게](.aide/features/tall-canvas.md) 했다. [검증 범위와 한계](.aide/verification/tall-canvas.md)를 기록했다. 재채점, 커밋과 배포는 하지 않았다.
+- [x] R2의 재시작 뒤 저장값 손실, 화면 검사에서 접근성 이름과 보이는 글자를 구분하지 못한 문제, 브라우저 조작 조건의 단위 테스트 오판정을 보완했다. [1.30.1 로컬 재검증](.aide/verification/quality-4.0-r3-local.md)
+- [x] 캔버스에서 [첫 화면 아래까지 보고 고를 수 있게](.aide/features/tall-canvas.md) 했다. [검증 범위와 한계](.aide/verification/tall-canvas.md)를 기록했고 1.30.0으로 main에 올렸다.
+- [ ] [R2에서 실패한 단계](.aide/verification/quality-4.0-R2.md#6-결함과-고칠-순서)와 영향을 받는 이전 동작을 실제 AI로 다시 확인한다. 실행으로 확인한 적 없는 기존 동작의 회귀 감지와 직접 조작이 필요한 조건의 자동 검증 범위도 확인한다.
 
 - [x] 무엇을 고르든 [대기 중인 변경안을 보고 적용](.aide/features/open-proposal.md)할 수 있게 하고, 적용해도 화면이 그대로면 대화에 알린다. [검증 범위와 한계](.aide/verification/open-proposal.md)를 기록했다. 1.29.2 앱을 로컬에서 만들었고 외부 배포는 하지 않았다.
 - [x] 대화창에서 [변경 코드와 검토 버튼, AI 사용량 안내를 없앴다](.aide/features/quiet-chat.md). [검증 범위와 한계](.aide/verification/quiet-chat.md)를 기록했다. 1.29.1 앱을 로컬에서 만들었고 외부 배포는 하지 않았다.

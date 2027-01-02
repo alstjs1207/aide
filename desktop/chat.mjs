@@ -25,7 +25,15 @@ import { runOf } from './impact.mjs'
 import { prepare } from './agent.mjs'
 import { collectRevisions } from './revisions.mjs'
 import { collectRequested } from './requested.mjs'
-import { acted, beyondClicks, leftNote, leftOver, provedByScreen, provedByUnits } from './covers.mjs'
+import {
+  acted,
+  beyondClicks,
+  leftNote,
+  leftOver,
+  provedByScreen,
+  provedByUnits,
+  requiresBrowser,
+} from './covers.mjs'
 import { keepAgreements } from './agreements.mjs'
 import { fitBox, inside, layoutFor, nearFor, occupiedFor, sized, visual } from './layout.mjs'
 import { prototypeFor } from './prototype.mjs'
@@ -316,6 +324,7 @@ export async function drawResults(service, checks, signal) {
 function partsOf(f, c, r) {
   if (!r.pass) return []
   if (r.unit) {
+    if (requiresBrowser(f.title + ' ' + f.condition)) return ['브라우저에서 조작하거나 확인한 결과']
     if (r.old?.length === r.unit.length) return [f.condition]
     const rest = c.units.some((u) => !u.covers)
       ? []
@@ -358,12 +367,13 @@ export async function runChecks(
   const partial = new Map()
   const observe = async (f, c, t, page, base) => {
     const steps = [
-      ...(page.auto ? page.steps || [] : []),
+      ...(page.auto || page.scene ? page.steps || [] : []),
       ...t.steps.map(({ key, label }) => ({ type: 'click', key, label })),
     ]
     let meta
     try {
-      meta = await service.preview.probe(p, base, steps, signal, true)
+      const seek = t.kind === 'visible' ? { key: t.key, label: t.label } : undefined
+      meta = await service.preview.probe(p, base, steps, signal, true, undefined, seek)
     } catch (error) {
       // What nobody can press does not work, unless an API this Mac cannot reach is in the way.
       if (isReadOnly(error)) return { undecided: doubts.readOnly }
@@ -371,9 +381,10 @@ export async function runChecks(
       return { f, pass: false, note: error.message, check: c, steps, example: null }
     }
     if (isReadOnly(meta)) return { undecided: doubts.readOnly }
-    const same = (n) => n.key === t.key && n.label === t.label
+    const same = (n) =>
+      n.key === t.key && (n.label === t.label || (t.kind === 'visible' && n.text === t.label))
     // Before it is called missing, it is looked for on the rest of the page, before the action too.
-    if (t.steps.length && !widely(meta).nodes?.some(same))
+    if (t.kind !== 'visible' && t.steps.length && !widely(meta).nodes?.some(same))
       meta = await service.preview
         .probe(p, base, steps, signal, true, undefined, { key: t.key, label: t.label })
         .catch(() => meta)
@@ -391,7 +402,7 @@ export async function runChecks(
     // A switch keeps its name and changes only its state, so it is there before the press as well.
     const switched = t.kind === 'toggle' && t.steps.at(-1).label === t.label
     if (hits(seen) > 1 || (t.steps.length && (!first || hits(first) > (switched ? 1 : 0)))) return
-    let target = meta.nodes.find(same) || seen.nodes.find(same)
+    let target = seen.nodes.find(same)
     let detail = ''
     if (!target && t.kind === 'visible') {
       // The same words with another number, read the way the automated check reads them.
@@ -431,7 +442,7 @@ export async function runChecks(
         target = undefined
       }
     }
-    if (target && hidden(target))
+    if (target && hidden(target) && t.kind === 'visible')
       return {
         undecided:
           '접근성 이름은 ‘' +
@@ -523,22 +534,23 @@ export async function runChecks(
   // the condition is linked to. Anything else stays unverified, with the reason.
   let units, earlier
   const refused = new Set()
+  const namedFiles = [...new Set(checks.flatMap((c) => (c.units || []).map((u) => u.file)))]
   const passedEarlier = async (cases) => {
     if (!changes?.some((c) => p.scan.files[c.file] && p.scan.files[c.file].type !== 'test')) return []
-    earlier ??= await inspectEarlier(p, changes, signal).catch(() => [])
+    earlier ??= await inspectEarlier(p, changes, signal, namedFiles).catch(() => [])
     return cases.filter((u) =>
       earlier.some((x) => x.file === u.file && x.name === u.name && x.status === 'pass'),
     )
   }
   const unitResult = async (f, c) => {
     try {
-      units ??= await inspectTests(p, signal)
+      units ??= await inspectTests(p, signal, namedFiles)
     } catch {
       units = []
     }
     const cases = c.units.map((u) => units.find((x) => x.file === u.file && x.name === u.name))
     const reason = !cases.every(Boolean)
-      ? '그 이름의 테스트를 읽지 못했어요(최상위 선언, 고정된 이름, 한 줄 120자 이내의 단언이 필요해요)'
+      ? '그 이름의 테스트를 읽지 못했어요. 정적인 테스트 이름과 직접 확인할 수 있는 단언문이 필요해요'
       : cases.some((x) => x.mocked)
         ? '모의 객체나 전역 객체를 쓰는 테스트 파일이에요'
         : !cases.every((x) => unitProves(x, f.files))
@@ -576,7 +588,11 @@ export async function runChecks(
       }
       const t = c.test
       const page = p.screens.find((x) => x.id === f.screen)
-      const base = page?.auto ? p.screens.find((x) => x.id === page.auto.base) : page
+      const base = page?.auto
+        ? p.screens.find((x) => x.id === page.auto.base)
+        : page?.scene && page.steps?.length
+          ? p.screens.find((x) => !x.scene && x.url === page.url)
+          : page
       let result
       why.set(f.id, '화면 문구나 단위 테스트로 확인할 방법이 없어요. 직접 확인해 주세요.')
       if (t) why.set(f.id, '이 화면에서는 자동 검사를 실행할 수 없어요. 직접 확인해 주세요.')
@@ -615,6 +631,8 @@ export async function runChecks(
             : leftNote(how, rest),
         )
         partial.set(f.id, { rest, note: noteOf(result) })
+        // Remember the behavior already observed even when other parts need a person.
+        if (!result.unit && result.pass && t?.steps.length) f.chatCheck = { ...c, observed: true }
         result = null
       }
       if (result) results.push(result)

@@ -40,7 +40,9 @@ export const acted =
 // A check in a conversation only clicks. What needs typing, dragging, a key or a pointer that
 // rests somewhere is left for a person, however much of the sentence the click shows.
 export const beyondClicks =
-  /(?:입력|작성|기입)(?:한|했|하고|하면|하여|해)|(?:적어|써) ?(?:두|둔|놓)|드래그|끌어|끌면|끌고|스와이프|키보드|방향키|Esc(?:ape)?\b|Enter\b|호버|마우스를 올|포커스|초점|스크롤|\b(?:typed|typing|drag|swipe|hover|scroll|keyboard)/i
+  /(?:입력|작성|기입)(?:한|했|하고|하면|하여|해)|(?:적어|써) ?(?:두|둔|놓)|드래그|끌어|끌면|끌고|드롭|떨구|스와이프|쓸어|키보드|방향키|Esc(?:ape)?\b|Enter\b|호버|마우스를 올|포커스|초점|스크롤|잘림|잘리지|뷰포트|화면 밖|\b(?:typed|typing|drag|drop|swipe|hover|scroll|keyboard|clipp(?:ed|ing)|viewport)/i
+
+export const requiresBrowser = (text) => beyondClicks.test(text)
 
 const line = (text) =>
   String(text || '')
@@ -155,6 +157,7 @@ const leftByList = (condition) =>
 // the sentence, or one the app wrote the sentence for, speaks for all of it.
 export function leftByTest({ condition, autoTest, supplement: s }, { units, links } = {}) {
   if (autoTest) return autoTest.covers ? leftOver(condition, provedByReplay(condition, autoTest)) : []
+  if (s.kind === 'unit' && requiresBrowser(condition)) return ['브라우저에서 조작하거나 확인한 결과']
   if (s.whole) return []
   if (s.kind === 'download') return leftByDownload(condition, links)
   if (s.kind === 'list') return leftByList(condition)

@@ -148,6 +148,24 @@ test('accuracy · incomplete, skipped and duplicate TAP events never pass', () =
   ])
     assert.equal(tapStatus(text, 'test'), 'unavailable')
 })
+test('accuracy · TAP results keep their suite when named tests share a title', () => {
+  const output = `TAP version 13
+# Subtest: Cart
+    # Subtest: keeps a record
+    ok 1 - keeps a record
+    1..1
+ok 1 - Cart
+# Subtest: Orders
+    # Subtest: keeps a record
+    not ok 1 - keeps a record
+    1..1
+not ok 2 - Orders
+1..2
+# tests 2`
+  assert.equal(tapStatus(output, 'Cart > keeps a record'), 'pass')
+  assert.equal(tapStatus(output, 'Orders > keeps a record'), 'fail')
+  assert.equal(tapStatus(output, 'keeps a record'), 'unavailable')
+})
 test('accuracy · public checks reject other origins, private networks, write actions and user-defined queries', async (t) => {
   const { p, write } = await sample(t)
   assert.equal(publicOrigin(p), 'https://site.example.org')

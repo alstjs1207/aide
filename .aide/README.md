@@ -15,6 +15,7 @@
 - [기능을 찾으면 바로 캔버스 열기](features/first-canvas.md) · [검증 기록](verification/first-canvas.md)
 - [Aide 품질 루브릭 결정](decisions/quality-rubric.md)
 - [현행 실사용 개발 루브릭 4.0](../docs/품질-루브릭.md) · [4.0 기록 양식](../docs/품질-루브릭-기록양식.md) · [4.0 R1 평가 결과](verification/quality-4.0-R1.md) · [4.0 R2 평가 결과](verification/quality-4.0-R2.md)
+- [4.0 R2 이후 1.30.1 로컬 재검증](verification/quality-4.0-r3-local.md)
 - 이전 기록: [3.0](../docs/품질-루브릭-3.0.md) · [3.0 기록 양식](../docs/품질-루브릭-3.0-기록양식.md) · [5차 자료 소급 평가](verification/quality-5-v3.md)
 - 이전 기록: [2.2](../docs/품질-루브릭-2.2.md) · [2.2 기록 양식](../docs/품질-루브릭-2.2-기록양식.md) · [1.2](../docs/품질-루브릭-1.2.md)
 - [품질 평가 1회차 준비](planning/quality-1-setup.md)
